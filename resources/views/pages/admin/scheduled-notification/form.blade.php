@@ -118,6 +118,18 @@
                             <input type="date" name="end_date" class="form-control" value="{{ $endDate }}">
                             <small class="text-muted">Kosongkan bila tanpa batas.</small>
                         </div>
+                        <div class="col-md-3 form-group">
+                            <label>Kirim H- <span class="text-muted">(hari sebelum kegiatan)</span></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text">H-</span></div>
+                                <input type="number" name="advance_days" id="advance_days" class="form-control"
+                                       min="0" max="{{ \App\Models\ScheduledNotification::MAX_ADVANCE_DAYS }}"
+                                       value="{{ old('advance_days', (int) ($schedule->advance_days ?? 0)) }}">
+                            </div>
+                            <small class="text-muted">
+                                0 = dikirim pada hari kegiatan. 1 = sehari sebelumnya, 2 = dua hari sebelumnya, dst.
+                            </small>
+                        </div>
                     </div>
 
                     <div class="form-group" id="days-group">
@@ -178,6 +190,9 @@
                         <i class="fas fa-eye"></i> Pratinjau Pesan
                     </button>
                     <div class="row" id="preview-box" style="display:none">
+                        <div class="col-12 mb-2">
+                            <div class="alert alert-info py-2 mb-0" id="preview-timing"></div>
+                        </div>
                         <div class="col-md-6">
                             <label>Pratinjau Latihan</label>
                             <pre id="preview-training" class="bg-light p-3 border rounded" style="white-space:pre-wrap"></pre>
@@ -278,7 +293,23 @@ document.addEventListener('DOMContentLoaded', function () {
             frequency: frequency.value,
             time: document.querySelector('input[name="time"]').value,
             start_date: document.querySelector('input[name="start_date"]').value,
+            end_date: document.querySelector('input[name="end_date"]').value,
+            advance_days: document.getElementById('advance_days').value || '0',
+            monthly_mode: monthlyMode.value,
         });
+
+        Array.from(document.querySelectorAll('input[name^="days_of_week"]:checked'))
+            .forEach(input => body.append('days_of_week[]', input.value));
+        document.getElementById('dates_of_month').value
+            .split(',')
+            .map(v => v.trim())
+            .filter(v => v !== '')
+            .forEach(v => body.append('dates_of_month[]', v));
+        document.getElementById('weeks_of_month').value
+            .split(',')
+            .map(v => v.trim())
+            .filter(v => v !== '')
+            .forEach(v => body.append('weeks_of_month[]', v));
 
         fetch('{{ route('scheduled-notification.preview') }}', {
             method: 'POST',
@@ -293,6 +324,16 @@ document.addEventListener('DOMContentLoaded', function () {
         .then(data => {
             document.getElementById('preview-training').textContent = data.training;
             document.getElementById('preview-holiday').textContent = data.holiday;
+
+            const note = document.getElementById('preview-timing');
+            if (note && data.activity_at) {
+                const fmt = value => new Date(value.replace(' ', 'T')).toLocaleString('id-ID',
+                    { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                note.textContent = data.advance_label === 'Hari H'
+                    ? 'Dikirim pada hari kegiatan: ' + fmt(data.activity_at)
+                    : 'Kegiatan ' + fmt(data.activity_at) + ' → dikirim ' + data.advance_label + ': ' + fmt(data.deliver_at);
+            }
+
             box.style.display = '';
         })
         .catch(() => alert('Gagal memuat pratinjau.'));

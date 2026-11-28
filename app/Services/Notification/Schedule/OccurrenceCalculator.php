@@ -10,6 +10,12 @@ use Carbon\CarbonInterface;
  * Menghitung daftar kemunculan jadwal. Semua perhitungan memakai zona waktu
  * `notifications.schedules.timezone` (default Asia/Jakarta) dan tanggal
  * kalender nyata, sehingga tanggal mustahil (31 Februari) otomatis dilewati.
+ *
+ * Sebuah kemunculan menyimpan dua tanggal:
+ *   - `activityAt`  : tanggal & jam kegiatan (mis. latihan Senin 22 Nov),
+ *   - `deliverAt`   : waktu kirim = `activityAt` dikurangi `advance_days`
+ *                     (mis. H-1 → dikirim Minggu 21 Nov pukul jam kirim).
+ * Runner & planner memakai `deliverAt`; template pesan memakai `activityAt`.
  */
 class OccurrenceCalculator
 {
@@ -22,50 +28,103 @@ class OccurrenceCalculator
     }
 
     /**
-     * Kemunculan untuk sebuah jadwal dalam horizon planner.
+     * Kemunculan untuk sebuah jadwal dalam horizon planner, berupa waktu kirim.
      *
      * @return array<int, CarbonImmutable>
      */
     public function forSchedule(ScheduledNotification $schedule, ?CarbonImmutable $now = null): array
     {
-        $now = ($now ?? CarbonImmutable::now($this->timezone))->setTimezone($this->timezone);
-        $horizon = max(1, (int) config('notifications.schedules.horizon_days', 60));
+        return array_map(
+            fn (Occurrence $occurrence) => $occurrence->deliverAt,
+            $this->occurrencesFor($schedule, $now),
+        );
+    }
 
-        $occurrences = $this->datesBetween(
+    /**
+     * Kemunculan (tanggal kegiatan + waktu kirim) untuk sebuah jadwal dalam
+     * horizon planner, sudah difilter: hanya waktu kirim yang belum lewat.
+     *
+     * @return array<int, Occurrence>
+     */
+    public function occurrencesFor(ScheduledNotification $schedule, ?CarbonImmutable $now = null, ?int $horizonDays = null): array
+    {
+        $now = ($now ?? CarbonImmutable::now($this->timezone))->setTimezone($this->timezone);
+        $horizon = max(1, $horizonDays ?? (int) config('notifications.schedules.horizon_days', 60));
+
+        $advanceDays = max(0, (int) ($schedule->advance_days ?? 0));
+
+        // Kegiatan paling awal yang perlu dihitung: yang waktu kirimnya masih
+        // hari ini atau lebih. Rentang tetap dimulai hari ini (bukan
+        // `hari ini + advance`) supaya kegiatan besok pada jadwal H-1 tidak
+        // hilang saat planner dijalankan siang hari; ambang bawah dipakai
+        // terpisah di bawah.
+        $occurrences = $this->build(
             $this->attributes($schedule),
             $now->startOfDay(),
-            $now->addDays($horizon)->endOfDay(),
+            $now->addDays($horizon)->startOfDay(),
+            $advanceDays,
+            $now, // ambang bawah waktu kirim
         );
 
         // Jangan membuat run untuk jam yang sudah lewat hari ini. Run yang
         // sudah terkirim tetap ada di DB dan tidak tersentuh planner.
         return array_values(array_filter(
             $occurrences,
-            fn (CarbonImmutable $occurrence) => $occurrence->greaterThanOrEqualTo($now),
+            fn (Occurrence $occurrence) => $occurrence->deliverAt->greaterThanOrEqualTo($now),
         ));
     }
 
     /**
-     * Semua kemunculan di antara dua tanggal (inklusif), tanpa memfilter jam.
+     * Kemunculan mentah (tanpa filter jam) di antara dua tanggal, memakai
+     * waktu kirim = tanggal kegiatan − `advance_days`.
      *
      * @param  array<string, mixed>  $attributes
      * @return array<int, CarbonImmutable>
      */
     public function datesBetween(array $attributes, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $from = $from->setTimezone($this->timezone)->startOfDay();
-        $to = $to->setTimezone($this->timezone)->endOfDay();
+        return array_map(
+            fn (Occurrence $occurrence) => $occurrence->deliverAt,
+            $this->build($attributes, $from, $to),
+        );
+    }
+
+    /**
+     * Semua kemunculan di antara dua tanggal (inklusif), tanpa memfilter jam.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<int, Occurrence>
+     */
+    public function build(
+        array $attributes,
+        CarbonImmutable $from,
+        CarbonImmutable $to,
+        ?int $advanceDays = null,
+        ?CarbonImmutable $notBefore = null,
+    ): array {
+        // `$from`/`$to` = rentang TANGGAL KEGIATAN yang dijadwalkan.
+        $rangeStart = $from->setTimezone($this->timezone)->startOfDay();
+        $rangeEnd = $to->setTimezone($this->timezone)->startOfDay();
+
+        $advanceDays = $advanceDays === null
+            ? max(0, (int) ($attributes['advance_days'] ?? 0))
+            : max(0, $advanceDays);
 
         $startDate = ! empty($attributes['start_date'])
             ? CarbonImmutable::parse((string) $attributes['start_date'], $this->timezone)->startOfDay()
-            : $from;
+            : $rangeStart;
 
         $endDate = ! empty($attributes['end_date'])
-            ? CarbonImmutable::parse((string) $attributes['end_date'], $this->timezone)->endOfDay()
-            : $to;
+            ? CarbonImmutable::parse((string) $attributes['end_date'], $this->timezone)->startOfDay()
+            : $rangeEnd;
 
-        $cursor = $from->greaterThan($startDate) ? $from : $startDate;
-        $last = $to->lessThan($endDate) ? $to : $endDate;
+        // Dengan jarak kirim, kegiatan paling awal yang waktu kirimnya sudah
+        // masuk rentang adalah `rangeStart + advance`. Tanpa jarak kirim,
+        // rentang tanggal = tanggal kegiatan = waktu kirim.
+        $scanStart = $rangeStart->addDays($advanceDays);
+
+        $cursor = $scanStart->greaterThan($startDate) ? $scanStart : $startDate;
+        $last = $rangeEnd->lessThan($endDate) ? $rangeEnd : $endDate;
 
         if ($cursor->greaterThan($last)) {
             return [];
@@ -74,14 +133,22 @@ class OccurrenceCalculator
         [$hour, $minute] = $this->timeParts((string) ($attributes['time'] ?? '00:00'));
         $frequency = (string) ($attributes['frequency'] ?? 'once');
 
-        if ($frequency === 'once') {
-            $date = $startDate;
+        // Ambang bawah waktu kirim (dipakai planner: jam yang sudah lewat hari
+        // ini tidak dijadwalkan). Kegiatan tetap boleh bertanggal hari ini.
+        $allowed = fn (Occurrence $occurrence) => $notBefore === null
+            || $occurrence->deliverAt->greaterThanOrEqualTo($notBefore);
 
-            if ($date->lessThan($from) || $date->greaterThan($last)) {
+        if ($frequency === 'once') {
+            if ($startDate->lessThan($scanStart) || $startDate->greaterThan($last)) {
                 return [];
             }
 
-            return [$date->setTime($hour, $minute)];
+            $occurrence = new Occurrence(
+                $startDate->setTime($hour, $minute),
+                $startDate->subDays($advanceDays)->setTime($hour, $minute),
+            );
+
+            return $allowed($occurrence) ? [$occurrence] : [];
         }
 
         $daysOfWeek = $this->intList($attributes['days_of_week'] ?? []);
@@ -101,8 +168,17 @@ class OccurrenceCalculator
                 default => false,
             };
 
-            if ($matches) {
-                $occurrences[] = $date->setTime($hour, $minute);
+            if (! $matches) {
+                continue;
+            }
+
+            $occurrence = new Occurrence(
+                $date->setTime($hour, $minute),
+                $date->subDays($advanceDays)->setTime($hour, $minute),
+            );
+
+            if ($allowed($occurrence)) {
+                $occurrences[] = $occurrence;
             }
         }
 
@@ -168,6 +244,7 @@ class OccurrenceCalculator
             'weeks_of_month' => $schedule->weeks_of_month,
             'start_date' => $schedule->start_date?->toDateString(),
             'end_date' => $schedule->end_date?->toDateString(),
+            'advance_days' => (int) ($schedule->advance_days ?? 0),
         ];
     }
 

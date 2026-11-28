@@ -23,7 +23,7 @@ class SchedulePlanner
     /**
      * @return int jumlah run baru
      */
-    public function plan(ScheduledNotification $schedule, ?CarbonImmutable $now = null): int
+    public function plan(ScheduledNotification $schedule, ?CarbonImmutable $now = null, bool $purgeStale = true): int
     {
         if (! $schedule->is_active || $schedule->trashed()) {
             return 0;
@@ -36,17 +36,51 @@ class SchedulePlanner
         // kalender; pending lain pada tanggal itu dibatalkan.
         $this->cancelSupersededPending($schedule, $now);
 
-        foreach ($this->calculator->forSchedule($schedule, $now) as $occurrence) {
+        $occurrences = $this->calculator->occurrencesFor($schedule, $now);
+
+        // Pending yang tidak lagi dihasilkan perhitungan terbaru (rentang
+        // berubah, jarak kirim H-N digeser, dll.) tidak boleh ikut terkirim.
+        // Run yang sudah lewat jam kirim dibiarkan untuk runner (grace/retry);
+        // refresh() sengaja tidak menghapusnya agar jejak audit tetap ada,
+        // melainkan membatalkannya lewat cancelStalePending().
+        if ($purgeStale) {
+            $keep = array_map(
+                fn (Occurrence $occurrence) => $occurrence->deliverAt->format('Y-m-d H:i:s'),
+                $occurrences,
+            );
+
+            $schedule->runs()
+                ->where('status', ScheduledNotificationRun::STATUS_PENDING)
+                ->when($keep !== [], fn ($query) => $query->whereNotIn('occurrence_at', $keep))
+                ->delete();
+        }
+
+        foreach ($occurrences as $occurrence) {
+            $deliverAt = $occurrence->deliverAt->format('Y-m-d H:i:s');
+
             $run = ScheduledNotificationRun::firstOrCreate(
                 [
                     'scheduled_notification_id' => $schedule->id,
-                    'occurrence_at' => $occurrence->format('Y-m-d H:i:s'),
+                    'occurrence_at' => $deliverAt,
                 ],
                 [
-                    'public_code' => $this->publicCode($schedule, $occurrence),
+                    'activity_at' => $occurrence->activityAt->format('Y-m-d H:i:s'),
+                    'public_code' => $this->publicCode($schedule, $occurrence->activityAt),
                     'status' => ScheduledNotificationRun::STATUS_PENDING,
                 ],
             );
+
+            if (! $run->wasRecentlyCreated) {
+                // Tanggal kegiatan bisa berubah tanpa mengubah waktu kirim
+                // (mis. H-1 → H-2 dengan jam yang sama). Pastikan `activity_at`
+                // pada run pending selalu mengikuti perhitungan terbaru.
+                $activityAt = $occurrence->activityAt->format('Y-m-d H:i:s');
+
+                if ($run->status === ScheduledNotificationRun::STATUS_PENDING
+                    && ($run->activity_at?->format('Y-m-d H:i:s') !== $activityAt)) {
+                    $run->update(['activity_at' => $activityAt]);
+                }
+            }
 
             if ($run->wasRecentlyCreated) {
                 $created++;
@@ -93,8 +127,8 @@ class SchedulePlanner
         // pernah membuatnya lagi. Saat jadwal aktif kembali, baris cancel
         // sistem yang belum disiarkan dihapus agar kemunculan mendatang bisa
         // dijadwalkan ulang.
-        // `$keep` dibandingkan per tanggal sehingga run pending lain pada
-        // tanggal yang sama tidak ikut terhapus.
+        // `$keep` dibandingkan per waktu kirim karena run pending pada waktu
+        // kirim yang sama sudah dipertahankan.
         if ($schedule->is_active && ! $schedule->trashed() && $keep !== []) {
             $deleted += $schedule->runs()
                 ->where('status', ScheduledNotificationRun::STATUS_CANCELLED)
@@ -105,7 +139,7 @@ class SchedulePlanner
         }
 
         $created = $schedule->is_active && ! $schedule->trashed()
-            ? $this->plan($schedule, $now)
+            ? $this->plan($schedule, $now, false)
             : 0;
 
         $created += $this->cancelStalePending($schedule, $occurrences, $previousPending, $now);

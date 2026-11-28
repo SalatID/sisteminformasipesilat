@@ -268,14 +268,24 @@ class ScheduledNotificationController extends Controller
             'frequency' => (string) $request->input('frequency', 'weekly'),
             'time' => (string) $request->input('time', '15:30'),
             'start_date' => (string) $request->input('start_date', now()->toDateString()),
+            'end_date' => $request->input('end_date') ?: null,
+            'advance_days' => (int) preg_replace('/\D+/', '', (string) $request->input('advance_days', '0')),
+            'days_of_week' => array_map('intval', (array) $request->input('days_of_week', [])),
+            'monthly_mode' => (string) $request->input('monthly_mode', 'date'),
+            'dates_of_month' => array_map('intval', (array) $request->input('dates_of_month', [])),
+            'weeks_of_month' => array_map('intval', (array) $request->input('weeks_of_month', [])),
         ]);
 
         $values = $this->template->sampleValues($schedule);
+        $activityAt = $this->template->sampleActivityAt($schedule);
 
         return response()->json([
             'training' => $this->template->render($message, $values),
             'holiday' => $this->template->render($holiday, $values),
             'sample' => $values,
+            'activity_at' => $activityAt->format('Y-m-d H:i'),
+            'deliver_at' => $activityAt->subDays($schedule->advanceDays())->format('Y-m-d H:i'),
+            'advance_label' => $schedule->advanceLabel(),
             'unknown' => [
                 'training' => $this->template->unknownVariables($message),
                 'holiday' => $this->template->unknownVariables($holiday),

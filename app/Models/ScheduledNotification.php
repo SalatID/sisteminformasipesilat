@@ -32,9 +32,13 @@ class ScheduledNotification extends Model
         'weeks_of_month',
         'start_date',
         'end_date',
+        'advance_days',
         'is_active',
         'created_by',
     ];
+
+    /** Batas atas H- berapa hari sebelum kegiatan notifikasi boleh dikirim. */
+    public const MAX_ADVANCE_DAYS = 30;
 
     protected $casts = [
         'days_of_week' => 'array',
@@ -42,6 +46,7 @@ class ScheduledNotification extends Model
         'weeks_of_month' => 'array',
         'start_date' => 'date',
         'end_date' => 'date',
+        'advance_days' => 'integer',
         'is_active' => 'boolean',
     ];
 
@@ -157,6 +162,24 @@ class ScheduledNotification extends Model
     }
 
     /**
+     * Berapa hari sebelum tanggal kegiatan notifikasi dikirim (0 = hari H).
+     */
+    public function advanceDays(): int
+    {
+        return max(0, min(self::MAX_ADVANCE_DAYS, (int) ($this->advance_days ?? 0)));
+    }
+
+    /**
+     * Label jarak kirim untuk tampilan: "Hari H", "H-1", "H-7", dst.
+     */
+    public function advanceLabel(): string
+    {
+        $days = $this->advanceDays();
+
+        return $days === 0 ? 'Hari H' : 'H-'.$days;
+    }
+
+    /**
      * Ringkasan pola untuk tabel daftar.
      */
     public function scheduleSummary(): string
@@ -170,6 +193,14 @@ class ScheduledNotification extends Model
                 : 'Bulanan · tanggal '.implode(', ', (array) $this->dates_of_month),
             default => '-',
         };
+    }
+
+    /**
+     * Ringkasan pola beserta jarak kirim, mis. "Mingguan · Sen · H-1".
+     */
+    public function scheduleSummaryWithAdvance(): string
+    {
+        return $this->scheduleSummary().' · '.$this->advanceLabel();
     }
 
     public function daysLabel(): string

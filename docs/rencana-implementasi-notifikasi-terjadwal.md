@@ -87,12 +87,20 @@ Schema::create('scheduled_notifications', function (Blueprint $table) {
     $table->json('weeks_of_month')->nullable();        // [1,3,5]
     $table->date('start_date')->nullable();
     $table->date('end_date')->nullable();
+    $table->unsignedTinyInteger('advance_days')->default(0); // 0=hari H, 1=H-1, 7=H-7
     $table->boolean('is_active')->default(true);
     $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
     $table->timestamps();
     $table->softDeletes();
 });
 ```
+
+`advance_days` = jarak pengiriman terhadap **tanggal kegiatan**. `1` berarti
+latihan 22 November dikirim 21 November (H-1). Nilai `0` mempertahankan
+perilaku lama (dikirim pada hari kegiatan). Maksimal 30 hari. Pada tabel run,
+`occurrence_at` = waktu kirim (dipakai runner) dan `activity_at` = tanggal
+kegiatan (dipakai template pesan), sehingga pesan H-1 tetap menyebut
+"Selasa, 22 November" meski dikirim 21 November.
 
 ### 4.1.1 `scheduled_notification_targets` (multi-chat)
 
@@ -922,3 +930,4 @@ Tidak ada yang menghambat Fase 1. Dua hal yang bisa diputuskan sambil jalan:
 | 20 Nov 2026 | Ganti rencana fase dengan validasi **SMART** per fase + gate & timebox (15.1–15.6). |
 | 20 Nov 2026 | Fase 1–4 selesai: migrasi, model, planner/runner, UI CRUD, `/cancel-schedule`. Suite 256 test hijau; evidence di `docs/evidence/notif-terjadwal/`. Fase 5 (UAT live) menunggu WAHA & grup staging. |
 | 20 Nov 2026 | **Multi-chat**: tabel `scheduled_notification_targets`, kolom run `sent_targets`/`error_targets`, form/daftar/detail menampilkan banyak chat, kirim tes & pengumuman libur ke semua target, runner dengan partial retry. Suite 277 test hijau. |
+| 21 Nov 2026 | **Jarak kirim H-N**: kolom `advance_days` (0–30) di `scheduled_notifications`, kolom `activity_at` di run. `occurrence_at` = waktu kirim, template pesan memakai tanggal kegiatan. Form punya isian "Kirim H-", pratinjau menampilkan "Kegiatan … → dikirim H-1 …", daftar/detail menampilkan badge H-N. Planner menyaring kegiatan sebelum `start_date`, pending basi dibersihkan. Test baru `ScheduledNotificationAdvanceDaysTest` (11 test); suite 288 test hijau. |

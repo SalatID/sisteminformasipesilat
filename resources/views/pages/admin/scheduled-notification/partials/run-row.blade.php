@@ -1,11 +1,16 @@
 @php
     $today = \Illuminate\Support\Carbon::now(config('notifications.schedules.timezone', config('app.timezone')))->startOfDay();
-    $isToday = $run->occurrence_at->copy()->startOfDay()->equalTo($today);
+    $activityAt = $run->activityAt();
+    $isToday = $activityAt->copy()->startOfDay()->equalTo($today);
+    $advanceDays = (int) $activityAt->copy()->startOfDay()->diffInDays($run->occurrence_at->copy()->startOfDay());
 @endphp
 <tr>
     <td>
-        <div>{{ \App\Services\Notification\Schedule\OccurrenceCalculator::dayName($run->occurrence_at) }}</div>
-        <small class="text-muted">{{ \App\Services\Notification\Schedule\OccurrenceCalculator::dateLabel($run->occurrence_at) }}</small>
+        <div>{{ \App\Services\Notification\Schedule\OccurrenceCalculator::dayName($activityAt) }}</div>
+        <small class="text-muted">{{ \App\Services\Notification\Schedule\OccurrenceCalculator::dateLabel($activityAt) }}</small>
+        @if($advanceDays > 0)
+            <div><small class="text-info"><i class="fas fa-paper-plane"></i> Dikirim {{ $run->occurrence_at->format('d/m/Y H:i') }} (H-{{ $advanceDays }})</small></div>
+        @endif
     </td>
     <td><code>{{ $run->public_code }}</code></td>
     <td class="text-center">

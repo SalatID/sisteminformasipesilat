@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class ScheduledNotificationRun extends Model
 {
@@ -43,6 +44,7 @@ class ScheduledNotificationRun extends Model
     protected $fillable = [
         'scheduled_notification_id',
         'occurrence_at',
+        'activity_at',
         'public_code',
         'status',
         'message_snapshot',
@@ -63,6 +65,7 @@ class ScheduledNotificationRun extends Model
 
     protected $casts = [
         'occurrence_at' => 'datetime',
+        'activity_at' => 'datetime',
         'next_attempt_at' => 'datetime',
         'sent_at' => 'datetime',
         'cancelled_at' => 'datetime',
@@ -80,6 +83,15 @@ class ScheduledNotificationRun extends Model
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
+    }
+
+    /**
+     * Tanggal & jam kegiatan (dipakai template pesan). Run lama yang belum
+     * punya `activity_at` memakai `occurrence_at` (perilaku sebelum H-N).
+     */
+    public function activityAt(): ?Carbon
+    {
+        return $this->activity_at ?? $this->occurrence_at;
     }
 
     public function statusLabel(): string

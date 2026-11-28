@@ -3,6 +3,7 @@
 namespace App\Services\Notification\Schedule;
 
 use App\Models\ScheduledNotification;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
@@ -67,11 +68,46 @@ class MessageTemplate
     /**
      * Nilai contoh untuk pratinjau di form.
      *
+     * Tanggal contoh adalah tanggal kegiatan terdekat (bukan tanggal kirim),
+     * supaya H-1/H-2/H-7 terlihat jelas: "dikirim 21 Nov untuk latihan 22 Nov".
+     *
      * @return array<string, string>
      */
-    public function sampleValues(ScheduledNotification $schedule, ?CarbonInterface $date = null): array
-    {
-        return $this->values($schedule, $date ?? now(), 'hujan deras');
+    public function sampleValues(
+        ScheduledNotification $schedule,
+        ?CarbonInterface $date = null,
+        ?OccurrenceCalculator $calculator = null,
+    ): array {
+        return $this->values($schedule, $date ?? $this->sampleActivityAt($schedule, $calculator), 'hujan deras');
+    }
+
+    /**
+     * Tanggal kegiatan pertama yang akan datang untuk jadwal ini; bila tidak
+     * ada (jadwal sekali yang sudah lewat), pakai tanggal mulai / hari ini.
+     */
+    public function sampleActivityAt(
+        ScheduledNotification $schedule,
+        ?OccurrenceCalculator $calculator = null,
+    ): CarbonInterface {
+        $calculator ??= new OccurrenceCalculator;
+        $timezone = (string) config('notifications.schedules.timezone', config('app.timezone', 'Asia/Jakarta'));
+        $now = CarbonImmutable::now($timezone);
+
+        // Horizon diperbesar agar H-30 pun tetap punya contoh.
+        $existing = (int) config('notifications.schedules.horizon_days', 60);
+        $horizon = $existing + ScheduledNotification::MAX_ADVANCE_DAYS;
+
+        $occurrences = $calculator->occurrencesFor($schedule, $now, $horizon);
+
+        if ($occurrences !== []) {
+            return $occurrences[0]->activityAt;
+        }
+
+        $fallback = $schedule->start_date
+            ? CarbonImmutable::parse($schedule->start_date->toDateString(), $timezone)
+            : $now;
+
+        return $fallback->setTimeFromTimeString($schedule->timeLabel().':00');
     }
 
     public function holidayMessage(ScheduledNotification $schedule): string

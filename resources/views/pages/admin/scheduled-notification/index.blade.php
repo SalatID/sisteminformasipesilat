@@ -57,7 +57,12 @@
                                     <td>{{ $schedule->name }}</td>
                                     <td class="text-center"><code>{{ $schedule->code }}</code></td>
                                     <td>{{ $schedule->scheduleSummary() }}</td>
-                                    <td class="text-center"><span class="badge bg-primary">{{ $schedule->timeLabel() }}</span></td>
+                                    <td class="text-center">
+                                        <span class="badge bg-primary">{{ $schedule->timeLabel() }}</span>
+                                        @if ($schedule->advanceDays() > 0)
+                                            <div><span class="badge bg-info">{{ $schedule->advanceLabel() }}</span></div>
+                                        @endif
+                                    </td>
                                     <td>
                                         @foreach ($schedule->targetList() as $target)
                                             <div>{{ $target['label'] !== '' ? $target['label'] : $target['chat_id'] }}</div>

@@ -179,7 +179,7 @@ class ScheduleRunner
 
             $text = $this->template->render(
                 (string) $schedule->message,
-                $this->template->values($schedule, $run->occurrence_at),
+                $this->template->values($schedule, $run->activityAt()),
             );
 
             $targets = $schedule->chatIds();

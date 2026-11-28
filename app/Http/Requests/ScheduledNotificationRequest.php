@@ -41,6 +41,7 @@ class ScheduledNotificationRequest extends FormRequest
             'time' => ['required', 'date_format:H:i'],
             'start_date' => ['required', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'advance_days' => ['nullable', 'integer', 'min:0', 'max:'.ScheduledNotification::MAX_ADVANCE_DAYS],
 
             'days_of_week' => ['required_if:frequency,weekly', 'array', 'max:7'],
             'days_of_week.*' => ['integer', 'between:1,7'],
@@ -66,6 +67,8 @@ class ScheduledNotificationRequest extends FormRequest
             'days_of_week.required_if' => 'Pilih minimal satu hari untuk jadwal mingguan/bulanan.',
             'dates_of_month.required_if' => 'Isi minimal satu tanggal untuk jadwal bulanan (mode tanggal).',
             'time.date_format' => 'Jam harus berformat HH:MM, contoh 15:30.',
+            'advance_days.integer' => 'Jarak kirim harus berupa angka hari.',
+            'advance_days.max' => 'Jarak kirim maksimal '.ScheduledNotification::MAX_ADVANCE_DAYS.' hari sebelum kegiatan.',
         ];
     }
 
@@ -78,6 +81,10 @@ class ScheduledNotificationRequest extends FormRequest
         $dates = $this->intList($this->input('dates_of_month'));
         $weeks = $this->intList($this->input('weeks_of_month'));
 
+        // Form mengirim teks bebas ("H-1", "h-7", "1", "0"); yang diambil
+        // hanya angkanya. Kosong berarti hari H (perilaku lama).
+        $advance = trim((string) $this->input('advance_days', ''));
+
         $this->merge([
             'days_of_week' => $days,
             'dates_of_month' => $dates,
@@ -85,6 +92,7 @@ class ScheduledNotificationRequest extends FormRequest
             'monthly_mode' => $this->input('monthly_mode') ?: 'date',
             'is_active' => $this->boolean('is_active'),
             'chat_id' => trim((string) $this->input('chat_id')),
+            'advance_days' => $advance === '' ? 0 : (int) preg_replace('/\D+/', '', $advance),
             'targets' => $this->normalizeTargets(),
         ]);
     }
@@ -260,6 +268,7 @@ class ScheduledNotificationRequest extends FormRequest
             'time' => $data['time'],
             'start_date' => $data['start_date'],
             'end_date' => $data['end_date'] ?? null,
+            'advance_days' => (int) ($data['advance_days'] ?? 0),
             'days_of_week' => $data['days_of_week'] ?? [],
             'monthly_mode' => $data['monthly_mode'] ?? 'date',
             'dates_of_month' => $data['dates_of_month'] ?? null,

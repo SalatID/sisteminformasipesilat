@@ -23,6 +23,13 @@
                     <dt class="col-sm-4">Kode</dt><dd class="col-sm-8"><code>{{ $schedule->code }}</code></dd>
                     <dt class="col-sm-4">Pola</dt><dd class="col-sm-8">{{ $schedule->scheduleSummary() }}</dd>
                     <dt class="col-sm-4">Jam</dt><dd class="col-sm-8">{{ $schedule->timeLabel() }} WIB</dd>
+                    <dt class="col-sm-4">Waktu Kirim</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge bg-info">{{ $schedule->advanceLabel() }}</span>
+                        {{ $schedule->advanceDays() === 0
+                            ? 'dikirim pada hari kegiatan'
+                            : 'dikirim '.$schedule->advanceDays().' hari sebelum tanggal kegiatan' }}
+                    </dd>
                     <dt class="col-sm-4">Mulai</dt><dd class="col-sm-8">{{ $schedule->start_date?->format('d/m/Y') ?? '-' }}</dd>
                     <dt class="col-sm-4">Selesai</dt><dd class="col-sm-8">{{ $schedule->end_date?->format('d/m/Y') ?? 'Tanpa batas' }}</dd>
                     <dt class="col-sm-4">Chat Tujuan ({{ count($schedule->targetList()) }})</dt>

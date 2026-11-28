@@ -36,7 +36,7 @@ class HolidayAnnouncer
         $message = $this->template->holidayMessage($schedule);
         $text = $this->template->render(
             $message,
-            $this->template->values($schedule, $run->occurrence_at, $reason),
+            $this->template->values($schedule, $run->activityAt(), $reason),
         );
 
         $targets = $schedule->chatIds();
