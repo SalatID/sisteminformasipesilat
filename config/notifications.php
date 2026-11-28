@@ -190,6 +190,58 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Dokumentasi Latihan sebagai Media
+    |--------------------------------------------------------------------------
+    |
+    | Link Google Drive di `attendances.attendance_image` diunduh ke cache
+    | privat lalu dikirim sebagai foto/video. File yang gagal diunduh, terlalu
+    | besar, atau melebihi batas jumlah tetap tampil sebagai link di teks.
+    |
+    | Detail: docs/rencana-implementasi-media-dokumentasi-latihan.md
+    |
+    */
+
+    'media' => [
+        'enabled' => (bool) env('NOTIF_MEDIA_ENABLED', true),
+
+        // Maksimum lampiran yang dikirim sebagai media per laporan.
+        'max_files' => (int) env('NOTIF_MEDIA_MAX_FILES', 5),
+
+        // Batas per file (default 10 MB). Lebih besar → link.
+        'max_bytes' => (int) env('NOTIF_MEDIA_MAX_BYTES', 10 * 1024 * 1024),
+
+        // Batas total per laporan (default 25 MB).
+        'max_total_bytes' => (int) env('NOTIF_MEDIA_MAX_TOTAL_BYTES', 25 * 1024 * 1024),
+
+        // Retensi cache: terkirim 1 hari, gagal 7 hari.
+        'cache_sent_days' => (int) env('NOTIF_MEDIA_CACHE_SENT_DAYS', 1),
+        'cache_failed_days' => (int) env('NOTIF_MEDIA_CACHE_FAILED_DAYS', 7),
+
+        // Batas panjang caption; lebih panjang → teks dikirim terpisah.
+        'caption_max' => (int) env('NOTIF_MEDIA_CAPTION_MAX', 1024),
+
+        // Timeout unduh/unggah media (detik).
+        'timeout' => (int) env('NOTIF_MEDIA_TIMEOUT', 120),
+
+        // Jeda antar media dalam satu laporan (milidetik).
+        //
+        // WhatsApp tidak punya endpoint album. Satu-satunya cara agar
+        // beberapa foto tampil menyatu adalah mengirimnya beruntun, jadi
+        // nilai ini sengaja jauh lebih kecil dari NOTIF_SEND_DELAY_SECONDS.
+        'send_delay_ms' => (int) env('NOTIF_MEDIA_SEND_DELAY_MS', 500),
+
+        // Foto diperkecil sebelum dikirim agar WhatsApp tidak menandainya
+        // sebagai "HD". WAHA tidak punya flag kualitas pada /api/sendImage.
+        'optimize_images' => (bool) env('NOTIF_MEDIA_OPTIMIZE_IMAGES', true),
+        'image_max_dimension' => (int) env('NOTIF_MEDIA_IMAGE_MAX_DIMENSION', 1280),
+        'image_quality' => (int) env('NOTIF_MEDIA_IMAGE_QUALITY', 80),
+
+        // Folder cache relatif terhadap storage/app.
+        'cache_path' => env('NOTIF_MEDIA_CACHE_PATH', 'attendance_media'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Jeda antar pesan (detik)
     |--------------------------------------------------------------------------
     |

@@ -31,8 +31,7 @@ class AttendanceMessageBuilder
     public function __construct(
         private readonly bool $mentionEnabled = true,
         private readonly int $mentionMax = 10,
-    ) {
-    }
+    ) {}
 
     public static function fromConfig(): self
     {
@@ -59,9 +58,9 @@ class AttendanceMessageBuilder
      *
      * @param  bool  $supportMentions  channel menerima field `mentions` (WhatsApp/WAHA)
      * @param  bool  $supportTags  teks boleh memuat `@<nomor>`; Telegram selalu `false`
-     *                              supaya nomor WA tidak tampil sebagai tag yang mati
+     *                             supaya nomor WA tidak tampil sebagai tag yang mati
      * @param  array<int, array{unit: Unit, date: Carbon, type: string, start?: ?string, end?: ?string}>  $items
-     * @return array{text: string, mentions: array<int, string>}|null  null bila tidak ada unit
+     * @return array{text: string, mentions: array<int, string>}|null null bila tidak ada unit
      */
     public function buildConsolidatedReminder(
         array $items,
@@ -122,13 +121,13 @@ class AttendanceMessageBuilder
         }
 
         if ($remaining > 0) {
-            $lines[] = '... dan ' . $remaining . ' sesi lainnya.';
+            $lines[] = '... dan '.$remaining.' sesi lainnya.';
         }
 
-        $text = "*Pengingat Absensi Latihan*\n\n" .
-            "Unit yang belum mengirim laporan absensi:\n\n" .
-            implode("\n", $lines) . "\n\n" .
-            'Total: ' . $total . ' unit.' . "\n" .
+        $text = "*Pengingat Absensi Latihan*\n\n".
+            "Unit yang belum mengirim laporan absensi:\n\n".
+            implode("\n", $lines)."\n\n".
+            'Total: '.$total.' unit.'."\n".
             'Mohon lengkapi laporan absensi melalui aplikasi.';
 
         return [
@@ -157,18 +156,28 @@ class AttendanceMessageBuilder
 
     /**
      * Laporan absensi satu unit (struktur sama dengan baseline, 13 field).
+     *
+     * @param  bool  $supportMentions  channel menerima field `mentions`
+     * @param  bool|null  $supportTags  teks boleh memuat `@<nomor>`
+     * @param  array<int, string>|null  $fallbackLinks  bila TIDAK null, hanya link ini yang
+     *                                                  ditampilkan (dokumentasi dikirim sebagai media).
+     *                                                  null = perilaku lama (semua link dari attendance_image).
+     * @param  string|null  $mediaSummary  baris ringkasan "Dokumentasi: N foto dan M video"
+     * @return array{text: string, mentions: array<int, string>}
      */
     public function buildAttendanceReport(
         Attendance $attendance,
         bool $supportMentions = false,
         ?bool $supportTags = null,
+        ?array $fallbackLinks = null,
+        ?string $mediaSummary = null,
     ): array {
         $supportTags ??= $supportMentions;
         $unit = $attendance->unit;
         $unitName = $unit->name ?? 'Unknown';
 
         $trainingTime = ($unit && $unit->training_hours_start && $unit->training_hours_end)
-            ? $unit->training_hours_start->format('H:i') . ' - ' . $unit->training_hours_end->format('H:i')
+            ? $unit->training_hours_start->format('H:i').' - '.$unit->training_hours_end->format('H:i')
             : 'Unknown';
 
         $pjLabel = 'Unknown';
@@ -179,8 +188,8 @@ class AttendanceMessageBuilder
             $phone = $this->validPhone($unit->pj->nomor_whatsapp);
 
             if ($supportMentions && $supportTags && $this->mentionsAllowed()) {
-                $pjLabel .= ' (@' . $phone . ')';
-                $mentions[] = $phone . '@c.us';
+                $pjLabel .= ' (@'.$phone.')';
+                $mentions[] = $phone.'@c.us';
             }
         }
 
@@ -203,21 +212,83 @@ class AttendanceMessageBuilder
 
         $photoLinks = $this->buildPhotoLinks($attendance->attendance_image);
 
-        $text = "*Absensi Latihan*\n\n" .
-            "*Unit*: {$unitName}\n" .
-            "*PJ Unit*: {$pjLabel}\n" .
-            "*Tanggal Latihan*: {$trainingDate}\n" .
-            "*Tanggal Absen*: {$createdAt}\n" .
-            "*Keterlambatan Absen*: {$delayDays} hari\n" .
-            "*Jam Latihan*: {$trainingTime}\n" .
-            "*Pembuat Laporan*: {$reportMaker}\n" .
-            "*Anggota Lama*: {$attendance->old_member_cnt}\n" .
-            "*Anggota Baru*: {$attendance->new_member_cnt}\n\n" .
-            "*Pelatih*:\n{$coachesList}\n\n" .
-            "*Asisten Pelatih*:\n{$assCoachesList}\n" .
-            "*Foto Latihan*:\n{$photoLinks}";
+        $photoSection = $this->buildPhotoSection($fallbackLinks, $mediaSummary, $photoLinks);
+
+        $text = "*Absensi Latihan*\n\n".
+            "*Unit*: {$unitName}\n".
+            "*PJ Unit*: {$pjLabel}\n".
+            "*Tanggal Latihan*: {$trainingDate}\n".
+            "*Tanggal Absen*: {$createdAt}\n".
+            "*Keterlambatan Absen*: {$delayDays} hari\n".
+            "*Jam Latihan*: {$trainingTime}\n".
+            "*Pembuat Laporan*: {$reportMaker}\n".
+            "*Anggota Lama*: {$attendance->old_member_cnt}\n".
+            "*Anggota Baru*: {$attendance->new_member_cnt}\n\n".
+            "*Pelatih*:\n{$coachesList}\n\n".
+            "*Asisten Pelatih*:\n{$assCoachesList}\n".
+            $photoSection;
 
         return ['text' => $text, 'mentions' => $mentions];
+    }
+
+    /**
+     * Susun bagian "Foto Latihan" pada teks laporan.
+     *
+     * @param  array<int, string>|null  $fallbackLinks
+     */
+    private function buildPhotoSection(?array $fallbackLinks, ?string $mediaSummary, string $legacyLinks): string
+    {
+        if ($fallbackLinks === null) {
+            return "*Foto Latihan*:\n{$legacyLinks}";
+        }
+
+        $links = $this->buildLinkList($fallbackLinks);
+
+        if ($links === 'Tidak ada') {
+            // Semua dokumentasi terkirim sebagai media: cukup baris ringkasan.
+            return $mediaSummary ?? "*Foto Latihan*:\nTidak ada";
+        }
+
+        $section = "*Foto Latihan*:\n{$links}";
+
+        return $mediaSummary !== null ? $section."\n\n".$mediaSummary : $section;
+    }
+
+    /**
+     * Format daftar link sebagai teks (maks 4 baris + sisa diringkas).
+     *
+     * @param  array<int, string>  $urls
+     */
+    public function formatMediaLinks(array $urls): string
+    {
+        return $this->buildLinkList($urls);
+    }
+
+    /**
+     * @param  array<int, string>  $urls
+     */
+    private function buildLinkList(array $urls): string
+    {
+        $list = array_values(array_filter(array_map('trim', $urls), fn (string $url) => $url !== ''));
+
+        if ($list === []) {
+            return 'Tidak ada';
+        }
+
+        $shown = array_slice($list, 0, self::MAX_PHOTO_LINKS);
+        $lines = [];
+
+        foreach ($shown as $i => $url) {
+            $lines[] = ($i + 1).'. [Foto '.($i + 1).']('.$url.')';
+        }
+
+        $remaining = count($list) - count($shown);
+
+        if ($remaining > 0) {
+            $lines[] = "... dan {$remaining} foto lainnya";
+        }
+
+        return implode("\n", $lines);
     }
 
     /**
@@ -235,13 +306,14 @@ class AttendanceMessageBuilder
         $current = '';
 
         foreach (explode("\n", $text) as $line) {
-            if ($current !== '' && mb_strlen($current . "\n" . $line) > $limit) {
+            if ($current !== '' && mb_strlen($current."\n".$line) > $limit) {
                 $chunks[] = $current;
                 $current = $line;
+
                 continue;
             }
 
-            $current = $current === '' ? $line : $current . "\n" . $line;
+            $current = $current === '' ? $line : $current."\n".$line;
         }
 
         if ($current !== '') {
@@ -256,7 +328,7 @@ class AttendanceMessageBuilder
      */
     private function buildPjLabel(?object $pj, int $budget, int $used, array &$mentions): string
     {
-        if (!$pj) {
+        if (! $pj) {
             return 'Unknown';
         }
 
@@ -266,9 +338,9 @@ class AttendanceMessageBuilder
             return $pj->name;
         }
 
-        $mentions[] = $phone . '@c.us';
+        $mentions[] = $phone.'@c.us';
 
-        return '@' . $phone . ' (' . $pj->name . ')';
+        return '@'.$phone.' ('.$pj->name.')';
     }
 
     /**
@@ -284,7 +356,7 @@ class AttendanceMessageBuilder
     {
         $normalized = PhoneNormalizer::normalize($phone);
 
-        if ($normalized === null || !PhoneNormalizer::isValidInput($phone)) {
+        if ($normalized === null || ! PhoneNormalizer::isValidInput($phone)) {
             return null;
         }
 
@@ -305,13 +377,13 @@ class AttendanceMessageBuilder
         foreach ($details as $detail) {
             $coach = $detail->coach;
 
-            if (!$coach) {
+            if (! $coach) {
                 continue;
             }
 
             $alias = $coach->ts->alias ?? '';
             $seq = (int) ($coach->ts->ts_seq ?? 0);
-            $label = $coach->name . ($alias !== '' ? " ({$alias})" : '');
+            $label = $coach->name.($alias !== '' ? " ({$alias})" : '');
 
             if ($seq > 4) {
                 $coaches[] = $label;
@@ -337,7 +409,7 @@ class AttendanceMessageBuilder
 
         $lines = [];
         foreach ($items as $i => $label) {
-            $lines[] = ($i + 1) . '. ' . $label;
+            $lines[] = ($i + 1).'. '.$label;
         }
 
         return implode("\n", $lines);
@@ -345,24 +417,12 @@ class AttendanceMessageBuilder
 
     private function buildPhotoLinks(?string $images): string
     {
-        if (!$images) {
+        if (! $images) {
             return 'Tidak ada';
         }
 
         $list = array_values(array_filter(array_map('trim', explode(',', $images))));
-        $shown = array_slice($list, 0, self::MAX_PHOTO_LINKS);
-        $lines = [];
 
-        foreach ($shown as $i => $url) {
-            $lines[] = ($i + 1) . '. [Foto ' . ($i + 1) . '](' . $url . ')';
-        }
-
-        $remaining = count($list) - count($shown);
-
-        if ($remaining > 0) {
-            $lines[] = "... dan {$remaining} foto lainnya";
-        }
-
-        return $lines === [] ? 'Tidak ada' : implode("\n", $lines);
+        return $this->buildLinkList($list);
     }
 }

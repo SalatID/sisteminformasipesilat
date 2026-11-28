@@ -1,21 +1,22 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\WebController;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminCotroller;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceMediaController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberRegistrationController;
-use App\Http\Controllers\TrainingCenterController;
-use App\Http\Controllers\TrainingCenterReportController;
 use App\Http\Controllers\MemberTrainingCenterController;
-use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\PermisionController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\ScheduledNotificationController;
+use App\Http\Controllers\TrainingCenterController;
+use App\Http\Controllers\TrainingCenterReportController;
 use App\Http\Controllers\UnitController;
 // use App\Http\Controllers\PesilatController;
-use App\Http\Controllers\AttendanceController;
-use App\Http\Controllers\ScheduledNotificationController;
+use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\WebController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -54,7 +55,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/dashboard', [AdminCotroller::class, 'dashboard'])->name('dashboard');
     Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::resource('roles', RoleController::class);
-    
+
     // Route::resource('pesilat', PesilatController::class);
     // Route::post('/pesilat/filter', [PesilatController::class, 'applyFilter'])->name('pesilat.filter');
     // Route::get('/pesilat/filter/reset', [PesilatController::class, 'applyFilter'])->name('pesilat.filter.reset');
@@ -67,6 +68,9 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('attendance/coach', [AttendanceController::class, 'store'])->name('attendance.coach.store');
     Route::put('attendance/coach/{id}', [AttendanceController::class, 'update'])->name('attendance.coach.update');
     Route::delete('attendance/coach/{id}', [AttendanceController::class, 'destroy'])->name('attendance.coach.destroy');
+
+    // Cache media dokumentasi latihan (privat, wajib login).
+    Route::get('attendance/media/{media}', [AttendanceMediaController::class, 'show'])->name('attendance.media.show');
 
     Route::get('report/unit-attendance', [AttendanceController::class, 'unitAttendanceReport'])->name('report.unit.attendance.index');
     Route::get('report/attendance-percentage', [AttendanceController::class, 'attendancePercentageReport'])->name('report.attendance.percentage.index');
@@ -91,7 +95,7 @@ Route::group(['middleware' => ['auth']], function () {
         PUT|PATCH     /users/{user}               update  users.update
         DELETE        /users/{user}               destroy users.destroy
      */
-    
+
     // Coach Management Routes
     Route::get('/coach', [AdminCotroller::class, 'coachIndex'])->name('coach.index');
     Route::get('/coach/create', [AdminCotroller::class, 'coachCreate'])->name('coach.create');
@@ -100,11 +104,11 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/coach/{id}/edit', [AdminCotroller::class, 'coachEdit'])->name('coach.edit');
     Route::put('/coach/{id}', [AdminCotroller::class, 'coachUpdate'])->name('coach.update');
     Route::delete('/coach/{id}', [AdminCotroller::class, 'coachDestroy'])->name('coach.destroy');
-    
+
     // Coach Exam History Routes
     Route::post('/coach/{coachId}/exam', [AdminCotroller::class, 'coachExamStore'])->name('coach.exam.store');
     Route::delete('/coach/{coachId}/exam/{examId}', [AdminCotroller::class, 'coachExamDestroy'])->name('coach.exam.destroy');
-    
+
     // Member Management Routes
     Route::get('/member', [MemberController::class, 'index'])->name('member.index');
     Route::get('/member/export-pdf', [MemberController::class, 'exportPdf'])->name('member.export.pdf');
@@ -114,17 +118,17 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/member/{id}/edit', [MemberController::class, 'edit'])->name('member.edit');
     Route::put('/member/{id}', [MemberController::class, 'update'])->name('member.update');
     Route::delete('/member/{id}', [MemberController::class, 'destroy'])->name('member.destroy');
-    
+
     // Member Exam History Routes
     Route::post('/member/{memberId}/exam', [MemberController::class, 'memberExamStore'])->name('member.exam.store');
     Route::delete('/member/{memberId}/exam/{examId}', [MemberController::class, 'memberExamDestroy'])->name('member.exam.destroy');
-    
+
     // Member Registration Approval Routes
     Route::get('/member/registrations/pending', [MemberController::class, 'pending'])->name('member.registrations.pending');
     Route::post('/member/registrations/bulk-approve', [MemberController::class, 'bulkApproveMember'])->name('member.registration.bulkApprove');
     Route::post('/member/registrations/{id}/approve', [MemberController::class, 'approveMember'])->name('member.registration.approve');
     Route::post('/member/registrations/{id}/reject', [MemberController::class, 'rejectMember'])->name('member.registration.reject');
-    
+
     // Training Center Management Routes
     Route::resource('training-center', TrainingCenterController::class);
 
@@ -137,16 +141,16 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('/scheduled-notification/{id}/run/{runId}/reannounce', [ScheduledNotificationController::class, 'reannounce'])->name('scheduled-notification.reannounce');
     Route::post('/scheduled-notification/{id}/run/{runId}/retry', [ScheduledNotificationController::class, 'retryRun'])->name('scheduled-notification.retry');
     Route::post('/scheduled-notification-preview', [ScheduledNotificationController::class, 'preview'])->name('scheduled-notification.preview');
-    
+
     // Unit Management Routes
     Route::resource('unit', UnitController::class);
     Route::post('/unit/{id}/toggle-status', [UnitController::class, 'toggleStatus'])->name('unit.toggle-status');
-    
+
     // Member Training Center Routes
     Route::post('/member/{memberId}/training-center/attach', [MemberTrainingCenterController::class, 'attach'])->name('member.training-center.attach');
     Route::delete('/member/{memberId}/training-center/{trainingCenterId}/detach', [MemberTrainingCenterController::class, 'detach'])->name('member.training-center.detach');
     Route::get('/api/member/{memberId}/available-centers', [MemberTrainingCenterController::class, 'getAvailableCenters']);
-    
+
     // Training Center Report Routes
     Route::get('/training-center-report', [TrainingCenterReportController::class, 'index'])->name('training-center-report.index');
     Route::get('/training-center-report/create', [TrainingCenterReportController::class, 'create'])->name('training-center-report.create');

@@ -5,6 +5,7 @@ namespace App\Services\Notification;
 use App\Services\Notification\Channels\TelegramChannel;
 use App\Services\Notification\Channels\WhatsAppChannel;
 use App\Services\Notification\Contracts\NotificationChannel;
+use App\Services\Notification\Media\MediaItem;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
@@ -48,7 +49,7 @@ class NotificationManager
 
     public function channel(string $provider): NotificationChannel
     {
-        if (!isset($this->channels[$provider])) {
+        if (! isset($this->channels[$provider])) {
             throw new InvalidArgumentException("Provider notifikasi tidak dikenal: {$provider}");
         }
 
@@ -107,6 +108,119 @@ class NotificationManager
     }
 
     /**
+     * Kirim kumpulan media ke satu provider. Bila provider mendukung album
+     * dan ada lebih dari satu item, album dicoba lebih dulu; bila gagal,
+     * fallback mengirim satu per satu.
+     *
+     * Caption hanya dipasang pada media pertama yang BERHASIL, sehingga
+     * kegagalan media pertama tidak menghilangkan teks laporan.
+     *
+     * @param  array<int, MediaItem>  $items
+     * @param  array<int, string>  $mentions
+     * @return array<int, ChannelResult>
+     */
+    public function sendMedia(string $provider, array $items, ?string $caption = null, array $mentions = []): array
+    {
+        $channel = $this->channel($provider);
+        $items = array_values($items);
+
+        if ($items === []) {
+            return [];
+        }
+
+        if ($channel->supportsMediaGroup() && count($items) > 1) {
+            try {
+                $groupResults = $channel->sendMediaGroup($items, $caption, $mentions);
+
+                if ($groupResults !== [] && $this->allSucceeded($groupResults)) {
+                    return $groupResults;
+                }
+            } catch (\Throwable $e) {
+                Log::channel('cron')->warning("Media group {$provider} gagal, fallback individual", [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        $results = [];
+        $captionPending = $caption;
+
+        foreach ($items as $item) {
+            if ($item->path === null) {
+                $results[] = ChannelResult::failure($provider, null, 'Media tanpa file.');
+
+                continue;
+            }
+
+            try {
+                $result = $channel->sendMedia(
+                    $item->path,
+                    (string) $item->kind,
+                    $captionPending,
+                    $captionPending !== null ? $mentions : [],
+                );
+            } catch (\Throwable $e) {
+                Log::channel('cron')->error("Notification media {$provider} exception", [
+                    'error' => $e->getMessage(),
+                ]);
+                $result = ChannelResult::failure($provider, null, $e->getMessage());
+            }
+
+            if ($result->success && $captionPending !== null) {
+                $captionPending = null;
+            }
+
+            $results[] = $result;
+
+            if ($channel->supportsMediaGroup()) {
+                // Telegram mengirim album dalam satu request; tidak perlu jeda.
+                continue;
+            }
+
+            $this->paceMedia();
+        }
+
+        return $results;
+    }
+
+    /**
+     * Apakah channel mendukung album.
+     */
+    public function supportsMediaGroup(string $provider): bool
+    {
+        return $this->channel($provider)->supportsMediaGroup();
+    }
+
+    /**
+     * Jeda antar media agar pola pengiriman tetap manusiawi.
+     */
+    private function pace(): void
+    {
+        $seconds = (int) config('notifications.send_delay_seconds', 3);
+
+        if ($seconds > 0) {
+            usleep($seconds * 1_000_000);
+        }
+    }
+
+    /**
+     * Jeda khusus antar media dalam satu laporan.
+     *
+     * WhatsApp tidak punya endpoint album: satu-satunya cara agar beberapa
+     * foto tampil menyatu adalah mengirimnya beruntun. Jeda panjang (mis.
+     * NOTIF_SEND_DELAY_SECONDS=3) membuat WhatsApp memperlakukannya sebagai
+     * pesan terpisah, jadi media memakai jeda sendiri yang lebih pendek.
+     */
+    private function paceMedia(): void
+    {
+        $ms = (int) config('notifications.media.send_delay_ms', 500);
+
+        if ($ms > 0) {
+            usleep($ms * 1000);
+        }
+    }
+
+    /**
      * Apakah semua provider yang dituju sukses.
      *
      * @param  array<int, ChannelResult>  $results
@@ -118,7 +232,7 @@ class NotificationManager
         }
 
         foreach ($results as $result) {
-            if (!$result->success) {
+            if (! $result->success) {
                 return false;
             }
         }

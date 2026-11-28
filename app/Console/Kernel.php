@@ -87,6 +87,19 @@ class Kernel extends ConsoleKernel
             ->timezone($scheduleTimezone)
             ->name('notification:run')
             ->withoutOverlapping();
+
+        // ── 4. Pembersihan cache media dokumentasi latihan
+        // Terkirim: 1 hari. Gagal/belum terkirim: 7 hari.
+        InProcessCommand::artisan(
+            $schedule,
+            'attendance:media:cleanup',
+            [],
+            storage_path('logs/cron/schedule-media-cleanup.log'),
+        )
+            ->dailyAt('02:30')
+            ->timezone($scheduleTimezone)
+            ->name('attendance:media:cleanup')
+            ->withoutOverlapping();
     }
 
     /**

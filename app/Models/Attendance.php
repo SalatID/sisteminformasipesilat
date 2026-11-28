@@ -54,6 +54,11 @@ class Attendance extends Model
         return $this->hasMany(AttendanceDetail::class);
     }
 
+    public function media()
+    {
+        return $this->hasMany(AttendanceMedia::class);
+    }
+
     public function reportMaker()
     {
         return $this->belongsTo(Coach::class, 'report_maker_id');

@@ -45,6 +45,8 @@ trait UsesScheduledNotificationDatabase
         Schema::dropIfExists('scheduled_notification_runs');
         Schema::dropIfExists('scheduled_notification_targets');
         Schema::dropIfExists('scheduled_notifications');
+        Schema::dropIfExists('attendance_media');
+        Schema::dropIfExists('attendances');
         Schema::dropIfExists('role_has_permissions');
         Schema::dropIfExists('model_has_permissions');
         Schema::dropIfExists('model_has_roles');
@@ -68,10 +70,36 @@ trait UsesScheduledNotificationDatabase
         (require database_path('migrations/2026_11_20_000003_create_scheduled_notification_targets_table.php'))->up();
         (require database_path('migrations/2026_11_20_000002_create_scheduled_notification_runs_table.php'))->up();
         (require database_path('migrations/2026_11_20_000004_add_targets_to_scheduled_notification_runs_table.php'))->up();
+        (require database_path('migrations/2026_11_21_000001_add_advance_days_to_scheduled_notifications_table.php'))->up();
+        (require database_path('migrations/2026_11_21_000002_add_activity_at_to_scheduled_notification_runs_table.php'))->up();
+
+        // Tabel minimal untuk pengujian dokumentasi latihan sebagai media.
+        Schema::create('attendances', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('unit_id')->nullable();
+            $table->string('attendance_status')->nullable();
+            $table->date('attendance_date')->nullable();
+            $table->unsignedInteger('new_member_cnt')->default(0);
+            $table->unsignedInteger('old_member_cnt')->default(0);
+            $table->uuid('report_maker_id')->nullable();
+            $table->text('attendance_image')->nullable();
+            $table->boolean('is_notif_send')->default(false);
+            $table->json('notif_sent_channels')->nullable();
+            $table->text('reason')->nullable();
+            $table->uuid('created_by')->nullable();
+            $table->uuid('updated_by')->nullable();
+            $table->uuid('deleted_by')->nullable();
+            $table->softDeletes();
+            $table->timestamps();
+        });
+
+        (require database_path('migrations/2026_11_28_000000_create_attendance_media_table.php'))->up();
 
         // Database uji dipakai ulang antar-test: mulai dari keadaan bersih
         // agar kode run/provider message id dari test sebelumnya tidak
         // mengganggu resolusi.
+        DB::table('attendance_media')->delete();
+        DB::table('attendances')->delete();
         DB::table('scheduled_notification_runs')->delete();
         DB::table('scheduled_notification_targets')->delete();
         DB::table('scheduled_notifications')->delete();

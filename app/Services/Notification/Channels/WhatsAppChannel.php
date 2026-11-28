@@ -4,6 +4,7 @@ namespace App\Services\Notification\Channels;
 
 use App\Services\Notification\ChannelResult;
 use App\Services\Notification\Contracts\NotificationChannel;
+use App\Services\Notification\Media\MediaItem;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -18,6 +19,12 @@ class WhatsAppChannel implements NotificationChannel
     public function supportsMentions(): bool
     {
         return true;
+    }
+
+    public function supportsMediaGroup(): bool
+    {
+        // WhatsApp tidak menyediakan album untuk bot; media dikirim berurutan.
+        return false;
     }
 
     /**
@@ -64,15 +71,15 @@ class WhatsAppChannel implements NotificationChannel
      */
     public function sendTo(string $chatId, string $text, array $mentions = []): ChannelResult
     {
-        $baseUrl = rtrim((string) config('notifications.whatsapp.url'), '/');
-        $apiKey = (string) config('notifications.whatsapp.api_key');
-        $session = (string) config('notifications.whatsapp.session');
+        [$baseUrl, $apiKey, $session, $error] = $this->connection();
 
-        if ((bool) config('notifications.test_mode', false)) {
-            $chatId = (string) config('notifications.test_chat_id');
+        if ($error !== null) {
+            return ChannelResult::failure($this->name(), null, $error);
         }
 
-        if ($baseUrl === '' || $session === '' || $chatId === '') {
+        $chatId = $this->effectiveChatId($chatId);
+
+        if ($chatId === '') {
             return ChannelResult::failure($this->name(), null, 'WAHA url/session/chat id belum dikonfigurasi.');
         }
 
@@ -92,16 +99,133 @@ class WhatsAppChannel implements NotificationChannel
             $payload['mentions'] = array_values(array_unique($mentions));
         }
 
+        return $this->post(
+            "{$baseUrl}/api/sendText",
+            $payload,
+            $apiKey,
+            (int) config('notifications.whatsapp.timeout', 30),
+            $chatId,
+        );
+    }
+
+    /**
+     * Kirim satu foto/video. File dikirim sebagai base64 (`file.data`) agar
+     * tidak memerlukan URL publik — WAHA berjalan di host terpisah.
+     *
+     * @param  array<int, string>  $mentions
+     */
+    public function sendMedia(
+        string $path,
+        string $kind,
+        ?string $caption = null,
+        array $mentions = [],
+    ): ChannelResult {
+        [$baseUrl, $apiKey, $session, $error] = $this->connection();
+
+        if ($error !== null) {
+            return ChannelResult::failure($this->name(), null, $error);
+        }
+
+        $chatId = $this->effectiveChatId((string) $this->resolveChatId());
+
+        if ($chatId === '') {
+            return ChannelResult::failure($this->name(), null, 'WAHA url/session/chat id belum dikonfigurasi.');
+        }
+
+        if (! is_file($path)) {
+            return ChannelResult::failure($this->name(), null, 'File media tidak ditemukan: '.basename($path));
+        }
+
+        $isVideo = $kind === 'video';
+        $contents = @file_get_contents($path);
+
+        if ($contents === false) {
+            return ChannelResult::failure($this->name(), null, 'Gagal membaca file media.');
+        }
+
+        $mime = @mime_content_type($path) ?: ($isVideo ? 'video/mp4' : 'image/jpeg');
+
+        $payload = [
+            'session' => $session,
+            'chatId' => $chatId,
+            'file' => [
+                'mimetype' => $mime,
+                'filename' => basename($path),
+                'data' => base64_encode($contents),
+            ],
+        ];
+
+        // Field `convert` wajib pada /api/sendVideo.
+        if ($isVideo) {
+            $payload['convert'] = false;
+        }
+
+        if ($caption !== null && $caption !== '') {
+            $payload['caption'] = $this->formatForWhatsApp($this->applyTestPrefix($caption));
+        }
+
+        if ($mentions !== []) {
+            $payload['mentions'] = array_values(array_unique($mentions));
+        }
+
+        $endpoint = $isVideo ? '/api/sendVideo' : '/api/sendImage';
+
+        return $this->post(
+            "{$baseUrl}{$endpoint}",
+            $payload,
+            $apiKey,
+            (int) config('notifications.media.timeout', 120),
+            $chatId,
+        );
+    }
+
+    /**
+     * @param  array<int, MediaItem>  $items
+     * @return array<int, ChannelResult>
+     */
+    public function sendMediaGroup(array $items, ?string $caption = null, array $mentions = []): array
+    {
+        return [];
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: string, 3: ?string}
+     */
+    private function connection(): array
+    {
+        $baseUrl = rtrim((string) config('notifications.whatsapp.url'), '/');
+        $apiKey = (string) config('notifications.whatsapp.api_key');
+        $session = (string) config('notifications.whatsapp.session');
+
+        if ($baseUrl === '' || $session === '') {
+            return [$baseUrl, $apiKey, $session, 'WAHA url/session/chat id belum dikonfigurasi.'];
+        }
+
+        return [$baseUrl, $apiKey, $session, null];
+    }
+
+    private function effectiveChatId(string $chatId): string
+    {
+        if ((bool) config('notifications.test_mode', false)) {
+            return (string) config('notifications.test_chat_id');
+        }
+
+        return $chatId;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function post(string $url, array $payload, string $apiKey, int $timeout, string $chatId): ChannelResult
+    {
         try {
-            $request = Http::timeout((int) config('notifications.whatsapp.timeout', 30))
-                ->acceptJson()
-                ->asJson();
+            $request = Http::timeout($timeout)->acceptJson()->asJson();
 
             if ($apiKey !== '') {
                 $request = $request->withHeaders(['X-Api-Key' => $apiKey]);
             }
 
-            $response = $request->post("{$baseUrl}/api/sendText", $payload);
+            $response = $request->post($url, $payload);
 
             if ($response->successful()) {
                 return ChannelResult::success(
@@ -121,6 +245,7 @@ class WhatsAppChannel implements NotificationChannel
                 'status' => $response->status(),
                 'error' => $error,
                 'chat_id' => $chatId,
+                'endpoint' => $url,
             ]);
 
             return ChannelResult::failure($this->name(), $response->status(), $error);
@@ -133,7 +258,7 @@ class WhatsAppChannel implements NotificationChannel
 
     private function applyTestPrefix(string $text): string
     {
-        if (!(bool) config('notifications.test_mode', false)) {
+        if (! (bool) config('notifications.test_mode', false)) {
             return $text;
         }
 
@@ -141,6 +266,6 @@ class WhatsAppChannel implements NotificationChannel
             return $text;
         }
 
-        return "[TEST] " . $text;
+        return '[TEST] '.$text;
     }
 }
