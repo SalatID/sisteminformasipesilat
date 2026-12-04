@@ -409,14 +409,51 @@ class AdminCotroller extends Controller
     }
 
     public function coachCreate(){
-        $ts_list = \App\Models\Ts::orderBy('ts_seq', 'asc')->get();
-        return view('pages.admin.coach.form', compact('ts_list'));
+        $ts_list = \App\Models\Ts::with('variants')->orderBy('ts_seq', 'asc')->get();
+        $variantsByTs = $this->tsVariantsByTs($ts_list);
+        return view('pages.admin.coach.form', compact('ts_list', 'variantsByTs'));
+    }
+
+    /**
+     * Map { ts_id: [{id, code, label, multiplier}] } untuk dropdown Level
+     * dependen di form coach.
+     *
+     * @param  \Illuminate\Support\Collection<int, \App\Models\Ts>  $tsList
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    private function tsVariantsByTs($tsList): array
+    {
+        $map = [];
+
+        foreach ($tsList as $ts) {
+            $map[$ts->id] = $ts->variants->map(fn ($variant) => [
+                'id' => $variant->id,
+                'code' => $variant->code,
+                'label' => $variant->displayLabel(),
+                'multiplier' => (float) $variant->multiplier,
+            ])->values()->all();
+        }
+
+        return $map;
+    }
+
+    /**
+     * Aturan validasi varian: harus milik jenjang yang dipilih.
+     */
+    private function tsVariantRules($tsId): array
+    {
+        return [
+            'required',
+            'uuid',
+            \Illuminate\Validation\Rule::exists('ts_variants', 'id')->where('ts_id', (string) $tsId),
+        ];
     }
 
     public function coachStore(Request $request){
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'ts_id' => ['required', 'uuid', 'exists:ts,id'],
+            'ts_variant_id' => $this->tsVariantRules($request->input('ts_id')),
             'nomor_whatsapp' => [
                 'nullable', 'string', 'max:25',
                 function (string $attribute, mixed $value, \Closure $fail) {
@@ -425,6 +462,9 @@ class AdminCotroller extends Controller
                     }
                 },
             ],
+        ], [
+            'ts_variant_id.required' => 'Level wajib dipilih untuk tingkatan sabuk ini.',
+            'ts_variant_id.exists' => 'Level tidak sesuai dengan tingkatan sabuk yang dipilih.',
         ]);
 
         $validated['created_by'] = auth()->user()->id;
@@ -567,8 +607,9 @@ class AdminCotroller extends Controller
             ]);
         }
 
-        $ts_list = \App\Models\Ts::orderBy('ts_seq', 'asc')->get();
-        
+        $ts_list = \App\Models\Ts::with('variants')->orderBy('ts_seq', 'asc')->get();
+        $variantsByTs = $this->tsVariantsByTs($ts_list);
+
         // Get exam history for the edit page
         $exams = \App\Models\Exam::where('examinee_type', 'coach')
             ->where('examinee_id', $id)
@@ -576,7 +617,7 @@ class AdminCotroller extends Controller
             ->orderBy('exam_date', 'desc')
             ->get();
         
-        return view('pages.admin.coach.form', compact('coach', 'ts_list', 'exams'));
+        return view('pages.admin.coach.form', compact('coach', 'ts_list', 'variantsByTs', 'exams'));
     }
 
     public function coachUpdate(Request $request, $id){
@@ -592,6 +633,7 @@ class AdminCotroller extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'ts_id' => ['required', 'uuid', 'exists:ts,id'],
+            'ts_variant_id' => $this->tsVariantRules($request->input('ts_id')),
             'nomor_whatsapp' => [
                 'nullable', 'string', 'max:25',
                 function (string $attribute, mixed $value, \Closure $fail) {
@@ -600,6 +642,9 @@ class AdminCotroller extends Controller
                     }
                 },
             ],
+        ], [
+            'ts_variant_id.required' => 'Level wajib dipilih untuk tingkatan sabuk ini.',
+            'ts_variant_id.exists' => 'Level tidak sesuai dengan tingkatan sabuk yang dipilih.',
         ]);
 
         $validated['updated_by'] = auth()->user()->id;

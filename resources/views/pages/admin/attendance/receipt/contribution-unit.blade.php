@@ -275,9 +275,9 @@
                                             <td>{{ $data['coach']->name }}</td>
                                             <td class="text-center">{{ $data['coach']->ts->alias ?? '-' }}</td>
                                             <td class="text-center">{{ $data['total_attendance'] }}</td>
-                                            <td class="text-center">{{ $data['multiplier'] }}</td>
+                                            <td class="text-center">{{ number_format($data['multiplier'], 2) }}</td>
                                             <td class="text-center">{{ $data['is_pj']=="0" ? '' : $data['is_pj'] }}</td>
-                                            <td class="text-center">{{ number_format($data['final_value'], 0) }}</td>
+                                            <td class="text-center">{{ number_format($data['final_value'], 2) }}</td>
                                             <td class="text-right">Rp {{ number_format($nominalPerMeeting, 0, ',', '.') }}</td>
                                             <td class="text-right">Rp {{ number_format($data['total_amount'], 0, ',', '.') }}</td>
                                         </tr>
@@ -289,7 +289,7 @@
                                         <th class="text-center">{{ $totalAttendance }}</th>
                                         <th class="text-center"></th>
                                         <th class="text-center"></th>
-                                        <th class="text-center">{{ number_format($totalFinalValue, 0) }}</th>
+                                        <th class="text-center">{{ number_format($totalFinalValue, 2) }}</th>
                                         <th></th>
                                         <th class="text-right">
                                             <strong>Rp {{ number_format($totalContribution, 0, ',', '.') }}</strong>

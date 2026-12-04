@@ -42,6 +42,9 @@ trait UsesScheduledNotificationDatabase
         $this->createTestDatabase($connection);
         DB::purge('schedule_test');
 
+        // Tabel sisa kelas test lain (mis. notification_definitions) bisa
+        // mereferensikan `users`; matikan pemeriksaan FK saat membersihkan.
+        Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('scheduled_notification_runs');
         Schema::dropIfExists('scheduled_notification_targets');
         Schema::dropIfExists('scheduled_notifications');
@@ -53,6 +56,7 @@ trait UsesScheduledNotificationDatabase
         Schema::dropIfExists('permissions');
         Schema::dropIfExists('roles');
         Schema::dropIfExists('users');
+        Schema::enableForeignKeyConstraints();
 
         Schema::create('users', function (Blueprint $table) {
             $table->id();

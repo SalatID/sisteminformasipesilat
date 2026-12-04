@@ -1,0 +1,60 @@
+# Bukti Fase 2 — Perhitungan & pembacaan multiplier
+
+Tanggal: 4 Desember 2026
+
+## Perubahan kode
+
+| Lokasi | Sebelum | Sesudah |
+|---|---|---|
+| `AttendanceController:535` | `(int) ($coach->ts->multiplier ?? 1)` | `(float) ($coach->tsVariant->multiplier ?? 0)` |
+| `AttendanceController:880` | idem | idem |
+| `AttendanceController:457/488/822` | `Coach::with('ts')` | `Coach::with(['ts', 'tsVariant'])` |
+| `contribution-unit.blade.php:278` | `{{ $data['multiplier'] }}` | `{{ number_format($data['multiplier'], 2) }}` |
+| `contribution-unit.blade.php:280` | `number_format($data['final_value'], 0)` | `number_format($data['final_value'], 2)` |
+| `contribution-unit.blade.php:292` | `number_format($totalFinalValue, 0)` | `number_format($totalFinalValue, 2)` |
+
+## Verifikasi perhitungan pada halaman tanda terima
+
+Unit **KALIDERES** (`a0cc1baa-2345-…`), periode **November 2026**,
+`contribution_amount` = Rp 400.000 (preview, belum ada kontribusi tersimpan).
+
+### Coach ST A (kondisi awal)
+
+```
+No | Nama                       | TS | Hadir | Pengali | Nilai Akhir | Nominal  | Total
+21 | Sunan Shaquille Alvarick   | ST | 2     | 1.00    | 2.00        | Rp 2.700 | Rp 5.400
+```
+
+Total baris: `Hadir 38`, `Σfinal 95.00`, `Rp 256.500`.
+
+### Coach ST B (varian ditukar sementara ke B, lalu dipulihkan)
+
+```
+No | Nama                       | TS | Hadir | Pengali | Nilai Akhir | Nominal  | Total
+21 | Sunan Shaquille Alvarick   | ST | 2     | 0.50    | 1.00        | Rp 2.700 | Rp 2.700
+```
+
+Total baris: `Hadir 38`, `Σfinal 94.00`, `Rp 253.800`.
+
+Yang terbukti:
+
+1. Multiplier dibaca sebagai **desimal** — `(int) 0.5` akan menghasilkan 0 dan
+   coach ST B tidak mendapat bagian sama sekali; di sini 0.50 terbaca benar.
+2. `Nilai Akhir` = hadir × multiplier = 2 × 0.50 = **1.00** (bukan 0, bukan 2).
+3. Kolom **Pengali** dan **Nilai Akhir** tercetak 2 desimal; kolom rupiah tetap
+   0 desimal.
+4. Label tingkatan tetap `ST` untuk A maupun B (K11).
+5. Setelah dipulihkan ke A, nilai kembali 1.00 / 2.00.
+
+## Regresi riwayat
+
+`COUNT(contribution_details)` = 289 dan `SUM(total)` = 17.864.000,00 **sebelum
+dan sesudah** migrasi (lihat fase-1). Snapshot `multiplier`, `final_value`, dan
+`total` pada baris lama tidak disentuh.
+
+## Bug lama yang ikut diperbaiki
+
+`contributionReceiptUnit()` membaca `month`/`year` sebagai string lalu memanggil
+`Carbon::create()->month($month)` di view → `TypeError` (HTTP 500) setiap kali
+halaman tanda terima dibuka dengan parameter bulan. Sekarang di-cast `(int)` di
+batas controller, sama seperti perbaikan pada `unitAttendanceReport()`.

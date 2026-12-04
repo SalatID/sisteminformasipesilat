@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Ts extends Model
@@ -14,17 +15,24 @@ class Ts extends Model
     protected $fillable = [
         'name',
         'alias',
-        'multiplier',
+        'ts_seq',
         'created_by',
         'updated_by',
         'deleted_by',
     ];
 
-    protected $casts = [
-        'multiplier' => 'decimal:2',
-    ];
+    protected $casts = [];
 
     // Relations
+
+    /**
+     * Tarif per jenjang. Jenjang tanpa varian tidak bisa dipakai coach.
+     */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(TsVariant::class, 'ts_id')->orderBy('code');
+    }
+
     public function coaches()
     {
         return $this->hasMany(Coach::class);

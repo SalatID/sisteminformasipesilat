@@ -16,6 +16,7 @@ class Coach extends Model
     protected $fillable = [
         'name',
         'ts_id',
+        'ts_variant_id',
         'nomor_whatsapp',
         'created_by',
         'updated_by',
@@ -43,6 +44,23 @@ class Coach extends Model
     public function ts()
     {
         return $this->belongsTo(Ts::class, 'ts_id');
+    }
+
+    /**
+     * Varian tarif jenjang (mis. ST A / ST B). Wajib ada untuk perhitungan
+     * kontribusi; `ts` tetap menjadi identitas tingkatan sabuk.
+     */
+    public function tsVariant()
+    {
+        return $this->belongsTo(TsVariant::class, 'ts_variant_id');
+    }
+
+    /**
+     * Multiplier kontribusi coach ini (desimal, bukan integer).
+     */
+    public function contributionMultiplier(): float
+    {
+        return (float) ($this->tsVariant->multiplier ?? 0);
     }
 
     public function coachs()

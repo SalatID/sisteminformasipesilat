@@ -412,8 +412,18 @@ class AttendanceController extends Controller
     }
 
     public function contributionReceiptUnit(Request $request){
-        $month = $request->get('month', Carbon::now()->month);
-        $year  = $request->get('year', Carbon::now()->year);
+        // Nilai dari query string adalah string; Carbon::month() menolak string
+        // pada PHP 8 (TypeError), jadi dikonversi di batas controller.
+        $month = (int) $request->get('month', Carbon::now()->month);
+        $year  = (int) $request->get('year', Carbon::now()->year);
+
+        if ($month < 1 || $month > 12) {
+            $month = Carbon::now()->month;
+        }
+        if ($year < 2000 || $year > 2100) {
+            $year = Carbon::now()->year;
+        }
+
         $unitId = $request->get('unit_id');
         $tanpaST = $request->has('tanpa_st')??0;
         $tanpaKetua = $request->has('tanpa_ketua')??0;
@@ -454,7 +464,7 @@ class AttendanceController extends Controller
 
             // Get all coaches who attended in this month
             $coachIds = $attendances->pluck('attendanceDetails')->flatten()->pluck('coach_id')->unique();
-            $coachesQuery = \App\Models\Coach::with('ts')
+            $coachesQuery = \App\Models\Coach::with(['ts', 'tsVariant'])
                 ->join('ts', 'coachs.ts_id', '=', 'ts.id')
                 ->whereIn('coachs.id', $coachIds);
 
@@ -485,7 +495,7 @@ class AttendanceController extends Controller
                 // If Tanpa Ketua selected and PJ is the excluded id, skip adding PJ
                 if (!($tanpaKetua && $unit->pj_id === $excludeKetuaId)) {
                     $coachAttendance[$unit->pj_id] = [
-                        'coach' => \App\Models\Coach::with('ts')->where('id', $unit->pj_id)->first(),
+                        'coach' => \App\Models\Coach::with(['ts', 'tsVariant'])->where('id', $unit->pj_id)->first(),
                         'weeks' => [1 => [], 2 => [], 3 => [], 4 => [], 5 => []],
                         'total_attendance' => 0
                     ];
@@ -532,7 +542,7 @@ class AttendanceController extends Controller
             foreach ($coachAttendance as &$data) {
                 $coach = $data['coach'];
                 $attendance = $data['total_attendance'];
-                $multiplier = (int) ($coach->ts->multiplier ?? 1);
+                $multiplier = (float) ($coach->tsVariant->multiplier ?? 0);
                 $isPJ = ($unit->pj_id == $coach->id) ? 1 : 0;
 
                 $finalValue = $attendance * $multiplier + $isPJ;
@@ -819,7 +829,7 @@ class AttendanceController extends Controller
         // If no data in DB or different amount, calculate fresh data for preview
         // Get all coaches who attended in this month
         $coachIds = $attendances->pluck('attendanceDetails')->flatten()->pluck('coach_id')->unique();
-        $coaches = \App\Models\Coach::with('ts')
+        $coaches = \App\Models\Coach::with(['ts', 'tsVariant'])
             ->join('ts', 'coachs.ts_id', '=', 'ts.id')
             ->whereIn('coachs.id', $coachIds)
             ->orderBy('ts.ts_seq', 'desc')
@@ -877,7 +887,7 @@ class AttendanceController extends Controller
         foreach ($coachAttendance as &$data) {
             $coach = $data['coach'];
             $attendance = $data['total_attendance'];
-            $multiplier = (int) ($coach->ts->multiplier ?? 1);
+            $multiplier = (float) ($coach->tsVariant->multiplier ?? 0);
             $isPJ = ($unit->pj_id == $coach->id) ? 1 : 0;
             
             $finalValue = $attendance * $multiplier + $isPJ;

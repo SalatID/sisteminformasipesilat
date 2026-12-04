@@ -6,6 +6,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\Ts;
+use App\Models\TsVariant;
 use App\Models\Coach;
 use App\Models\Unit;
 
@@ -17,29 +18,47 @@ class MasterDataSeeder extends Seeder
     public function run(): void
     {
         // 1. Insert or update TS
+        // Tarif kini hidup di `ts_variants`; `ts` hanya menyimpan identitas
+        // jenjang + sequence. ST punya dua tarif: A = 1.00 dan B = 0.50.
         $tsData = [
-            ['name' => 'Pratama Taruna', 'alias' => 'PT', 'multiplier' => 0.0],
-            ['name' => 'Pratama Madya', 'alias' => 'PM', 'multiplier' => 0.0],
-            ['name' => 'Pratama Utama', 'alias' => 'PU', 'multiplier' => 0.0],
-            ['name' => 'Satria Taruna', 'alias' => 'ST', 'multiplier' => 1.0],
-            ['name' => 'Satria Madya', 'alias' => 'SM', 'multiplier' => 2.0],
-            ['name' => 'Satria Utama', 'alias' => 'SU', 'multiplier' => 3.0],
-            ['name' => 'Pendekar Muda Taruna', 'alias' => 'PMT', 'multiplier' => 4.0],
-            ['name' => 'Pendekar Muda Madya', 'alias' => 'PMM', 'multiplier' => 4.0],
-            ['name' => 'Pendekar Muda Utama', 'alias' => 'PMU', 'multiplier' => 4.0],
-            ['name' => 'Dewan Guru', 'alias' => 'DG', 'multiplier' => 4.0],
+            ['name' => 'Pratama Taruna', 'alias' => 'PT', 'ts_seq' => 1, 'multiplier' => 0.0],
+            ['name' => 'Pratama Madya', 'alias' => 'PM', 'ts_seq' => 2, 'multiplier' => 0.0],
+            ['name' => 'Pratama Utama', 'alias' => 'PU', 'ts_seq' => 3, 'multiplier' => 0.0],
+            ['name' => 'Satria Taruna', 'alias' => 'ST', 'ts_seq' => 4, 'multiplier' => 1.0],
+            ['name' => 'Satria Madya', 'alias' => 'SM', 'ts_seq' => 5, 'multiplier' => 2.0],
+            ['name' => 'Satria Utama', 'alias' => 'SU', 'ts_seq' => 6, 'multiplier' => 3.0],
+            ['name' => 'Pendekar Muda Taruna', 'alias' => 'PMT', 'ts_seq' => 7, 'multiplier' => 4.0],
+            ['name' => 'Pendekar Muda Madya', 'alias' => 'PMM', 'ts_seq' => 8, 'multiplier' => 4.0],
+            ['name' => 'Pendekar Muda Utama', 'alias' => 'PMU', 'ts_seq' => 9, 'multiplier' => 4.0],
+            ['name' => 'Dewan Guru', 'alias' => 'DG', 'ts_seq' => 10, 'multiplier' => 4.0],
         ];
 
         foreach ($tsData as $data) {
-            Ts::updateOrCreate(
+            $ts = Ts::updateOrCreate(
                 ['name' => $data['name']],
                 [
-                    'multiplier' => $data['multiplier'],
                     'alias' => $data['alias'],
+                    'ts_seq' => $data['ts_seq'],
                     'created_by' => Str::uuid(),
                     'updated_by' => Str::uuid(),
                 ]
             );
+
+            if (strtoupper($data['alias']) === 'ST') {
+                TsVariant::updateOrCreate(
+                    ['ts_id' => $ts->id, 'code' => 'A'],
+                    ['label' => 'ST A', 'multiplier' => $data['multiplier']]
+                );
+                TsVariant::updateOrCreate(
+                    ['ts_id' => $ts->id, 'code' => 'B'],
+                    ['label' => 'ST B', 'multiplier' => 0.5]
+                );
+            } else {
+                TsVariant::updateOrCreate(
+                    ['ts_id' => $ts->id, 'code' => TsVariant::CODE_DEFAULT],
+                    ['label' => null, 'multiplier' => $data['multiplier']]
+                );
+            }
         }
 
         // 2. Insert or update Coaches
@@ -97,11 +116,15 @@ class MasterDataSeeder extends Seeder
         ];
 
         foreach ($coachData as $data) {
+            // Varian default jenjang; ST memakai A agar sama dengan nilai lama.
+            $code = $data['ts_id'] === $st->id ? 'A' : TsVariant::CODE_DEFAULT;
+
+            $variantId = TsVariant::where('ts_id', $data['ts_id'])->where('code', $code)->value('id');
+
             Coach::updateOrCreate(
                 ['name' => $data['name'], 'ts_id' => $data['ts_id']],
                 [
-                    'coach_exam_date' => now(),
-                    'coach_exam_at' => 'PPS SMI KOWIL JAKBAR',
+                    'ts_variant_id' => $variantId,
                     'created_by' => Str::uuid(),
                     'updated_by' => Str::uuid(),
                 ]

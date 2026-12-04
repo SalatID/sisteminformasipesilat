@@ -66,6 +66,28 @@
                         @enderror
                     </div>
 
+                    {{-- Level tarif: hanya muncul bila jenjang punya >1 varian (ST A / ST B). --}}
+                    <div class="form-group mb-3" id="tsVariantWrapper" style="display:none;">
+                        <label for="ts_variant_id" class="form-label">Level <span class="text-danger">*</span></label>
+                        <select class="form-control @error('ts_variant_id') is-invalid @enderror"
+                                id="ts_variant_id"
+                                name="ts_variant_id">
+                            <option value="">-- Pilih Level --</option>
+                        </select>
+                        <small class="form-text text-muted" id="tsVariantHint">Level menentukan multiplier perhitungan kontribusi.</small>
+                        @error('ts_variant_id')
+                            <span class="invalid-feedback">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    {{-- Jenjang dengan satu varian: nilainya dikirim otomatis (tanpa pilihan). --}}
+                    <div class="form-group mb-3" id="tsVariantSingle" style="display:none;">
+                        <label class="form-label">Level</label>
+                        <input type="text" class="form-control" id="tsVariantSingleLabel" value="" readonly disabled>
+                        <input type="hidden" name="ts_variant_id" id="tsVariantSingleValue" value="" disabled>
+                        <small class="form-text text-muted">Jenjang ini hanya punya satu tarif.</small>
+                    </div>
+
                     <div class="form-group mb-3">
                         <label for="nomor_whatsapp" class="form-label">Nomor WhatsApp</label>
                         <input type="text"
@@ -299,4 +321,64 @@
         @endif
     </div>
 </div>
+@endsection
+
+@section('script')
+<script>
+    (function () {
+        var variantsByTs = @json($variantsByTs ?? []);
+        var selectedVariant = @json(old('ts_variant_id', $coach->ts_variant_id ?? ''));
+
+        var $ts = $('#ts_id');
+        var $wrapper = $('#tsVariantWrapper');
+        var $select = $('#ts_variant_id');
+        var $single = $('#tsVariantSingle');
+        var $singleValue = $('#tsVariantSingleValue');
+        var $singleLabel = $('#tsVariantSingleLabel');
+
+        function sync() {
+            var list = variantsByTs[$ts.val()] || [];
+
+            $wrapper.hide();
+            $single.hide();
+            $select.prop('disabled', true).prop('required', false);
+            $singleValue.prop('disabled', true);
+            $singleLabel.val('');
+
+            if (!list.length) {
+                return;
+            }
+
+            // Satu tarif: isi otomatis, tidak perlu dipilih.
+            if (list.length === 1) {
+                $single.show();
+                $singleValue.val(list[0].id).prop('disabled', false);
+                $singleLabel.val(list[0].label + ' — multiplier ' + Number(list[0].multiplier).toFixed(2));
+                return;
+            }
+
+            // Lebih dari satu tarif (ST): wajib dipilih.
+            $wrapper.show();
+            $select.empty().append('<option value="">-- Pilih Level --</option>');
+
+            list.forEach(function (v) {
+                var $opt = $('<option>').val(v.id)
+                    .text(v.label + ' — multiplier ' + Number(v.multiplier).toFixed(2));
+                if (selectedVariant === v.id) {
+                    $opt.prop('selected', true);
+                }
+                $select.append($opt);
+            });
+
+            $select.prop('disabled', false).prop('required', true);
+        }
+
+        $ts.on('change', function () {
+            selectedVariant = '';
+            sync();
+        });
+
+        sync();
+    })();
+</script>
 @endsection

@@ -1,0 +1,41 @@
+# Bukti Fase 3 — Form coach & validasi varian
+
+Tanggal: 4 Desember 2026
+
+## Perubahan
+
+| File | Isi |
+|---|---|
+| `AdminCotroller::coachCreate/coachEdit` | memuat `Ts::with('variants')` dan mengirim map `variantsByTs` |
+| `AdminCotroller::tsVariantsByTs()` | map `{ ts_id: [{id, code, label, multiplier}] }` |
+| `AdminCotroller::tsVariantRules()` | `required`, `uuid`, `Rule::exists('ts_variants','id')->where('ts_id', …)` |
+| `AdminCotroller::coachStore/coachUpdate` | memakai aturan di atas + pesan "Level tidak sesuai dengan tingkatan sabuk yang dipilih." |
+| `coach/form.blade.php` | field **Level** (select untuk >1 varian, read-only otomatis untuk 1 varian) + JS dependen |
+| `coach/show.blade.php` | badge varian (mis. `ST A · multiplier 1.00`) untuk jenjang yang punya >1 varian |
+
+## Verifikasi halaman (HTML hasil render)
+
+`GET /coach/{id}/edit` untuk coach ST (46.418 byte, HTTP 200):
+
+```
+jumlah jenjang pada variantsByTs : 10
+total varian                     : 11
+ST                               : [{"code":"A","label":"ST A","multiplier":1},
+                                    {"code":"B","label":"ST B","multiplier":0.5}]
+selectedVariant (varian coach)   : "9190fa7c-…" (A)
+```
+
+Artinya: jenjang non-ST hanya punya satu varian (terisi otomatis), ST punya dua
+pilihan, dan varian yang sedang dipakai coach terpilih lebih dulu saat form dibuka.
+
+## Hasil test otomatis
+
+`php artisan test --filter=CoachVariantAssignmentTest` — 5 lulus:
+
+1. `coach st tanpa level ditolak` — error validasi `ts_variant_id`, tidak ada baris baru.
+2. `varian jenjang lain ditolak` — varian SU dipakai untuk coach ST → ditolak.
+3. `coach st b tersimpan dengan multiplier setengah` — tersimpan, `ts_variant_id` = B, multiplier 0.50.
+4. `coach st a tersimpan dengan multiplier penuh` — multiplier 1.00.
+5. `ubah jenjang ke su wajib memakai varian su` — varian ST untuk jenjang SU ditolak; varian SU diterima dan multiplier menjadi 3.00.
+
+Test memakai database terpisah `sip_testing` (bukan `sip`).

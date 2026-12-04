@@ -1,0 +1,83 @@
+# Bukti Fase 1 — Skema, data, model, seeder
+
+Tanggal: 4 Desember 2026
+Database: MySQL `sip` (dev), PHP 8.3.29, Laravel 12.65.0
+
+## Perintah yang dijalankan
+
+```bash
+php artisan migrate --path=database/migrations/2026_12_04_100000_create_ts_variants_table.php --force
+php artisan migrate --path=database/migrations/2026_12_04_100001_add_ts_variant_id_to_coachs.php --force
+php artisan migrate --path=database/migrations/2026_12_04_100002_move_ts_multiplier_to_variants.php --force
+php artisan migrate --path=database/migrations/2026_12_04_100003_drop_multiplier_from_ts.php --force
+```
+
+Hasil: keempat migrasi `DONE`.
+
+## Snapshot sebelum migrasi
+
+`snapshot-sebelum.json` (10 jenjang, 45 coach, 289 detail, Σtotal 17.864.000,00).
+
+## Verifikasi setelah migrasi
+
+| Kriteria (SMART fase 1) | Target | Hasil |
+|---|---|---|
+| `SELECT COUNT(*) FROM ts_variants` | 11 | **11** |
+| `SELECT COUNT(*) FROM coachs WHERE ts_variant_id IS NULL` | 0 | **0** |
+| Coach ST dengan varian `A` | 22 | **22** |
+| Coach ST dengan varian selain `A` | 0 | **0** |
+| Coach yang variannya beda jenjang dengan `ts_id` | 0 | **0** |
+| `SHOW COLUMNS FROM ts LIKE 'multiplier'` | 0 baris | **0** |
+| `COUNT(contribution_details)` | 289 (tidak berubah) | **289** |
+| `SUM(total)` | 17.864.000,00 (tidak berubah) | **17864000.00** |
+
+### Isi `ts_variants`
+
+```
+PT  DEF  null  0.00
+PM  DEF  null  0.00
+PU  DEF  null  0.00
+ST  A    ST A  1.00
+ST  B    ST B  0.50
+SM  DEF  null  2.00
+SU  DEF  null  3.00
+PMT DEF  null  4.00
+PMM DEF  null  4.00
+PMU DEF  null  4.00
+DG  DEF  null  4.00
+```
+
+### Distribusi varian coach
+
+| Jenjang | Coach | Varian |
+|---|---|---|
+| Satria Taruna | 22 | A (1.00) |
+| Satria Madya | 1 | DEF (2.00) |
+| Satria Utama | 9 | DEF (3.00) |
+| Pendekar Muda Taruna | 9 | DEF (4.00) |
+| Pendekar Muda Madya | 4 | DEF (4.00) |
+
+## Seeder
+
+`migrate:fresh --seed` **tidak dapat dipakai** untuk validasi karena migrasi lama
+`2023_03_16_100403_create_permission_tables.php` sudah gagal di versi
+spatie/laravel-permission yang terpasang (`Access to undeclared static property
+PermissionRegistrar::$pivotPermission`) — kerusakan lama, tidak terkait fitur ini.
+
+Sebagai gantinya `MasterDataSeeder` dijalankan di dalam transaksi pada DB dev,
+lalu di-rollback sehingga data tidak berubah:
+
+```php
+DB::beginTransaction();
+(new MasterDataSeeder())->run();
+//  ts_rows: 10, ts_seq_filled: 10, variants: 11,
+//  variants_st: 2, coach_null_variant: 0
+DB::rollBack();
+```
+
+Seeder berjalan tanpa error dan menghasilkan 10 jenjang ber-`ts_seq`, 11 varian
+(2 untuk ST), serta tidak ada coach tanpa varian.
+
+Catatan: bagian coach pada seeder sebelumnya menulis `coach_exam_date` dan
+`coach_exam_at` yang kolomnya sudah dihapus migrasi `2026_03_25_000002`; kedua
+field itu dibuang pada perubahan ini.

@@ -1,0 +1,366 @@
+{
+    "ts": [
+        {
+            "id": "a0cbe421-8c51-40e7-b177-b3584fd50ad2",
+            "name": "Pratama Taruna",
+            "alias": "PT",
+            "multiplier": "0.00",
+            "ts_seq": 1,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "c78b7324-ccb6-408a-b1ff-ba796ddac6f9",
+            "updated_by": "dbab6857-b374-48b6-8366-ffe1ba55834e",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-940e-4b2a-8233-ef2adb85bbaa",
+            "name": "Pratama Madya",
+            "alias": "PM",
+            "multiplier": "0.00",
+            "ts_seq": 2,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "f45709ef-5ebb-41b5-8a75-a65eda60a35d",
+            "updated_by": "f25d3f9e-ba2a-4815-ad35-d861ba2eedea",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-9572-421d-b998-dfee44357362",
+            "name": "Pratama Utama",
+            "alias": "PU",
+            "multiplier": "0.00",
+            "ts_seq": 3,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "a94e464c-73dd-4178-8c2a-4855da71b20f",
+            "updated_by": "b03e01ee-1132-4ef3-824d-7f4d356cd7b7",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3",
+            "name": "Satria Taruna",
+            "alias": "ST",
+            "multiplier": "1.00",
+            "ts_seq": 4,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "c3a6e381-19bc-43ab-b1e5-0aafbc842e2c",
+            "updated_by": "0b2026c8-0f03-41ed-9a1b-4374026d5f48",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-98b6-4c65-94fb-d113a596900c",
+            "name": "Satria Madya",
+            "alias": "SM",
+            "multiplier": "2.00",
+            "ts_seq": 5,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "ef64d052-e194-474f-a3c0-6b51518e3520",
+            "updated_by": "ff5f649a-7b95-47c2-9bee-5534c3b3c4fe",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4",
+            "name": "Satria Utama",
+            "alias": "SU",
+            "multiplier": "3.00",
+            "ts_seq": 6,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "428ac691-ab3e-4f8b-9ba2-99cf56ce6d14",
+            "updated_by": "33308d9b-f473-46a1-ac1b-2c72872946b0",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-9d23-4736-8715-0584fe832e29",
+            "name": "Pendekar Muda Taruna",
+            "alias": "PMT",
+            "multiplier": "4.00",
+            "ts_seq": 7,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "42e53252-98e8-45d2-b572-69d24c0c8f49",
+            "updated_by": "e48ed34c-d81c-4bf5-b214-8bbfc9309e04",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-9ed9-4961-b880-75b1fc036cf5",
+            "name": "Pendekar Muda Madya",
+            "alias": "PMM",
+            "multiplier": "4.00",
+            "ts_seq": 8,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "03dea557-050c-4509-93e0-73e7e0dce74a",
+            "updated_by": "a89de432-29ab-4eb5-bc2c-6dd9b126d1c0",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-a0b1-4ae5-a0e6-325c3cc02aec",
+            "name": "Pendekar Muda Utama",
+            "alias": "PMU",
+            "multiplier": "4.00",
+            "ts_seq": 9,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "3f7550f6-5d09-47c2-b973-b6e087b66b67",
+            "updated_by": "f0c04361-3615-42e0-adc1-57abd0540674",
+            "deleted_by": null
+        },
+        {
+            "id": "a0cbe421-a224-44f1-9db3-a8ed6ffb829b",
+            "name": "Dewan Guru",
+            "alias": "DG",
+            "multiplier": "4.00",
+            "ts_seq": 10,
+            "created_at": "2026-01-09 16:21:02",
+            "updated_at": "2026-01-09 18:56:18",
+            "deleted_at": null,
+            "created_by": "60032b96-106c-4170-ad34-ad3aa7312627",
+            "updated_by": "c7e85bf9-2612-4b11-bc40-6d9327f1eb14",
+            "deleted_by": null
+        }
+    ],
+    "coachs": [
+        {
+            "id": "0c1e52dc-f080-11f0-a6c4-246e96332134",
+            "name": "Sukandar",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-4bdd-4d40-90a7-592107fced6c",
+            "name": "Indra Madya Permana",
+            "ts_id": "a0cbe421-9ed9-4961-b880-75b1fc036cf5"
+        },
+        {
+            "id": "a0cbe45f-4f0d-4081-8ef8-36790acde5c9",
+            "name": "Agam Ikhwan",
+            "ts_id": "a0cbe421-9ed9-4961-b880-75b1fc036cf5"
+        },
+        {
+            "id": "a0cbe45f-50a3-463a-991a-281afa9ec53d",
+            "name": "Agus Sutrisno",
+            "ts_id": "a0cbe421-9ed9-4961-b880-75b1fc036cf5"
+        },
+        {
+            "id": "a0cbe45f-527e-4b23-ac2f-b0dc44219932",
+            "name": "Yonpi Apriyadi",
+            "ts_id": "a0cbe421-9ed9-4961-b880-75b1fc036cf5"
+        },
+        {
+            "id": "a0cbe45f-544a-4860-905b-2d862f740e23",
+            "name": "Ashabul Kahfi",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-55f5-4ef5-8bd6-7dde44f28a27",
+            "name": "Apriyanto",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-57aa-4628-ab90-3a48250e3abb",
+            "name": "Eko Purwanto",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-5986-4b96-90f2-112e48deb050",
+            "name": "Juminta Ibrahim",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-5b14-4d8f-a54c-0f9f59ae30a3",
+            "name": "Ramli Alamsyah",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-5cac-4c43-97ca-d89a3dee5c01",
+            "name": "Nining Ekawati",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-5df0-46a3-af40-9cb8266aa2a7",
+            "name": "Zaenal Arifin",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-5fba-4bed-abc5-53d89f73638e",
+            "name": "Catur Wulandari",
+            "ts_id": "a0cbe421-9d23-4736-8715-0584fe832e29"
+        },
+        {
+            "id": "a0cbe45f-613c-417f-89fc-fa7e6d6d4fb1",
+            "name": "M. Arief P",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbe45f-643f-441b-828b-2f451f45f3e4",
+            "name": "Ahmad Ramdani",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbe45f-660c-496c-91ee-5542e44fbd09",
+            "name": "Hari Darmawan",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbe45f-67a3-46ca-90de-cdc21c4c581e",
+            "name": "M. Ahyar Ilyas",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbe45f-68ea-4df6-81bb-0d5884cb8f67",
+            "name": "Revika Zulviani",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbe45f-6a8a-4937-b3f1-7ee2e3eafc17",
+            "name": "Ummul Ubaedillah",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbe45f-6c1f-49aa-82ec-08ac7d500fbd",
+            "name": "Wahyu",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbe45f-6e14-48b3-95cc-af709f81883b",
+            "name": "Indah Setya Wati",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbe45f-6fac-4cb1-9ebd-f8d6ae737c67",
+            "name": "Ibnu Fauzan",
+            "ts_id": "a0cbe421-98b6-4c65-94fb-d113a596900c"
+        },
+        {
+            "id": "a0cbe45f-7116-409a-bf16-6c994dea9f44",
+            "name": "Regita Fitra",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-730e-4dd2-9059-50b4e60cd480",
+            "name": "Asa Luth",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-74d8-40a8-805e-7f5dc7f7e255",
+            "name": "Aster Wardana",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-77d3-4a7d-98a5-fd08640e1886",
+            "name": "Hasna Salsabila",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-79a6-48a9-800f-bdc545f369f7",
+            "name": "Yohanes Dimas",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-7b20-4e79-aa37-d201c6012adb",
+            "name": "Najilah Azka",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-7c9f-4c97-87d4-9a654acde7af",
+            "name": "Nurul Octaviyani Safitri",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-7e4a-4bb2-8626-f14441b0c1c9",
+            "name": "Sunan Shaquille Alvarick",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-7fe0-434f-8bea-10b028a13c29",
+            "name": "Jason Van Persie",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-8185-4c0f-b2e6-7a178fbacc90",
+            "name": "Jane Happy Karina",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-8302-40e1-b9e1-ad83aef7334d",
+            "name": "Rafli Rizky Prasetio",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-846f-4f85-85c7-cd31404f74c9",
+            "name": "Muhammad Raihan",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-85d8-40e6-b690-6e64a98452f7",
+            "name": "Sultan Alif Alhafidz",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-87c1-4b78-9e98-d80e1572a79e",
+            "name": "Vero Rayyan Nawaqinzye",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-8959-4ceb-a9c8-e62c2f538c09",
+            "name": "Vanessa Juavanka",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-8ae8-4388-a88b-3cd02b9624b1",
+            "name": "Nailah Althafunnisa Gunawan",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-8c49-4ed6-b6f7-eef42facf433",
+            "name": "Abdul Rojak",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-8e2a-49be-9a63-f18f71c17d27",
+            "name": "Milan Fajar Alamsyah",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-8f97-4604-b0a3-ac14c0173e33",
+            "name": "Elidhya Frasiska Ramadhani",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-913c-47d7-8758-c27bd9604440",
+            "name": "Muhammad Almer Farras Alramvi",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbe45f-92a3-4a1a-a3c5-e32149fddd12",
+            "name": "Nuraini",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        },
+        {
+            "id": "a0cbee9f-53f3-4994-9e00-983203cff85b",
+            "name": "Mursalat Asyidiq",
+            "ts_id": "a0cbe421-9b69-47d7-8a5c-cef0442d46d4"
+        },
+        {
+            "id": "a0cbee9f-6a5d-4bae-9585-1951d2b9b8f8",
+            "name": "Aqila Khairunnisa",
+            "ts_id": "a0cbe421-972f-4eb7-afbf-7677a2505bd3"
+        }
+    ],
+    "counts": {
+        "coachs": 45,
+        "details": 289,
+        "sum_total": "17864000.00"
+    }
+}

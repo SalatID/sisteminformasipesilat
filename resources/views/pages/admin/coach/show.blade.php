@@ -33,6 +33,11 @@
                             </div>
                             <div class="col-sm-8">
                                 <span class="badge bg-info">{{ $coach->ts->name }}</span>
+                                @if($coach->tsVariant && ($coach->ts->variants->count() ?? 0) > 1)
+                                    <span class="badge bg-secondary" title="Varian tarif kontribusi">
+                                        {{ $coach->tsVariant->displayLabel() }} · multiplier {{ number_format((float) $coach->tsVariant->multiplier, 2) }}
+                                    </span>
+                                @endif
                             </div>
                         </div>
                         <div class="row mb-2">
