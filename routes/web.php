@@ -73,6 +73,10 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('attendance/media/{media}', [AttendanceMediaController::class, 'show'])->name('attendance.media.show');
 
     Route::get('report/unit-attendance', [AttendanceController::class, 'unitAttendanceReport'])->name('report.unit.attendance.index');
+    // Fragment HTML laporan aktivitas per unit (dipakai tombol Export Activity -> PNG).
+    Route::get('report/unit-attendance/{unit}/activity', [AttendanceController::class, 'unitActivityExport'])->name('report.unit.attendance.activity');
+    // Byte foto dokumentasi untuk sheet di atas (same-origin, unduh+cache bila perlu).
+    Route::get('report/unit-attendance/photo/{attendance}', [AttendanceController::class, 'unitActivityPhoto'])->name('report.unit.attendance.photo');
     Route::get('report/attendance-percentage', [AttendanceController::class, 'attendancePercentageReport'])->name('report.attendance.percentage.index');
 
     Route::get('report/contribution/percoach', [AttendanceController::class, 'contributionPerCoach'])->name('report.contribution.percoach');

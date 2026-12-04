@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Attendance;
+use App\Models\AttendanceMedia;
+use App\Services\Notification\Media\DriveLinkResolver;
+use App\Services\Notification\Media\MediaCache;
+use App\Services\Notification\Media\MediaDownloader;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Artisan;
 use Carbon\Carbon;
@@ -13,6 +17,9 @@ use \Log;
 
 class AttendanceController extends Controller
 {
+    /** Jumlah foto dokumentasi maksimum yang ditampilkan per baris sheet export. */
+    private const ACTIVITY_PHOTOS_PER_ROW = 2;
+
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -149,8 +156,8 @@ class AttendanceController extends Controller
     public function unitAttendanceReport(Request $request)
     {
        // Bulan & tahun (default bulan ini)
-        $month = $request->get('month', Carbon::now()->month);
-        $year  = $request->get('year', Carbon::now()->year);
+        $month = (int) $request->get('month', Carbon::now()->month);
+        $year  = (int) $request->get('year', Carbon::now()->year);
 
         $startDate = Carbon::create($year, $month, 1)->startOfMonth();
         $endDate   = Carbon::create($year, $month, 1)->endOfMonth();
@@ -221,6 +228,186 @@ class AttendanceController extends Controller
             'month' => $month,
             'year' => $year,
             'currentWeek' => $currentWeek
+        ]);
+    }
+
+    /**
+     * Fragment HTML laporan aktivitas latihan satu unit untuk satu bulan.
+     *
+     * Dipakai tombol "Export Activity" pada rekap kehadiran unit: fragment ini
+     * di-fetch ke halaman rekap lalu dirender menjadi PNG lewat html2canvas,
+     * dengan tata letak mengikuti laporan latihan bulanan (sheet + foto
+     * dokumentasi, tanpa alasan pada tanggal libur).
+     */
+    public function unitActivityExport(Request $request, $unit)
+    {
+        $month = (int) $request->get('month', Carbon::now()->month);
+        $year  = (int) $request->get('year', Carbon::now()->year);
+
+        if ($month < 1 || $month > 12) {
+            $month = Carbon::now()->month;
+        }
+        if ($year < 2000 || $year > 2100) {
+            $year = Carbon::now()->year;
+        }
+
+        // Unit harus termasuk unit yang boleh dilihat user (aturan sama dengan rekap).
+        $unitModel = self::GetUnitList()->firstWhere('id', $unit);
+        abort_if($unitModel === null, 403, 'Unit tidak dapat diakses.');
+
+        $startDate = Carbon::create($year, $month, 1)->startOfMonth();
+        $endDate   = Carbon::create($year, $month, 1)->endOfMonth();
+
+        $attendances = Attendance::with(['attendanceDetails.coach', 'reportMaker', 'media'])
+            ->where('unit_id', $unitModel->id)
+            ->whereBetween('attendance_date', [$startDate, $endDate])
+            ->whereNull('deleted_at')
+            ->orderBy('attendance_date')
+            ->get();
+
+        $rows = $attendances->map(function (Attendance $attendance) {
+            $isTraining = $attendance->attendance_status === 'training';
+
+            $videos = $attendance->media
+                ->filter(fn ($media) => $media->kind === 'video'
+                    && !in_array($media->status, [AttendanceMedia::STATUS_FAILED, AttendanceMedia::STATUS_SKIPPED], true)
+                    && filled($media->path))
+                ->values();
+
+            $photoCount = count($this->activityPhotoCandidates($attendance));
+
+            $coachNames = $attendance->attendanceDetails
+                ->map(fn ($detail) => $detail->coach->name ?? null)
+                ->filter()
+                ->unique()
+                ->values();
+
+            return [
+                'date'         => Carbon::parse($attendance->attendance_date),
+                'is_training'  => $isTraining,
+                'status_label' => $isTraining ? 'Latihan' : 'Libur',
+                'coaches'      => $coachNames,
+                'new_member'   => (int) $attendance->new_member_cnt,
+                'old_member'   => (int) $attendance->old_member_cnt,
+                // Foto diambil lewat route sendiri (bukan URL Drive langsung) agar
+                // same-origin: html2canvas tidak menandai canvas sebagai tainted.
+                'photo_urls'   => $photoCount > 0
+                    ? array_map(
+                        fn (int $i) => route('report.unit.attendance.photo', ['attendance' => $attendance->id, 'i' => $i]),
+                        range(0, min($photoCount, self::ACTIVITY_PHOTOS_PER_ROW) - 1)
+                    )
+                    : [],
+                'photo_count'  => $photoCount,
+                'video_count'  => $videos->count(),
+            ];
+        });
+
+        $trainingRows = $rows->where('is_training', true);
+        $stats = [
+            'jadwal'     => $rows->count(),
+            'latihan'    => $trainingRows->count(),
+            'libur'      => $rows->count() - $trainingRows->count(),
+            'kehadiran'  => $trainingRows->sum(fn ($row) => $row['new_member'] + $row['old_member']),
+        ];
+
+        return response()
+            ->view('pages.admin.attendance.report.unit-activity-sheet', [
+                'unitName'  => $unitModel->name,
+                'month'     => $month,
+                'year'      => $year,
+                'rows'      => $rows,
+                'stats'     => $stats,
+                'printedAt' => Carbon::now(),
+            ])
+            ->header('X-Robots-Tag', 'noindex');
+    }
+
+    /**
+     * Sumber foto dokumentasi sebuah attendance, berurutan prioritas:
+     *   1. file yang sudah ada di cache media (`attendance_media.path`)
+     *   2. link Google Drive di kolom `attendances.attendance_image`
+     *
+     * Tidak ada unduhan jaringan di sini — hanya resolusi metadata, supaya
+     * render sheet tetap cepat. Unduhan dilakukan saat foto diminta.
+     *
+     * @return array<int, array{type: string, path?: string, url?: string, id?: string}>
+     */
+    private function activityPhotoCandidates(Attendance $attendance, ?DriveLinkResolver $resolver = null): array
+    {
+        $resolver ??= app(DriveLinkResolver::class);
+        $candidates = [];
+        $cachedIds = [];
+
+        foreach ($attendance->media as $media) {
+            if ($media->kind !== 'image') {
+                continue;
+            }
+
+            if (in_array($media->status, [AttendanceMedia::STATUS_FAILED, AttendanceMedia::STATUS_SKIPPED], true)) {
+                continue;
+            }
+
+            if (! filled($media->path)) {
+                continue;
+            }
+
+            $candidates[] = ['type' => 'cache', 'path' => $media->path];
+            $cachedIds[] = $media->drive_file_id;
+        }
+
+        foreach ($resolver->splitLinks($attendance->attendance_image) as $link) {
+            $fileId = $resolver->resolveFileId($link);
+
+            if ($fileId === null || in_array($fileId, $cachedIds, true)) {
+                continue;
+            }
+
+            $candidates[] = ['type' => 'drive', 'url' => $link, 'id' => $fileId];
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * Sajikan satu foto dokumentasi untuk sheet Export Activity.
+     *
+     * Kalau foto belum ada di cache, link Drive-nya diunduh dulu (lalu ikut
+     * ter-cache), sehingga browser menerima byte gambar dari origin sendiri dan
+     * html2canvas bisa merender tanpa memicu canvas tainted.
+     */
+    public function unitActivityPhoto(
+        Request $request,
+        Attendance $attendance,
+        MediaCache $cache,
+        MediaDownloader $downloader,
+        DriveLinkResolver $resolver
+    ) {
+        // Hak akses mengikuti daftar unit milik user (sama seperti rekap).
+        $unitModel = self::GetUnitList()->firstWhere('id', $attendance->unit_id);
+        abort_if($unitModel === null, 403, 'Unit tidak dapat diakses.');
+
+        $index = max(0, (int) $request->get('i', 0));
+        $candidates = $this->activityPhotoCandidates($attendance->loadMissing('media'), $resolver);
+        $candidate = $candidates[$index] ?? null;
+
+        abort_if($candidate === null, 404, 'Foto tidak tersedia.');
+
+        if ($candidate['type'] === 'cache') {
+            $absolute = $cache->absolutePath($candidate['path']);
+        } else {
+            $item = $downloader->download($candidate['url'], $candidate['id']);
+            $absolute = ($item->isDownloaded() && $item->isImage()) ? $item->path : null;
+        }
+
+        abort_if($absolute === null || ! is_file($absolute), 404, 'Foto tidak tersedia.');
+
+        // Anti path traversal: file wajib berada di folder cache media.
+        $relative = $cache->relativePath($absolute);
+        $base = trim((string) config('notifications.media.cache_path', 'attendance_media'), '/\\');
+        abort_unless(str_starts_with($relative, $base.'/'), 404, 'Foto tidak tersedia.');
+
+        return response()->file($absolute, [
+            'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 

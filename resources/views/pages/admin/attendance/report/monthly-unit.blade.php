@@ -72,6 +72,7 @@
                         <th width="200">Week 3</th>
                         <th width="200">Week 4</th>
                         <th width="200">Week 5</th>
+                        <th width="150">Export</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -116,14 +117,57 @@
                                     @endif
                                 </td>
                             @endforeach
+                            <td class="text-center" style="white-space: nowrap;">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success btn-export-activity"
+                                        data-unit-id="{{ $index }}"
+                                        data-unit-name="{{ $row['unit_name'] }}"
+                                        title="Export laporan aktivitas unit ini ke gambar PNG">
+                                    <i class="fas fa-image"></i> Export Activity
+                                </button>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center">Data tidak ditemukan</td>
+                            <td colspan="8" class="text-center">Data tidak ditemukan</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    {{-- Modal pratinjau + download PNG laporan aktivitas per unit --}}
+    <style>
+        /* Batasi tinggi modal agar tombol aksi selalu terlihat dan sheet bisa di-scroll. */
+        #activityExportModal .modal-dialog { max-height: calc(100vh - 60px); margin: 30px auto; }
+        #activityExportModal .modal-content { max-height: calc(100vh - 60px); }
+        #activityExportModal .modal-body { max-height: calc(100vh - 230px); overflow: auto; }
+        #activityExportStage { min-height: 180px; }
+    </style>
+    <div class="modal fade" id="activityExportModal" tabindex="-1" role="dialog" aria-labelledby="activityExportTitle" aria-hidden="true">
+        <div class="modal-dialog modal-xl" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Export Activity — <span id="activityExportTitle"></span></h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div id="activityExportStatus" class="text-muted mb-2">Menyiapkan laporan…</div>
+                    <div id="activityExportStage" class="table-responsive"></div>
+                </div>
+                <div class="modal-footer">
+                    <a href="#" id="activityExportPrint" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
+                        <i class="fas fa-external-link-alt"></i> Buka versi cetak
+                    </a>
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-sm btn-success" id="activityExportDownload" disabled>
+                        <i class="fas fa-download"></i> Download PNG
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -198,6 +242,178 @@
         $('#exportToImageBtn').on('click', function() {
             exportTableToImage();
         });
+
+        /* ------------------------------------------------------------------
+         * Export Activity per unit -> PNG (format laporan latihan bulanan)
+         * ------------------------------------------------------------------ */
+        (function () {
+            var reportMonth = {{ (int) $month }};
+            var reportYear = {{ (int) $year }};
+            var reportMonthName = @json(\Carbon\Carbon::create()->month((int) $month)->locale('id')->translatedFormat('F'));
+            var activityUrlTemplate = @json(route('report.unit.attendance.activity', ['unit' => '__UNIT__']));
+
+            var $modal = $('#activityExportModal');
+            var $stage = $('#activityExportStage');
+            var $status = $('#activityExportStatus');
+            var $download = $('#activityExportDownload');
+            var $print = $('#activityExportPrint');
+            var $title = $('#activityExportTitle');
+
+            var busy = false;
+            var currentPng = null;
+            var currentFileName = '';
+
+            function slugify(text) {
+                return String(text || '').toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '') || 'unit';
+            }
+
+            function pad2(num) {
+                return (num < 10 ? '0' : '') + num;
+            }
+
+            function loadImage(url) {
+                return new Promise(function (resolve) {
+                    var img = new Image();
+                    var settled = false;
+                    var finish = function (ok) {
+                        if (!settled) { settled = true; resolve(ok); }
+                    };
+                    var timer = setTimeout(function () { finish(false); }, 25000);
+
+                    img.onload = function () { clearTimeout(timer); finish(true); };
+                    img.onerror = function () { clearTimeout(timer); finish(false); };
+                    img.src = url;
+                });
+            }
+
+            function waitForImages(root) {
+                var nodes = Array.prototype.slice.call(root.querySelectorAll('.act-photo'));
+
+                return Promise.all(nodes.map(function (el) {
+                    var match = (el.style.backgroundImage || '').match(/url\(['"]?(.*?)['"]?\)/);
+                    if (!match || !match[1]) {
+                        return Promise.resolve();
+                    }
+                    return loadImage(match[1]).then(function (ok) {
+                        if (!ok) {
+                            // Foto gagal dimuat (Drive privat/dihapus) -> jangan tampilkan kotak hitam.
+                            el.style.visibility = 'hidden';
+                        }
+                    });
+                })).then(function () {
+                    // Bila semua foto dalam satu baris gagal, ganti dengan placeholder.
+                    Array.prototype.forEach.call(root.querySelectorAll('.act-photos'), function (group) {
+                        var photos = Array.prototype.slice.call(group.querySelectorAll('.act-photo'));
+                        var visible = photos.filter(function (el) { return el.style.visibility !== 'hidden'; });
+
+                        if (visible.length === 0) {
+                            var placeholder = document.createElement('div');
+                            placeholder.className = 'act-nofoto';
+                            placeholder.textContent = '— tanpa dokumentasi —';
+                            group.parentNode.replaceChild(placeholder, group);
+                        }
+                    });
+                });
+            }
+
+            function triggerDownload(dataUrl, fileName) {
+                var link = document.createElement('a');
+                link.href = dataUrl;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            function renderPng() {
+                // Render elemen sheet-nya langsung (bukan wrapper modal) agar lebar
+                // 1000px tidak terpotong oleh lebar container modal.
+                var target = $stage[0].querySelector('.act-sheet') || $stage[0];
+
+                return html2canvas(target, {
+                    scale: 2,
+                    backgroundColor: '#eef1f6',
+                    useCORS: true,
+                    logging: false,
+                    imageTimeout: 20000,
+                    windowWidth: 1100
+                }).then(function (canvas) {
+                    return canvas.toDataURL('image/png');
+                });
+            }
+
+            $(document).on('click', '.btn-export-activity', function () {
+                if (busy) {
+                    return;
+                }
+
+                var $btn = $(this);
+                var unitId = $btn.data('unit-id');
+                var unitName = $btn.data('unit-name') || '';
+                var url = activityUrlTemplate.replace('__UNIT__', encodeURIComponent(unitId))
+                    + '?month=' + reportMonth + '&year=' + reportYear;
+
+                busy = true;
+                currentPng = null;
+                currentFileName = 'laporan-aktivitas-' + slugify(unitName) + '-' + reportYear + '-' + pad2(reportMonth) + '.png';
+
+                $btn.prop('disabled', true);
+                $title.text(unitName + ' · ' + reportMonthName + ' ' + reportYear);
+                $print.attr('href', url);
+                $download.prop('disabled', true);
+                $stage.empty();
+                $status.removeClass('text-danger').addClass('text-muted').text('Menyiapkan laporan…');
+                $modal.modal('show');
+
+                fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error('HTTP ' + response.status);
+                        }
+                        return response.text();
+                    })
+                    .then(function (html) {
+                        $stage.html(html);
+                        $status.text('Mengunduh dokumentasi & merender gambar…');
+                        return waitForImages($stage[0]);
+                    })
+                    .then(function () {
+                        return new Promise(function (resolve) { setTimeout(resolve, 150); });
+                    })
+                    .then(renderPng)
+                    .then(function (dataUrl) {
+                        currentPng = dataUrl;
+                        $download.prop('disabled', false);
+                        $status.text('Gambar siap. Unduhan dimulai otomatis — klik "Download PNG" bila perlu ulang.');
+                        triggerDownload(dataUrl, currentFileName);
+                    })
+                    .catch(function (error) {
+                        console.error('Export activity gagal:', error);
+                        $status.removeClass('text-muted').addClass('text-danger')
+                            .text('Gagal membuat gambar (' + error.message + '). Coba "Buka versi cetak", lalu simpan halaman sebagai gambar/PDF.');
+                    })
+                    .then(function () {
+                        busy = false;
+                        $btn.prop('disabled', false);
+                    });
+            });
+
+            $download.on('click', function () {
+                if (currentPng) {
+                    triggerDownload(currentPng, currentFileName);
+                }
+            });
+
+            $modal.on('hidden.bs.modal', function () {
+                $stage.empty();
+                currentPng = null;
+            });
+        })();
     </script>
 
 @endsection
