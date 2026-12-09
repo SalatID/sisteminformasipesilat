@@ -68,10 +68,12 @@
                                 <th class="text-center" width="50">#</th>
                                 <th>Unit</th>
                                 <th class="text-center" width="120">Periode</th>
+                                <th class="text-center" width="130">Tanggal Hitung</th>
                                 <th class="text-right" width="150">Uang Kontribusi</th>
                                 <th class="text-right" width="150">65% PJ</th>
                                 <th class="text-right" width="150">20% Kas</th>
                                 <th class="text-right" width="150">15% Tabungan</th>
+                                <th class="text-right" width="160">Total Transfer</th>
                                 <th class="text-center" width="100">Revisi</th>
                                 <th class="text-center" width="100">Bukti</th>
                                 <th class="text-center" width="150">Action</th>
@@ -88,10 +90,16 @@
                                             {{ \Carbon\Carbon::parse($contribution->periode . '-01')->format('F Y') }}
                                         </span>
                                     </td>
+                                    <td class="text-center">
+                                        {{ $contribution->created_at ? $contribution->created_at->locale('id')->translatedFormat('d F Y') : '-' }}
+                                    </td>
                                     <td class="text-right">Rp {{ number_format($contribution->contribution_amount, 0, ',', '.') }}</td>
                                     <td class="text-right">Rp {{ number_format($contribution->pj_share, 0, ',', '.') }}</td>
                                     <td class="text-right">Rp {{ number_format($contribution->kas_share, 0, ',', '.') }}</td>
                                     <td class="text-right">Rp {{ number_format($contribution->saving_share, 0, ',', '.') }}</td>
+                                    <td class="text-right">
+                                        <strong>Rp {{ number_format(($contribution->kas_share ?? 0) + ($contribution->saving_share ?? 0), 0, ',', '.') }}</strong>
+                                    </td>
                                     <td class="text-center">
                                         @if($contribution->is_transfer)
                                         <span class="badge badge-success">Approved</span>
@@ -138,7 +146,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="10" class="text-center py-4">
+                                    <td colspan="12" class="text-center py-4">
                                         <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
                                         <p class="text-muted">Tidak ada data kontribusi</p>
                                     </td>
