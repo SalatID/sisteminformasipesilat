@@ -69,6 +69,11 @@ Route::group(['middleware' => ['auth']], function () {
     Route::put('attendance/coach/{id}', [AttendanceController::class, 'update'])->name('attendance.coach.update');
     Route::delete('attendance/coach/{id}', [AttendanceController::class, 'destroy'])->name('attendance.coach.destroy');
 
+    // Input libur latihan untuk satu rentang tanggal (libur semester / libur ramadhan).
+    // Hanya membuat baris libur; status `training` ditolak di server.
+    Route::post('attendance/coach/range', [AttendanceController::class, 'storeRange'])->name('attendance.coach.range.store');
+    Route::post('attendance/coach/range/delete', [AttendanceController::class, 'destroyRange'])->name('attendance.coach.range.delete');
+
     // Cache media dokumentasi latihan (privat, wajib login).
     Route::get('attendance/media/{media}', [AttendanceMediaController::class, 'show'])->name('attendance.media.show');
 

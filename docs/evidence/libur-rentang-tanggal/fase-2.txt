@@ -1,0 +1,93 @@
+# Evidence Fase 2 — UI modal "Tambah Absensi" (mode rentang)
+
+> Diambil 10 Desember 2026 dengan browser sungguhan terhadap `php artisan serve` (:8125)
+> memakai sesi login sementara (`/__dev-login/1`, sudah dihapus — `route:list | grep -c dev-login` = **0**).
+> Rencana: `docs/rencana-implementasi-libur-rentang-tanggal.md` §7.7.
+
+## 1. Markup ter-render
+
+`php artisan view:clear && php artisan view:cache` → **Blade templates cached successfully**.
+
+Halaman `/attendance/coach` memuat: tombol **Hapus Libur (Rentang)** (dijaga
+`attendance-coach_delete`), **Tambah Absensi**, modal dengan toggle mode, field rentang,
+checkbox jadwal, kotak preview, dan modal kedua untuk undo.
+
+Bukti visual: `fase-2-modal-range.png` (modal penuh) — berisi:
+
+| Elemen | Isi saat diuji |
+|---|---|
+| Mode Input | **Rentang tanggal** aktif (solid biru), "Satu tanggal" outline |
+| Nama Unit | `SMP Bangun Nusantara` |
+| Tanggal Mulai / Akhir | 12/01/2026 – 12/31/2026 |
+| Checkbox | "Hanya hari jadwal latihan **(Sabtu)**" — tercentang |
+| Preview | "Akan dibuat **4 tanggal** libur: 5 Des 2026, 12 Des 2026, 19 Des 2026, 26 Des 2026. Tanggal yang sudah punya absensi akan dilewati." |
+| Status Latihan | Diliburkan Sekolah |
+| Alasan | Libur Semester |
+
+## 2. Perilaku JS yang diuji langsung di browser
+
+```js
+// setelah klik "Rentang tanggal"
+{rangeChecked: true, rangeGroup: 'block', singleGroup: 'none',
+ dateDisabled: true, startDisabled: false,
+ action: 'http://127.0.0.1:8125/attendance/coach/range'}
+```
+
+- **Label hari ikut unit:** `#trainingDayLabel` → `(Sabtu)` untuk unit `Saturday`.
+- **Preview = generator server:** 4 tanggal untuk Desember 2026 unit Sabtu; 5 tanggal
+  untuk 15 Des 2026 – 15 Jan 2027 unit Selasa — sama dengan hasil test PHP (§10 dokumen).
+- **Checkbox dimatikan:** preview berubah ke **31 tanggal** (semua hari kalender).
+  Dicentang lagi → kembali **4 tanggal**.
+- **Status `training`:** tombol Save `disabled = true` + kotak peringatan tampil
+  (`display: block`); kembali ke status libur → Save aktif lagi.
+- **Toggle sinkron:** `singleActive: false, rangeActive: true` (class `active` ikut
+  berpindah walau radio diubah programatik).
+
+## 3. Bug yang ditemukan & diperbaiki saat verifikasi
+
+Versi pertama memakai `id="start_date"` / `id="end_date"` di dalam modal, padahal form
+filter di atas tabel **sudah** memakai id yang sama (`list.blade.php:23` dan `:28`).
+Akibatnya `$('#start_date')` menunjuk input filter, preview menghitung dari nilai yang
+salah, dan form tidak lolos `checkValidity()` saat disubmit.
+
+Perbaikan: id modal menjadi `range_start_date` / `range_end_date` (atribut `name` tetap
+`start_date` / `end_date` agar kontrak controller tidak berubah), label `for` ikut
+disesuaikan, dan seluruh selector JS diperbarui.
+
+Verifikasi setelah perbaikan:
+
+```js
+// duplikat id di seluruh halaman
+dup ids: []
+// validasi form sebelum submit
+{valid: true, action: '.../attendance/coach/range', start: '2026-12-01', end: '2026-12-31'}
+```
+
+## 4. End-to-end nyata (create + undo) pada database dev
+
+Submit lewat UI untuk `SDN Kalideres 05` (jadwal **Selasa**), 1–31 Des 2026,
+status `school_holiday`, alasan `Libur Semester`:
+
+```
+× Sucess
+Libur SDN Kalideres 05 dibuat untuk 5 tanggal:
+01 Des 2026, 08 Des 2026, 15 Des 2026, 22 Des 2026, 29 Des 2026.
+```
+
+Undo lewat modal **Hapus Libur (Rentang)**, unit & rentang yang sama:
+
+```
+× Sucess
+Hapus libur SDN Kalideres 05: 5 baris dihapus untuk rentang 01 Des 2026 – 31 Des 2026.
+```
+
+Setelah itu 5 baris sisa (soft-deleted) di-`forceDelete` agar database dev kembali ke
+kondisi baseline — lihat `fase-3.txt` §2.
+
+## Gate lulus
+
+- [x] `view:cache` sukses.
+- [x] Preview client-side menghitung tanggal identik dengan server (4 & 5 tanggal).
+- [x] Status `training` memblokir submit di UI; checkbox jadwal mengubah cakupan tanggal.
+- [x] Create dan undo berjalan end-to-end lewat browser, dengan flash message sesuai.
+- [x] Tidak ada duplikat id di halaman; route dev-login sudah dihapus.

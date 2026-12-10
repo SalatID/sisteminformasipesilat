@@ -1,0 +1,101 @@
+# Evidence Fase 3 — Test, verifikasi integrasi, dan checksum uang
+
+> Diambil 10 Desember 2026. Rencana: `docs/rencana-implementasi-libur-rentang-tanggal.md`
+> §10 (rencana pengujian) dan §12.3 (gate fase 3).
+
+## 1. Test fitur rentang
+
+```
+$ php artisan test --filter=AttendanceRangeHolidayTest
+
+PASS  Tests\Feature\AttendanceRangeHolidayTest
+  ✓ rentang membuat satu baris per hari jadwal
+  ✓ contoh rencana lima tanggal selasa
+  ✓ tanggal yang sudah punya libur dilewati
+  ✓ baris training dengan detail tidak disentuh
+  ✓ status training ditolak di mode rentang
+  ✓ rentang tidak valid ditolak
+  ✓ baris hasil bulk memakai penanda notifikasi dan pelaku yang benar
+  ✓ undo hanya menghapus baris libur di dalam rentang
+  ✓ peringatan kontribusi muncul bila periode sudah dihitung
+  ✓ jalur satu tanggal lama tetap berjalan
+
+Tests: 10 passed (58 assertions)
+```
+
+Test unit parser: `php artisan test --filter=UnitTrainingDayTest` → **6 passed (20 assertions)**.
+
+## 2. Checksum uang & baris absensi (dev database `sip`)
+
+Baseline diambil dari rencana §4 sebelum implementasi, lalu diukur ulang setelah
+seluruh fase selesai (termasuk create + undo end-to-end di browser yang residunya sudah
+di-`forceDelete`).
+
+| Metrik | Baseline (rencana §4) | Sesudah implementasi | Hasil |
+|---|---|---|---|
+| `contributions` aktif | 56 | **56** | identik |
+| `contribution_details` aktif | 150 | **150** | identik |
+| Σ`contribution_details.total` | 14.218.500,00 | **14.218.500,00** | identik |
+| Σ`contribution_details.final_value` | 708,00 | **708,00** | identik |
+| `attendances` aktif | 719 | **719** | identik |
+| `training` | 484 | **484** | identik |
+| `cancelled` / `school_holiday` / `ramadhan_break` | 40 / 51 / 144 | **40 / 51 / 144** | identik |
+
+Kesimpulan: fitur ini tidak menyentuh baris uang maupun baris absensi yang sudah ada.
+Satu-satunya penulisan ke database dev selama verifikasi adalah 5 baris uji yang dibuat
+dan dihapus kembali lewat UI (lihat `fase-2.txt` §4).
+
+## 3. Integrasi — rekap unit & pengingat (transaksi + rollback)
+
+Simulasi libur Desember 2026 untuk `SMP Bangun Nusantara` (jadwal Sabtu) di dalam
+`DB::beginTransaction()` lalu `rollBack()`, sehingga database dev tidak berubah:
+
+```
+collector_sebelum=4          # 4 sesi Sabtu Desember dianggap belum absen
+collector_sesudah_libur=0    # setelah 4 baris libur dibuat → pengingat berhenti
+
+week1: 2026-12-05 school_holiday
+week2: 2026-12-12 school_holiday
+week3: 2026-12-19 school_holiday
+week4: 2026-12-26 school_holiday
+
+training_di_desember=0       # tidak ada sesi latihan → kontribusi tidak bertambah
+rollback_ok rows_now=0
+```
+
+Artinya:
+
+1. `MissingAttendanceCollector` berhenti mengingatkan unit yang sudah ditandai libur
+   (efek yang diinginkan, lihat rencana §1).
+2. Rekap unit bulanan menempatkan tiap baris libur di week yang benar **tanpa perubahan
+   view** (`monthly-unit.blade.php` tidak disentuh).
+3. Kontribusi hanya menghitung status `training`, jadi baris libur tidak menggeser nominal.
+
+## 4. Regresi suite penuh
+
+```
+$ php artisan test
+Tests:  406 passed (1307 assertions)
+```
+
+Termasuk `MissingAttendanceCollectorTest` dan seluruh test notifikasi yang memakai helper
+`dayOfWeeks()` — tidak ada satu pun yang berubah perilaku setelah helper dipindah ke
+`Unit::dayOfWeeks()`.
+
+## 5. Bersih-bersih
+
+```
+$ php artisan route:list | grep -c "dev-login"   → 0
+$ php artisan view:cache                          → Blade templates cached successfully
+```
+
+Server dev (`php artisan serve --port=8125`) dimatikan setelah verifikasi; port 8125
+tidak lagi LISTENING.
+
+## Gate lulus
+
+- [x] 10 feature test + 6 unit test hijau.
+- [x] Checksum uang dan jumlah baris absensi identik dengan baseline rencana §4.
+- [x] Pengingat berhenti untuk sesi yang ditandai libur; rekap bulanan menampilkan libur.
+- [x] Suite penuh 406 test lulus tanpa regresi.
+- [x] Route dev-login dan server dev sudah dibersihkan.

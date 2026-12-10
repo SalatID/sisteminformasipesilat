@@ -38,6 +38,66 @@ class Unit extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * Nama hari (Inggris & Indonesia) → nomor hari Carbon (0=Minggu … 6=Sabtu).
+     *
+     * Menerima keduanya karena `units.training_day` diisi nama Inggris
+     * (`Saturday`, `Tuesday,Saturday`), sementara operator kadang menulis
+     * nama Indonesia (`Senin, Rabu`).
+     *
+     * @var array<string, int>
+     */
+    public const DAY_NAMES = [
+        'sunday' => 0, 'minggu' => 0, 'ahad' => 0,
+        'monday' => 1, 'senin' => 1,
+        'tuesday' => 2, 'selasa' => 2,
+        'wednesday' => 3, 'rabu' => 3,
+        'thursday' => 4, 'kamis' => 4,
+        'friday' => 5, 'jumat' => 5, 'jum\'at' => 5,
+        'saturday' => 6, 'sabtu' => 6,
+    ];
+
+    /**
+     * `training_day` (`"Monday,Wednesday"`) → nomor hari Carbon.
+     *
+     * Satu-satunya parser jadwal latihan di aplikasi ini. `Carbon::parse('next Minggu')`
+     * TIDAK didukung (gagal di PHP), jadi konversi nama hari selalu lewat tabel di atas.
+     *
+     * @return array<int, int>  contoh: [1, 3]
+     */
+    public static function dayOfWeeks(?string $trainingDay): array
+    {
+        if ($trainingDay === null || trim($trainingDay) === '') {
+            return [];
+        }
+
+        $result = [];
+
+        foreach (explode(',', $trainingDay) as $day) {
+            $dow = self::DAY_NAMES[strtolower(trim($day))] ?? null;
+
+            if ($dow !== null) {
+                $result[] = $dow;
+            }
+        }
+
+        return array_values(array_unique($result));
+    }
+
+    /**
+     * Label jadwal latihan untuk ditampilkan, mis. "Selasa, Sabtu".
+     * Mengembalikan string kosong bila jadwal tidak dikenal.
+     */
+    public function trainingDayLabel(): string
+    {
+        $labels = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+        return implode(', ', array_map(
+            fn (int $dow) => $labels[$dow] ?? '-',
+            self::dayOfWeeks($this->training_day),
+        ));
+    }
+
     // Relations
     public function attendances()
     {

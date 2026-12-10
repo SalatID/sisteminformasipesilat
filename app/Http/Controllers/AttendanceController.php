@@ -11,6 +11,7 @@ use App\Services\Notification\Media\MediaDownloader;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Artisan;
 use Carbon\Carbon;
+use App\Models\Unit;
 use \App\Models\Contribution;
 use \App\Models\ContributionDetail;
 use \Log;
@@ -19,6 +20,17 @@ class AttendanceController extends Controller
 {
     /** Jumlah foto dokumentasi maksimum yang ditampilkan per baris sheet export. */
     private const ACTIVITY_PHOTOS_PER_ROW = 2;
+
+    /**
+     * Status yang boleh dibuat lewat input rentang tanggal.
+     *
+     * `training` sengaja tidak ada di sini: kehadiran pelatih menggerakkan multiplier
+     * dan nominal kontribusi, jadi input massal tidak boleh membuat baris latihan.
+     */
+    private const RANGE_HOLIDAY_STATUSES = ['cancelled', 'school_holiday', 'ramadhan_break'];
+
+    /** Panjang maksimum satu rentang input libur (hari), mencegah salah ketik tahun. */
+    private const RANGE_MAX_DAYS = 62;
 
     public function index(Request $request)
     {
@@ -121,6 +133,279 @@ class AttendanceController extends Controller
 
         return redirect()->route('attendance.coach.index')->with(["error"=>false,"message"=>"Tambah Absensi Berhasil"]);
     }
+
+    /**
+     * Input libur latihan untuk satu rentang tanggal (libur semester / libur ramadhan).
+     *
+     * Aturan (lihat `docs/rencana-implementasi-libur-rentang-tanggal.md`):
+     *  - hanya status libur yang boleh dibuat; `training` ditolak karena kehadiran
+     *    pelatih menggerakkan multiplier dan nominal kontribusi;
+     *  - tanggal digenerate dari `units.training_day` (bukan semua hari kalender);
+     *  - tanggal yang sudah punya baris absensi DILEWATI, tidak ditimpa;
+     *  - semua baris ditulis dalam satu transaksi dengan `is_notif_send = false`.
+     */
+    public function storeRange(Request $request)
+    {
+        abort_unless(auth()->user()->can('attendance-coach_create'), 403);
+
+        $validatedData = $request->validate([
+            'unit_id' => 'required|uuid|exists:units,id',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'attendance_status' => 'required|in:' . implode(',', self::RANGE_HOLIDAY_STATUSES),
+            'reason' => 'required|string|max:255',
+            'only_training_days' => 'nullable|boolean',
+        ], [
+            'attendance_status.in' => 'Mode rentang hanya untuk status libur (Diliburkan Pelatih, Diliburkan Sekolah, Libur Ramadhan).',
+            'end_date.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal mulai.',
+        ]);
+
+        $unit = Unit::findOrFail($validatedData['unit_id']);
+        $start = Carbon::parse($validatedData['start_date'])->startOfDay();
+        $end = Carbon::parse($validatedData['end_date'])->startOfDay();
+
+        if ($start->diffInDays($end) + 1 > self::RANGE_MAX_DAYS) {
+            return redirect()->route('attendance.coach.index')->with([
+                'error' => true,
+                'message' => 'Rentang maksimum ' . self::RANGE_MAX_DAYS . ' hari. Persempit rentang lalu ulangi.',
+            ]);
+        }
+
+        $onlyTrainingDays = $request->boolean('only_training_days', true);
+        $dates = $this->holidayDates($unit, $start, $end, $onlyTrainingDays);
+
+        if ($dates === []) {
+            return redirect()->route('attendance.coach.index')->with([
+                'error' => true,
+                'message' => 'Tidak ada tanggal jadwal latihan "' . $unit->name . '" pada rentang tersebut. '
+                    . 'Matikan centang "hanya hari jadwal latihan" bila unit memang libur setiap hari.',
+            ]);
+        }
+
+        // Satu query: baris apa pun (termasuk `training`) yang sudah ada di rentang.
+        $existing = Attendance::where('unit_id', $unit->id)
+            ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+            ->whereNull('deleted_at')
+            ->get(['attendance_date', 'attendance_status'])
+            ->keyBy(fn ($row) => Carbon::parse($row->attendance_date)->toDateString());
+
+        $toCreate = [];
+        $skipped = [];
+
+        foreach ($dates as $date) {
+            $row = $existing->get($date);
+
+            if ($row === null) {
+                $toCreate[] = $date;
+
+                continue;
+            }
+
+            $skipped[] = [
+                'date' => $date,
+                'reason' => $row->attendance_status === 'training' ? 'conflict_training' : 'already_holiday',
+                'status' => $row->attendance_status,
+            ];
+        }
+
+        $created = [];
+
+        if ($toCreate !== []) {
+            \DB::transaction(function () use ($toCreate, $validatedData, $unit, &$created) {
+                foreach ($toCreate as $date) {
+                    $attendance = Attendance::create([
+                        'unit_id' => $unit->id,
+                        'attendance_date' => $date,
+                        'attendance_status' => $validatedData['attendance_status'],
+                        'reason' => $validatedData['reason'],
+                        'new_member_cnt' => 0,
+                        'old_member_cnt' => 0,
+                        'report_maker_id' => auth()->user()->id,
+                        'created_by' => auth()->user()->id,
+                        'is_notif_send' => false,
+                    ]);
+
+                    if ($attendance) {
+                        $created[] = $date;
+                    }
+                }
+            });
+        }
+
+        $summary = $this->summarizeRange($unit, $start, $end, $created, $skipped);
+
+        return redirect()->route('attendance.coach.index')->with([
+            'error' => $created === [],
+            'message' => $summary,
+        ]);
+    }
+
+    /**
+     * Hapus (soft delete) baris libur dalam satu rentang. Baris `training` tidak pernah
+     * disentuh jalur ini — koreksi kehadiran tetap lewat edit per baris.
+     */
+    public function destroyRange(Request $request)
+    {
+        abort_unless(auth()->user()->can('attendance-coach_delete'), 403);
+
+        $validatedData = $request->validate([
+            'unit_id' => 'required|uuid|exists:units,id',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+        ], [
+            'end_date.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal mulai.',
+        ]);
+
+        $unit = Unit::findOrFail($validatedData['unit_id']);
+        $start = Carbon::parse($validatedData['start_date'])->startOfDay();
+        $end = Carbon::parse($validatedData['end_date'])->startOfDay();
+
+        if ($start->diffInDays($end) + 1 > self::RANGE_MAX_DAYS) {
+            return redirect()->route('attendance.coach.index')->with([
+                'error' => true,
+                'message' => 'Rentang maksimum ' . self::RANGE_MAX_DAYS . ' hari. Persempit rentang lalu ulangi.',
+            ]);
+        }
+
+        $rows = Attendance::where('unit_id', $unit->id)
+            ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+            ->where('attendance_status', '!=', 'training')
+            ->whereNull('deleted_at')
+            ->get();
+
+        $deleted = 0;
+
+        \DB::transaction(function () use ($rows, &$deleted) {
+            foreach ($rows as $row) {
+                $row->deleted_by = auth()->user()->id;
+                $row->save();
+
+                if ($row->delete()) {
+                    $deleted++;
+                }
+            }
+        });
+
+        $keptTraining = Attendance::where('unit_id', $unit->id)
+            ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+            ->where('attendance_status', 'training')
+            ->whereNull('deleted_at')
+            ->count();
+
+        $message = $deleted > 0
+            ? 'Hapus libur ' . $unit->name . ': ' . $deleted . ' baris dihapus untuk rentang '
+                . $this->rangeLabel($start, $end) . '.'
+            : 'Tidak ada baris libur pada rentang ' . $this->rangeLabel($start, $end) . ' untuk ' . $unit->name . '.';
+
+        if ($keptTraining > 0) {
+            $message .= ' ' . $keptTraining . ' baris latihan tidak dihapus (hapus manual bila memang salah input).';
+        }
+
+        return redirect()->route('attendance.coach.index')->with([
+            'error' => $deleted === 0,
+            'message' => $message,
+        ]);
+    }
+
+    /**
+     * Tanggal sesi latihan pada satu rentang.
+     *
+     * @return array<int, string> daftar tanggal `Y-m-d`
+     */
+    private function holidayDates(Unit $unit, Carbon $start, Carbon $end, bool $onlyTrainingDays): array
+    {
+        $dayOfWeeks = $onlyTrainingDays ? Unit::dayOfWeeks($unit->training_day) : [];
+        $dates = [];
+
+        for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
+            if ($dayOfWeeks !== [] && ! in_array($date->dayOfWeek, $dayOfWeeks, true)) {
+                continue;
+            }
+
+            $dates[] = $date->toDateString();
+        }
+
+        return $dates;
+    }
+
+    /**
+     * Ringkasan hasil input rentang: jumlah dibuat, tanggal dilewati + alasannya, dan
+     * peringatan bila periode itu sudah punya baris kontribusi (nominal tidak dihitung ulang).
+     *
+     * @param  array<int, string>  $created
+     * @param  array<int, array{date: string, reason: string, status: string}>  $skipped
+     */
+    private function summarizeRange(Unit $unit, Carbon $start, Carbon $end, array $created, array $skipped): string
+    {
+        $format = fn (string $date) => Carbon::parse($date)->locale('id')->translatedFormat('d M Y');
+
+        if ($created === []) {
+            $message = 'Tidak ada baris baru untuk ' . $unit->name . ' pada ' . $this->rangeLabel($start, $end) . '.';
+        } else {
+            $message = 'Libur ' . $unit->name . ' dibuat untuk ' . count($created) . ' tanggal: '
+                . implode(', ', array_map($format, $created)) . '.';
+        }
+
+        if ($skipped !== []) {
+            $shown = array_slice($skipped, 0, 8);
+            $parts = array_map(function (array $row) use ($format) {
+                $label = $row['reason'] === 'conflict_training'
+                    ? 'sudah ada laporan latihan'
+                    : 'sudah ada libur';
+
+                return $format($row['date']) . ' (' . $label . ')';
+            }, $shown);
+
+            $message .= ' ' . count($skipped) . ' dilewati: ' . implode(', ', $parts);
+
+            if (count($skipped) > count($shown)) {
+                $message .= ', dan ' . (count($skipped) - count($shown)) . ' tanggal lain';
+            }
+
+            $message .= '.';
+        }
+
+        $periods = $this->periodsInRange($start, $end);
+        $existingPeriods = Contribution::where('unit_id', $unit->id)
+            ->whereIn('periode', $periods)
+            ->whereNull('deleted_at')
+            ->orderBy('periode')
+            ->pluck('periode')
+            ->all();
+
+        if ($existingPeriods !== []) {
+            $message .= ' Perhatian: kontribusi periode ' . implode(', ', $existingPeriods)
+                . ' sudah ada dan nominalnya tidak dihitung ulang — hitung ulang lewat menu kontribusi bila perlu.';
+        }
+
+        return $message;
+    }
+
+    /**
+     * Daftar periode `Y-m` yang tercakup rentang tanggal.
+     *
+     * @return array<int, string>
+     */
+    private function periodsInRange(Carbon $start, Carbon $end): array
+    {
+        $periods = [];
+
+        for ($cursor = $start->copy()->startOfMonth(); $cursor->lte($end); $cursor->addMonth()) {
+            $periods[] = $cursor->format('Y-m');
+        }
+
+        return $periods;
+    }
+
+    private function rangeLabel(Carbon $start, Carbon $end): string
+    {
+        $format = fn (Carbon $date) => $date->copy()->locale('id')->translatedFormat('d M Y');
+
+        return $start->isSameDay($end)
+            ? $format($start)
+            : $format($start) . ' – ' . $format($end);
+    }
+
     public function destroy($id)
     {
         $id = Crypt::decryptString($id);

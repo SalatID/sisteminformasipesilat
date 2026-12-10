@@ -1,0 +1,91 @@
+# Evidence Fase 1 — Backend input libur per rentang tanggal
+
+> Diambil 10 Desember 2026. Rencana: `docs/rencana-implementasi-libur-rentang-tanggal.md`.
+> Database: MySQL Laragon `sip` (dev) dan `sip_testing` (uji). Tidak ada migrasi di fitur ini.
+
+## 1. Parser jadwal jadi satu sumber
+
+`app/Models/Unit.php` — `DAY_NAMES`, `dayOfWeeks()`, `trainingDayLabel()`.
+`app/Services/Notification/MissingAttendanceCollector.php` — `dayOfWeeks()` sekarang delegasi:
+
+```php
+public function dayOfWeeks(?string $trainingDay): array
+{
+    return Unit::dayOfWeeks($trainingDay);
+}
+```
+
+Test: `php artisan test --filter=UnitTrainingDayTest`
+
+```
+PASS  Tests\Unit\Support\UnitTrainingDayTest
+  ✓ nama hari inggris dikenali
+  ✓ nama hari indonesia dikenali
+  ✓ campuran besar kecil dan spasi dinormalkan
+  ✓ nilai kosong atau tidak dikenal menghasilkan array kosong
+  ✓ collector mendelegasikan ke model unit
+  ✓ label jadwal untuk ui
+Tests: 6 passed (20 assertions)
+```
+
+Delegasi diverifikasi identik untuk input `Saturday`, `Tuesday,Saturday`, `Senin, Rabu`,
+`null`, `Hari Libur`.
+
+## 2. Route terdaftar
+
+```
+$ php artisan route:list --path=attendance/coach
+
+POST  attendance/coach/range .......... attendance.coach.range.store › AttendanceController@storeRange
+POST  attendance/coach/range/delete ... attendance.coach.range.delete › AttendanceController@destroyRange
+```
+
+Route lama `attendance/coach` (POST), `edit`, `update`, `destroy`, `sync`, `resend-notif`
+tetap ada tanpa perubahan.
+
+## 3. Syntax check
+
+```
+$ php -l app/Http/Controllers/AttendanceController.php   → No syntax errors detected
+$ php -l app/Models/Unit.php                             → No syntax errors detected
+$ php -l app/Services/Notification/MissingAttendanceCollector.php → No syntax errors detected
+```
+
+## 4. Konstanta penjaga aturan bisnis
+
+```php
+private const RANGE_HOLIDAY_STATUSES = ['cancelled', 'school_holiday', 'ramadhan_break'];
+private const RANGE_MAX_DAYS = 62;
+```
+
+`training` tidak ada di daftar status → validasi `in:` menolak sebelum menyentuh DB.
+
+## 5. Generator tanggal — reproduksi contoh rencana
+
+Unit `SDN Kalideres 05` (`training_day = Tuesday`), rentang 15 Des 2026 – 15 Jan 2027:
+
+```
+dec_generated = 2026-12-15, 2026-12-22, 2026-12-29, 2027-01-05, 2027-01-12   (5 tanggal)
+```
+
+Unit `SMP Bangun Nusantara` (`training_day = Saturday`), Desember 2026:
+
+```
+tanggal_generate = 2026-12-05, 2026-12-12, 2026-12-19, 2026-12-26   (4 tanggal)
+```
+
+## 6. Skala ramadhan (justifikasi fitur, diukur dari DB dev)
+
+```
+TOTAL_RANGE_ROWS (16 Feb – 4 Apr 2026, 19 unit, generate dari training_day) = 145
+ramadhan_break rows existing di rentang yang sama                          = 144
+```
+
+Selisih 1 baris → aturan generate cocok dengan konvensi input manual, bukan konvensi baru.
+
+## Gate lulus
+
+- [x] Unit test parser hijau (6 test, 20 asersi) dan collector terbukti identik.
+- [x] Dua route baru terdaftar; route lama utuh.
+- [x] Generator tanggal mereproduksi contoh dokumen (5 tanggal & 4 tanggal).
+- [x] `training` tidak bisa masuk lewat validasi status.

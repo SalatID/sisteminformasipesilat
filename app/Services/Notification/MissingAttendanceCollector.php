@@ -30,21 +30,6 @@ class MissingAttendanceCollector
     public const DEFAULT_DAYS = 30;
 
     /**
-     * Nama hari (Inggris & Indonesia) → nomor hari Carbon (0=Minggu … 6=Sabtu).
-     *
-     * @var array<string, int>
-     */
-    private const DAY_NAMES = [
-        'sunday' => 0, 'minggu' => 0, 'ahad' => 0,
-        'monday' => 1, 'senin' => 1,
-        'tuesday' => 2, 'selasa' => 2,
-        'wednesday' => 3, 'rabu' => 3,
-        'thursday' => 4, 'kamis' => 4,
-        'friday' => 5, 'jumat' => 5, 'jum\'at' => 5,
-        'saturday' => 6, 'sabtu' => 6,
-    ];
-
-    /**
      * @return array<int, array{unit: Unit, date: Carbon, type: string, start: ?string, end: ?string}>
      */
     public function collect(int $days = self::DEFAULT_DAYS, ?Carbon $now = null): array
@@ -116,28 +101,14 @@ class MissingAttendanceCollector
     /**
      * Nama hari (`Monday,Wednesday`) → nomor hari Carbon (0=Minggu … 6=Sabtu).
      *
-     * Menerima nama Inggris maupun Indonesia karena
-     * `Carbon::parse('next Minggu')` TIDAK didukung (gagal di PHP).
+     * Delegasi ke `Unit::dayOfWeeks()` supaya parser jadwal latihan hanya ada satu
+     * di aplikasi (dipakai juga oleh input libur per rentang tanggal).
      *
      * @return array<int, int>
      */
     public function dayOfWeeks(?string $trainingDay): array
     {
-        if ($trainingDay === null || trim($trainingDay) === '') {
-            return [];
-        }
-
-        $result = [];
-
-        foreach (explode(',', $trainingDay) as $day) {
-            $dow = self::DAY_NAMES[strtolower(trim($day))] ?? null;
-
-            if ($dow !== null) {
-                $result[] = $dow;
-            }
-        }
-
-        return array_values(array_unique($result));
+        return Unit::dayOfWeeks($trainingDay);
     }
 
     private function sessionFinishedToday(Unit $unit, Carbon $now): bool
