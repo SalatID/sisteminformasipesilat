@@ -1,0 +1,95 @@
+# Evidence — Guard duplikat jalur satu tanggal
+
+> 11 Desember 2026. Memenuhi keputusan **K11** di
+> `docs/rencana-implementasi-libur-rentang-tanggal.md` §16.
+
+## 1. Bukti masalah (sebelum perbaikan)
+
+Diuji dengan feature test sementara pada `sip_testing` (file test dihapus setelah dipakai),
+memakai `POST attendance.coach.store` dan `POST attendance.coach.range.store` yang asli:
+
+```
+single_dulu=1
+setelah_range=4            # 5, 12, 19, 26 Des — tanggal 5 Des DILEWATI
+status_5=cancelled         # baris single lama tidak ditimpa
+setelah_single_lagi=5      # input single untuk 5 Des menambah baris
+tanggal_5=2                # → DOBEL
+```
+
+Kesimpulan: arah **range → single** (dan single → single) membentuk baris dobel, sementara
+arah **single → range** aman.
+
+## 2. Perbaikan
+
+`app/Http/Controllers/AttendanceController.php::store()`:
+
+```php
+$attendanceDate = Carbon::parse($validatedData['attendance_date'])->toDateString();
+$validatedData['attendance_date'] = $attendanceDate;
+
+$existing = Attendance::with('unit')
+    ->where('unit_id', $validatedData['unit_id'])
+    ->whereDate('attendance_date', $attendanceDate)
+    ->whereNull('deleted_at')
+    ->first();
+
+if ($existing) {
+    return redirect()->route('attendance.coach.index')->with([
+        'error' => true,
+        'message' => 'Absensi <unit> tanggal <d M Y> sudah ada (status: <label>). '
+            . 'Gunakan tombol Edit pada baris tersebut untuk mengubahnya.',
+    ]);
+}
+```
+
+Tidak ada perubahan skema dan tidak ada migrasi.
+
+## 3. Test yang menjaga perbaikan
+
+```
+$ php artisan test --filter="AttendanceRangeHolidayTest|UnitTrainingDayTest"
+
+PASS  Tests\Unit\Support\UnitTrainingDayTest            (6 test)
+PASS  Tests\Feature\AttendanceRangeHolidayTest
+  ✓ rentang membuat satu baris per hari jadwal
+  ✓ contoh rencana lima tanggal selasa
+  ✓ tanggal yang sudah punya libur dilewati
+  ✓ baris training dengan detail tidak disentuh
+  ✓ status training ditolak di mode rentang
+  ✓ rentang tidak valid ditolak
+  ✓ baris hasil bulk memakai penanda notifikasi dan pelaku yang benar
+  ✓ undo hanya menghapus baris libur di dalam rentang
+  ✓ peringatan kontribusi muncul bila periode sudah dihitung
+  ✓ jalur satu tanggal lama tetap berjalan
+  ✓ single tanggal yang sudah ada ditolak              ← baru
+  ✓ single tanggal setelah libur massal ditolak        ← baru
+  ✓ single tanggal boleh dibuat lagi setelah baris lama dihapus  ← baru
+
+Tests:    19 passed (91 assertions)
+```
+
+Asersi kunci pada tiga test baru:
+
+1. single → single: jumlah baris tetap **1**, `attendance_status` lama tetap `cancelled`,
+   pesan menyebut "sudah ada" + label status.
+2. range → single: jumlah baris tetap **4**, tanggal 19 Des tetap `school_holiday`.
+3. baris soft-deleted tidak menghalangi baris baru (undo → input ulang tetap bisa).
+
+## 4. Suite penuh
+
+```
+$ php artisan test
+Tests:  409 passed (1320 assertions)
+```
+
+Sebelum perbaikan ini suite berjumlah 406 test; tiga test baru di atas menaikkannya ke 409.
+Tidak ada test lama yang perlu diubah — hanya `store()` yang kini menolak duplikat, dan
+`syncAttendance()` tetap memakai `attendance:import` (`updateOrCreate`) sehingga tidak
+terpengaruh.
+
+## Gate lulus
+
+- [x] Arah single → single dan range → single tidak lagi membuat baris dobel.
+- [x] Pesan penolakan menunjuk tombol Edit dan menyebut status yang sudah ada.
+- [x] Baris soft-deleted tetap boleh digantikan baris baru.
+- [x] Tidak ada perubahan skema; 19 test fitur/unit hijau.

@@ -120,6 +120,29 @@ class AttendanceController extends Controller
             'reason' => 'required_unless:attendance_status,training|nullable|string|max:255',
         ]);
 
+        $attendanceDate = Carbon::parse($validatedData['attendance_date'])->toDateString();
+        $validatedData['attendance_date'] = $attendanceDate;
+
+        // Satu unit hanya boleh punya satu baris absensi per tanggal. Tanpa penjagaan ini,
+        // input satu tanggal yang diulang (atau diinput setelah libur massal) membuat baris
+        // dobel: rekap bulanan menampilkan tanggal itu dua kali. Tabel `attendances` tidak
+        // punya unique index karena soft delete, jadi penjagaan dilakukan di sini.
+        $existing = Attendance::with('unit')
+            ->where('unit_id', $validatedData['unit_id'])
+            ->whereDate('attendance_date', $attendanceDate)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if ($existing) {
+            return redirect()->route('attendance.coach.index')->with([
+                'error' => true,
+                'message' => 'Absensi ' . ($existing->unit->name ?? 'unit ini') . ' tanggal '
+                    . Carbon::parse($existing->attendance_date)->locale('id')->translatedFormat('d M Y')
+                    . ' sudah ada (status: ' . Attendance::mapAttendanceStatus($existing->attendance_status) . '). '
+                    . 'Gunakan tombol Edit pada baris tersebut untuk mengubahnya.',
+            ]);
+        }
+
         // Additional fields can be set here
         $validatedData['report_maker_id'] = auth()->user()->id; // Assuming the logged-in user is the report maker
         $validatedData['new_member_cnt'] = 0; // Default value, can be modified as needed

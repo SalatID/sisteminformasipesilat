@@ -74,6 +74,7 @@ Karena itu **tidak ada perubahan skema database** dan tidak ada migrasi.
 | K8 | Peringatan kontribusi stale hanya berupa **teks peringatan** di ringkasan hasil bila periode dalam rentang sudah punya baris `contributions`; tidak ada hitung ulang otomatis. | diputuskan (auto) — mengubah nominal yang mungkin sudah ditransfer harus keputusan bisnis | 10 Des 2026 |
 | K9 | Rentang maksimum **62 hari** (2 bulan) per submit, untuk mencegah salah ketik tahun. | diputuskan (auto) — cukup untuk libur semester + ramadhan | 10 Des 2026 |
 | K10 | Dropdown unit **tidak** difilter `is_active` (sama seperti mode satu tanggal sekarang); unit nonaktif tetap boleh ditandai libur. | diputuskan (auto) — menjaga perilaku lama, unit bisa nonaktif di tengah libur | 10 Des 2026 |
+| K11 | Jalur **satu tanggal** (`store`) ikut dijaga: bila sudah ada baris non-deleted untuk unit + tanggal itu, input ditolak dengan pesan yang menunjuk tombol Edit. | diminta pemilik proses setelah pertanyaan "kalau single dulu lalu range, double gak?" | 11 Des 2026 |
 
 K5–K10 diambil sebagai default saat pemilik proses menyerahkan pelaksanaan ("implementasi
 semua fase"); tidak ada default yang diubah saat implementasi berjalan.
@@ -539,3 +540,40 @@ Tidak ada migrasi, tidak ada perubahan skema, tidak ada tabel baru.
 - Respons yang mungkin muncul saat submit: "Tidak ada baris baru …" (semua tanggal sudah
   ada), "N dilewati: … (sudah ada laporan latihan / sudah ada libur)", dan
   "Perhatian: kontribusi periode YYYY-MM sudah ada …".
+
+## 16. Perbaikan pasca-rilis — guard duplikat jalur satu tanggal
+
+> 11 Desember 2026. Bukti: `docs/evidence/libur-rentang-tanggal/guard-duplikat-single.txt`.
+> Memenuhi K11.
+
+**Masalah.** Setelah fitur rentang rilis, arah inputnya tidak simetris:
+
+| Arah input | Sebelum perbaikan |
+|---|---|
+| single dulu → lalu range | aman; tanggal existing **dilewati** (`storeRange` memfilter `whereNull('deleted_at')`) |
+| range dulu → lalu **single** | **dobel** — `store()` tidak punya cek duplikat, tabel tidak punya unique index |
+| single → single (tanggal sama) | **dobel**, karena alasan yang sama |
+
+Akibat dobel: tanggal muncul dua kali di sel week rekap bulanan; nominal kontribusi tidak
+terpengaruh (hanya `training` yang dihitung), tetapi data jadi kotor dan rawan salah tafsir.
+
+**Perbaikan.** `AttendanceController::store()` sekarang, setelah validasi:
+
+1. menormalkan `attendance_date` ke `Y-m-d`;
+2. mencari baris `unit_id` + tanggal itu yang `deleted_at IS NULL`;
+3. bila ada → redirect dengan `error => true` dan pesan:
+   "Absensi <unit> tanggal <d M Y> sudah ada (status: <label>). Gunakan tombol Edit pada
+   baris tersebut untuk mengubahnya." — **tidak** menimpa baris lama.
+
+Baris yang sudah di-soft-delete tidak menghalangi input baru, sehingga alur undo → input
+ulang tetap jalan.
+
+**Batasan yang masih ada.** Tanpa unique index di database (tidak mungkin dengan soft delete),
+dua submit bersamaan dalam milidetik yang sama secara teori masih bisa lolos. Praktiknya
+form ini dipakai satu operator per unit; risiko diterima dan dicatat di §14.
+
+**Test yang ditambahkan** (`tests/Feature/AttendanceRangeHolidayTest.php`):
+
+- `test_single_tanggal_yang_sudah_ada_ditolak` — single → single, baris tetap 1, status lama utuh.
+- `test_single_tanggal_setelah_libur_massal_ditolak` — range → single, baris tetap 4.
+- `test_single_tanggal_boleh_dibuat_lagi_setelah_baris_lama_dihapus` — soft-deleted tidak memblokir.

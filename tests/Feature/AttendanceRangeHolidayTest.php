@@ -328,6 +328,92 @@ class AttendanceRangeHolidayTest extends TestCase
         $this->assertSame(1, Attendance::count());
     }
 
+    public function test_single_tanggal_yang_sudah_ada_ditolak(): void
+    {
+        // single dulu
+        $this->actingAs($this->user)
+            ->post(route('attendance.coach.store'), [
+                'unit_id' => $this->saturdayUnit->id,
+                'attendance_date' => '2026-12-05',
+                'attendance_status' => 'cancelled',
+                'reason' => 'Hujan',
+            ])
+            ->assertSessionHas('error', false);
+
+        // single lagi untuk tanggal yang sama → harus ditolak, bukan membuat baris kedua
+        $this->actingAs($this->user)
+            ->post(route('attendance.coach.store'), [
+                'unit_id' => $this->saturdayUnit->id,
+                'attendance_date' => '2026-12-05',
+                'attendance_status' => 'training',
+                'reason' => null,
+            ])
+            ->assertSessionHas('error', true)
+            ->assertSessionHas('message', fn (string $message) => str_contains($message, 'sudah ada')
+                && str_contains($message, 'Diliburkan Pelatih'));
+
+        $this->assertSame(1, Attendance::count(), 'Input ulang tidak boleh menambah baris.');
+        $this->assertSame(
+            'cancelled',
+            Attendance::whereDate('attendance_date', '2026-12-05')->value('attendance_status'),
+            'Baris lama tidak boleh ditimpa oleh input yang ditolak.',
+        );
+    }
+
+    public function test_single_tanggal_setelah_libur_massal_ditolak(): void
+    {
+        $this->actingAs($this->user)
+            ->post(route('attendance.coach.range.store'), [
+                'unit_id' => $this->saturdayUnit->id,
+                'start_date' => '2026-12-01',
+                'end_date' => '2026-12-31',
+                'attendance_status' => 'school_holiday',
+                'reason' => 'Libur Semester',
+            ])
+            ->assertSessionHas('error', false);
+
+        $this->assertSame(4, Attendance::count());
+
+        $this->actingAs($this->user)
+            ->post(route('attendance.coach.store'), [
+                'unit_id' => $this->saturdayUnit->id,
+                'attendance_date' => '2026-12-19',
+                'attendance_status' => 'cancelled',
+                'reason' => 'Hujan',
+            ])
+            ->assertSessionHas('error', true);
+
+        $this->assertSame(4, Attendance::count(), 'Tanggal hasil libur massal tidak boleh jadi dobel.');
+        $this->assertSame(1, Attendance::whereDate('attendance_date', '2026-12-19')->count());
+        $this->assertSame(
+            'school_holiday',
+            Attendance::whereDate('attendance_date', '2026-12-19')->value('attendance_status'),
+        );
+    }
+
+    public function test_single_tanggal_boleh_dibuat_lagi_setelah_baris_lama_dihapus(): void
+    {
+        $old = $this->seedHoliday('2026-12-05', 'cancelled', 'Hujan');
+        $old->deleted_by = (string) $this->user->id;
+        $old->save();
+        $old->delete();
+
+        $this->actingAs($this->user)
+            ->post(route('attendance.coach.store'), [
+                'unit_id' => $this->saturdayUnit->id,
+                'attendance_date' => '2026-12-05',
+                'attendance_status' => 'cancelled',
+                'reason' => 'Hujan susulan',
+            ])
+            ->assertSessionHas('error', false);
+
+        $this->assertSame(
+            1,
+            Attendance::whereDate('attendance_date', '2026-12-05')->count(),
+            'Baris soft-deleted tidak boleh menghalangi input baru.',
+        );
+    }
+
     private function seedHoliday(string $date, string $status, ?string $reason): Attendance
     {
         return Attendance::create([
