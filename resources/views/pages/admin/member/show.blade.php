@@ -194,8 +194,7 @@
                                 @if($member->citizen_img)
                                     <p class="mt-2"><strong>Dokumen:</strong></p>
                                     <img src="{{ asset($member->citizen_img) }}" 
-                                         alt="KTP" 
-                                         class="img-fluid" 
+                                         alt="KTP" class="img-fluid" 
                                          style="max-width: 100%; height: auto; border: 1px solid #dee2e6; border-radius: 4px;">
                                 @else
                                     <p class="text-muted small"><i class="fas fa-info-circle"></i> Dokumen belum diupload</p>
@@ -216,8 +215,7 @@
                                 @if($member->family_card_img)
                                     <p class="mt-2"><strong>Dokumen:</strong></p>
                                     <img src="{{ asset($member->family_card_img) }}" 
-                                         alt="Kartu Keluarga" 
-                                         class="img-fluid" 
+                                         alt="Kartu Keluarga" class="img-fluid" 
                                          style="max-width: 100%; height: auto; border: 1px solid #dee2e6; border-radius: 4px;">
                                 @else
                                     <p class="text-muted small"><i class="fas fa-info-circle"></i> Dokumen belum diupload</p>
@@ -238,8 +236,7 @@
                                 @if($member->bpjs_img)
                                     <p class="mt-2"><strong>Dokumen:</strong></p>
                                     <img src="{{ asset($member->bpjs_img) }}" 
-                                         alt="BPJS" 
-                                         class="img-fluid" 
+                                         alt="BPJS" class="img-fluid" 
                                          style="max-width: 100%; height: auto; border: 1px solid #dee2e6; border-radius: 4px;">
                                 @else
                                     <p class="text-muted small"><i class="fas fa-info-circle"></i> Dokumen belum diupload</p>
@@ -358,9 +355,8 @@
                             <form method="GET" action="{{ route('member.show', $member->id) }}" id="filterForm">
                                 <div class="row">
                                     <div class="col-md-4">
-                                        <label for="attendance_month" class="form-label">Filter Periode:</label>
-                                        <input type="month" 
-                                               class="form-control" 
+                                        <label for="attendance_month" class="">Filter Periode:</label>
+                                        <input type="month" class="form-control" 
                                                id="attendance_month" 
                                                name="attendance_month"
                                                value="{{ request('attendance_month', now()->format('Y-m')) }}"
@@ -504,7 +500,7 @@
                     <p>Anda akan menolak pendaftaran <strong>{{ $member->name }}</strong></p>
                     <p class="text-muted small">Silakan berikan alasan penolakan untuk memberikan feedback kepada pendaftar.</p>
                     <div class="form-group">
-                        <label for="rejection_reason" class="form-label">Alasan Penolakan <span class="text-danger">*</span></label>
+                        <label for="rejection_reason" class="">Alasan Penolakan <span class="text-danger">*</span></label>
                         <textarea class="form-control @error('rejection_reason') is-invalid @enderror" 
                                   id="rejection_reason" 
                                   name="rejection_reason" 

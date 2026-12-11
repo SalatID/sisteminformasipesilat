@@ -10,7 +10,7 @@
 @section('content')
 <div class="row">
     @can('permission_create')
-    <div class=" col-12 d-flex justify-content-end mb-3">
+    <div class="col-12 d-flex justify-content-end mb-3">
         <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addPermissionModal"> <i class="fas fa-plus"></i> Add Permission</button>
     </div>
     @endcan

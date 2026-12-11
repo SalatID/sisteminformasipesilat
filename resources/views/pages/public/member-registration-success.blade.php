@@ -13,7 +13,6 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
         .success-container {
@@ -28,7 +27,7 @@
         }
 
         .success-icon {
-            font-size: 80px;
+            font-size: 5rem;
             color: #28a745;
             margin-bottom: 20px;
             animation: bounce 0.6s;
@@ -47,14 +46,14 @@
         }
 
         .success-title {
-            font-size: 28px;
+            font-size: 1.75rem;
             font-weight: 700;
             color: #333;
             margin-bottom: 15px;
         }
 
         .success-message {
-            font-size: 16px;
+            font-size: 1rem;
             color: #666;
             line-height: 1.6;
             margin-bottom: 30px;
@@ -69,7 +68,7 @@
         }
 
         .member-id-label {
-            font-size: 12px;
+            font-size: .75rem;
             color: #666;
             text-transform: uppercase;
             letter-spacing: 1px;
@@ -77,10 +76,9 @@
         }
 
         .member-id-value {
-            font-size: 32px;
+            font-size: 2rem;
             font-weight: 700;
             color: #28a745;
-            font-family: 'Courier New', monospace;
             word-break: break-all;
         }
 
@@ -91,7 +89,7 @@
             margin-bottom: 20px;
             border-radius: 5px;
             text-align: left;
-            font-size: 14px;
+            font-size: .875rem;
             color: #01579b;
         }
 
@@ -118,6 +116,7 @@
             color: white;
         }
     </style>
+    @include('partials.typography')
 </head>
 <body>
     

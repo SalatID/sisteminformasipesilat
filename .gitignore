@@ -2,3 +2,10 @@
 .env
 .env
 /public/contribution_receipts
+/.agent
+/.agents
+/.claude
+/.codex
+/.gemini
+/.opencode
+/.impeccable

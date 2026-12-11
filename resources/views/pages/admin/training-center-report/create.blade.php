@@ -49,7 +49,7 @@
                                 <!-- Training Center -->
                                 <div class="col-md-4">
                                     <div class="form-group">
-                                        <label for="training_center_id" class="form-label">Pusat Pelatihan <span class="text-danger">*</span></label>
+                                        <label for="training_center_id" class="">Pusat Pelatihan <span class="text-danger">*</span></label>
                                         <select class="form-control @error('training_center_id') is-invalid @enderror" 
                                                 id="training_center_id"
                                                 name="training_center_id" 
@@ -70,9 +70,8 @@
                                 <!-- Training Date -->
                                 <div class="col-md-4">
                                     <div class="form-group">
-                                        <label for="training_date" class="form-label">Tanggal Pelatihan <span class="text-danger">*</span></label>
-                                        <input type="date" 
-                                               class="form-control @error('training_date') is-invalid @enderror" 
+                                        <label for="training_date" class="">Tanggal Pelatihan <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control @error('training_date') is-invalid @enderror" 
                                                id="training_date" 
                                                name="training_date"
                                                value="{{ old('training_date') }}"
@@ -86,7 +85,7 @@
                                 <!-- Training Type -->
                                 <div class="col-md-4">
                                     <div class="form-group">
-                                        <label for="training_type" class="form-label">Jenis Pelatihan <span class="text-danger">*</span></label>
+                                        <label for="training_type" class="">Jenis Pelatihan <span class="text-danger">*</span></label>
                                         <select class="form-control @error('training_type') is-invalid @enderror" 
                                                 id="training_type"
                                                 name="training_type" 
@@ -120,7 +119,7 @@
 
                     <!-- Training Center Info (shown after loading) -->
                     <div id="trainingCenterInfo" style="display: none;">
-                        <div class="row mb-4 g-3">
+                        <div class="row mb-4">
                             <div class="col-12 col-sm-6 col-lg-4">
                                 <div class="info-box">
                                     <span class="info-box-icon bg-primary">
@@ -202,7 +201,7 @@
                         </div>
 
                         <!-- Action Buttons -->
-                        <div class="mt-4 d-flex flex-column flex-md-row gap-2">
+                        <div class="mt-4 d-flex flex-column flex-md-row">
                             <button type="submit" class="btn btn-success btn-lg flex-grow-1 flex-md-grow-0" style="min-width: 200px;">
                                 <i class="fas fa-save"></i> <span class="d-none d-sm-inline">Simpan Laporan</span><span class="d-sm-none">Simpan</span>
                             </button>
@@ -248,15 +247,15 @@
         }
 
         .info-box-text {
-            font-size: 0.85rem;
+            font-size: .875rem;
         }
 
         .info-box-number {
-            font-size: 0.95rem;
+            font-size: 1rem;
         }
 
         table.table {
-            font-size: 0.85rem;
+            font-size: .875rem;
         }
 
         .table > :not(caption) > * > * {
@@ -284,7 +283,7 @@
         z-index: 10;
     }
 
-    .gap-2 {
+    . {
         gap: 0.5rem;
     }
 </style>
@@ -415,8 +414,7 @@
                 </td>
                 <td class="text-center d-none d-md-table-cell">
                     <input type="number" 
-                           name="members[${index}][endurance]" 
-                           class="form-control form-control-sm text-center" 
+                           name="members[${index}][endurance]" class="form-control form-control-sm text-center" 
                            min="0" 
                            max="100"
                            placeholder="0-100"
@@ -424,8 +422,7 @@
                 </td>
                 <td class="text-center d-none d-md-table-cell">
                     <input type="number" 
-                           name="members[${index}][strength]" 
-                           class="form-control form-control-sm text-center" 
+                           name="members[${index}][strength]" class="form-control form-control-sm text-center" 
                            min="0" 
                            max="100"
                            placeholder="0-100"
@@ -433,8 +430,7 @@
                 </td>
                 <td class="text-center">
                     <input type="number" 
-                           name="members[${index}][technique]" 
-                           class="form-control form-control-sm text-center" 
+                           name="members[${index}][technique]" class="form-control form-control-sm text-center" 
                            min="0" 
                            max="100"
                            placeholder="0-100"

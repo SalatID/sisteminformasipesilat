@@ -13,7 +13,6 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
         .registration-container {
@@ -33,13 +32,13 @@
         }
 
         .registration-header h1 {
-            font-size: 28px;
+            font-size: 1.75rem;
             font-weight: 700;
             margin-bottom: 8px;
         }
 
         .registration-header p {
-            font-size: 14px;
+            font-size: .875rem;
             opacity: 0.95;
             margin: 0;
         }
@@ -52,14 +51,14 @@
             font-weight: 600;
             color: #333;
             margin-bottom: 8px;
-            font-size: 14px;
+            font-size: .875rem;
         }
 
         .form-control, .form-select {
             border: 1px solid #ddd;
             border-radius: 8px;
             padding: 10px 12px;
-            font-size: 14px;
+            font-size: .875rem;
             transition: all 0.3s ease;
         }
 
@@ -69,7 +68,7 @@
         }
 
         .invalid-feedback {
-            font-size: 12px;
+            font-size: .75rem;
             display: block;
             margin-top: 5px;
         }
@@ -104,7 +103,7 @@
         }
 
         .form-text {
-            font-size: 12px;
+            font-size: .75rem;
             color: #666;
             margin-top: 4px;
         }
@@ -122,7 +121,7 @@
 
         .registration-footer p {
             margin: 0;
-            font-size: 14px;
+            font-size: .875rem;
             color: #666;
         }
 
@@ -136,6 +135,7 @@
             text-decoration: underline;
         }
     </style>
+    @include('partials.typography')
 </head>
 <body class="p-4">
     <div class="registration-container">
@@ -166,9 +166,8 @@
 
                 <!-- Nama -->
                 <div class="form-group mb-3">
-                    <label for="name" class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
-                    <input type="text" 
-                           class="form-control @error('name') is-invalid @enderror" 
+                    <label for="name" class="">Nama Lengkap <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control @error('name') is-invalid @enderror" 
                            id="name" 
                            name="name" 
                            value="{{ old('name') }}"
@@ -183,9 +182,8 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="birth_place" class="form-label">Tempat Lahir <span class="text-danger">*</span></label>
-                            <input type="text" 
-                                   class="form-control @error('birth_place') is-invalid @enderror" 
+                            <label for="birth_place" class="">Tempat Lahir <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('birth_place') is-invalid @enderror" 
                                    id="birth_place" 
                                    name="birth_place" 
                                    value="{{ old('birth_place') }}"
@@ -198,9 +196,8 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="birth_date" class="form-label">Tanggal Lahir <span class="text-danger">*</span></label>
-                            <input type="date" 
-                                   class="form-control @error('birth_date') is-invalid @enderror" 
+                            <label for="birth_date" class="">Tanggal Lahir <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control @error('birth_date') is-invalid @enderror" 
                                    id="birth_date" 
                                    name="birth_date" 
                                    value="{{ old('birth_date') }}"
@@ -217,7 +214,7 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="ts_id" class="form-label">Tingkat Sabuk (TS) <span class="text-danger">*</span></label>
+                            <label for="ts_id" class="">Tingkat Sabuk (TS) <span class="text-danger">*</span></label>
                             <select class="form-select @error('ts_id') is-invalid @enderror" 
                                     id="ts_id" 
                                     name="ts_id" 
@@ -236,9 +233,8 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="joined_date" class="form-label">Tanggal Bergabung <span class="text-danger">*</span></label>
-                            <input type="date" 
-                                   class="form-control @error('joined_date') is-invalid @enderror" 
+                            <label for="joined_date" class="">Tanggal Bergabung <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control @error('joined_date') is-invalid @enderror" 
                                    id="joined_date" 
                                    name="joined_date" 
                                    value="{{ old('joined_date') }}"
@@ -254,7 +250,7 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="unit_id" class="form-label">Unit</label>
+                            <label for="unit_id" class="">Unit</label>
                             <select class="form-select @error('unit_id') is-invalid @enderror" 
                                     id="unit_id" 
                                     name="unit_id">
@@ -272,7 +268,7 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="gender" class="form-label">Jenis Kelamin</label>
+                            <label for="gender" class="">Jenis Kelamin</label>
                             <select class="form-select @error('gender') is-invalid @enderror" 
                                     id="gender" 
                                     name="gender">
@@ -289,7 +285,7 @@
 
                 <!-- Tingkat Sekolah -->
                 <div class="form-group mb-3">
-                    <label for="school_level" class="form-label">Tingkat Pendidikan</label>
+                    <label for="school_level" class="">Tingkat Pendidikan</label>
                     <select class="form-select @error('school_level') is-invalid @enderror" 
                             id="school_level" 
                             name="school_level">
@@ -307,9 +303,8 @@
 
                 <!-- Foto -->
                 <div class="form-group mb-3">
-                    <label for="picture" class="form-label">Foto Profil</label>
-                    <input type="file" 
-                           class="form-control @error('picture') is-invalid @enderror" 
+                    <label for="picture" class="">Foto Profil</label>
+                    <input type="file" class="form-control @error('picture') is-invalid @enderror" 
                            id="picture" 
                            name="picture"
                            accept="image/*">
@@ -331,9 +326,8 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="citizen_number" class="form-label">NIK <span class="text-danger">*</span></label>
-                            <input type="text" 
-                                   class="form-control @error('citizen_number') is-invalid @enderror" 
+                            <label for="citizen_number" class="">NIK <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('citizen_number') is-invalid @enderror" 
                                    id="citizen_number" 
                                    name="citizen_number" 
                                    value="{{ old('citizen_number') }}"
@@ -351,9 +345,8 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="citizen_img" class="form-label">Foto KTP</label>
-                            <input type="file" 
-                                   class="form-control @error('citizen_img') is-invalid @enderror" 
+                            <label for="citizen_img" class="">Foto KTP</label>
+                            <input type="file" class="form-control @error('citizen_img') is-invalid @enderror" 
                                    id="citizen_img" 
                                    name="citizen_img"
                                    accept="image/*">
@@ -369,9 +362,8 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="family_card_number" class="form-label">Nomor Kartu Keluarga <span class="text-danger">*</span></label>
-                            <input type="text" 
-                                   class="form-control @error('family_card_number') is-invalid @enderror" 
+                            <label for="family_card_number" class="">Nomor Kartu Keluarga <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control @error('family_card_number') is-invalid @enderror" 
                                    id="family_card_number" 
                                    name="family_card_number" 
                                    value="{{ old('family_card_number') }}"
@@ -389,9 +381,8 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="family_card_img" class="form-label">Foto Kartu Keluarga</label>
-                            <input type="file" 
-                                   class="form-control @error('family_card_img') is-invalid @enderror" 
+                            <label for="family_card_img" class="">Foto Kartu Keluarga</label>
+                            <input type="file" class="form-control @error('family_card_img') is-invalid @enderror" 
                                    id="family_card_img" 
                                    name="family_card_img"
                                    accept="image/*">
@@ -407,9 +398,8 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="bpjs_number" class="form-label">Nomor BPJS Kesehatan</label>
-                            <input type="text" 
-                                   class="form-control @error('bpjs_number') is-invalid @enderror" 
+                            <label for="bpjs_number" class="">Nomor BPJS Kesehatan</label>
+                            <input type="text" class="form-control @error('bpjs_number') is-invalid @enderror" 
                                    id="bpjs_number" 
                                    name="bpjs_number" 
                                    value="{{ old('bpjs_number') }}"
@@ -421,9 +411,8 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="bpjs_img" class="form-label">Foto Kartu BPJS</label>
-                            <input type="file" 
-                                   class="form-control @error('bpjs_img') is-invalid @enderror" 
+                            <label for="bpjs_img" class="">Foto Kartu BPJS</label>
+                            <input type="file" class="form-control @error('bpjs_img') is-invalid @enderror" 
                                    id="bpjs_img" 
                                    name="bpjs_img"
                                    accept="image/*">

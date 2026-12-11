@@ -10,7 +10,7 @@
 @section('content')
 <div class="row">
     @can('user_create')
-        <div class=" col-12 d-flex justify-content-end my-3">
+        <div class="col-12 d-flex justify-content-end my-3">
             <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addUserModal"> <i class="fas fa-plus"></i> Add User</button>
         </div>
     @endcan

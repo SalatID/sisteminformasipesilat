@@ -36,9 +36,8 @@
                     <div class="row">
                         <div class="col-md-12">
                             <div class="form-group mb-3">
-                                <label for="name" class="form-label">Nama Pesilat <span class="text-danger">*</span></label>
-                                <input type="text" 
-                                       class="form-control @error('name') is-invalid @enderror" 
+                                <label for="name" class="">Nama Pesilat <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control @error('name') is-invalid @enderror" 
                                        id="name" 
                                        name="name" 
                                        value="{{ old('name', $member->name ?? '') }}"
@@ -55,9 +54,8 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="birth_place" class="form-label">Tempat Lahir</label>
-                                <input type="text" 
-                                       class="form-control @error('birth_place') is-invalid @enderror" 
+                                <label for="birth_place" class="">Tempat Lahir</label>
+                                <input type="text" class="form-control @error('birth_place') is-invalid @enderror" 
                                        id="birth_place" 
                                        name="birth_place" 
                                        value="{{ old('birth_place', $member->birth_place ?? '') }}"
@@ -69,9 +67,8 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="birth_date" class="form-label">Tanggal Lahir</label>
-                                <input type="date" 
-                                       class="form-control @error('birth_date') is-invalid @enderror" 
+                                <label for="birth_date" class="">Tanggal Lahir</label>
+                                <input type="date" class="form-control @error('birth_date') is-invalid @enderror" 
                                        id="birth_date" 
                                        name="birth_date" 
                                        value="{{ old('birth_date', $member && $member->birth_date ? $member->birth_date->format('Y-m-d') : '') }}"
@@ -86,7 +83,7 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="ts_id" class="form-label">Tingkat Sabuk (TS) <span class="text-danger">*</span></label>
+                                <label for="ts_id" class="">Tingkat Sabuk (TS) <span class="text-danger">*</span></label>
                                 <select class="form-control @error('ts_id') is-invalid @enderror" 
                                         id="ts_id" 
                                         name="ts_id" 
@@ -106,9 +103,8 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="joined_date" class="form-label">Tanggal Bergabung <span class="text-danger">*</span></label>
-                                <input type="date" 
-                                       class="form-control @error('joined_date') is-invalid @enderror" 
+                                <label for="joined_date" class="">Tanggal Bergabung <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control @error('joined_date') is-invalid @enderror" 
                                        id="joined_date" 
                                        name="joined_date" 
                                        value="{{ old('joined_date', $member && $member->joined_date ? $member->joined_date->format('Y-m-d') : '') }}"
@@ -123,7 +119,7 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="unit_id" class="form-label">Unit</label>
+                                <label for="unit_id" class="">Unit</label>
                                 <select class="form-control @error('unit_id') is-invalid @enderror" 
                                         id="unit_id" 
                                         name="unit_id">
@@ -142,7 +138,7 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="gender" class="form-label">Jenis Kelamin</label>
+                                <label for="gender" class="">Jenis Kelamin</label>
                                 <select class="form-control @error('gender') is-invalid @enderror" 
                                         id="gender" 
                                         name="gender">
@@ -160,7 +156,7 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="school_level" class="form-label">Tingkat Sekolah</label>
+                                <label for="school_level" class="">Tingkat Sekolah</label>
                                 <select class="form-control @error('school_level') is-invalid @enderror" 
                                         id="school_level" 
                                         name="school_level">
@@ -178,9 +174,8 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="picture" class="form-label">Foto Profil</label>
-                                <input type="file" 
-                                       class="form-control @error('picture') is-invalid @enderror" 
+                                <label for="picture" class="">Foto Profil</label>
+                                <input type="file" class="form-control @error('picture') is-invalid @enderror" 
                                        id="picture" 
                                        name="picture"
                                        accept="image/*">
@@ -212,9 +207,8 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="citizen_number" class="form-label">Nomor KTP (Kartu Tanda Penduduk) <span class="text-danger">*</span></label>
-                                        <input type="text" 
-                                               class="form-control @error('citizen_number') is-invalid @enderror" 
+                                        <label for="citizen_number" class="">Nomor KTP (Kartu Tanda Penduduk) <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control @error('citizen_number') is-invalid @enderror" 
                                                id="citizen_number" 
                                                name="citizen_number" 
                                                value="{{ old('citizen_number', $member->citizen_number ?? '') }}"
@@ -226,9 +220,8 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="citizen_img" class="form-label">Foto KTP</label>
-                                        <input type="file" 
-                                               class="form-control @error('citizen_img') is-invalid @enderror" 
+                                        <label for="citizen_img" class="">Foto KTP</label>
+                                        <input type="file" class="form-control @error('citizen_img') is-invalid @enderror" 
                                                id="citizen_img" 
                                                name="citizen_img"
                                                accept="image/*">
@@ -256,9 +249,8 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="family_card_number" class="form-label">Nomor Kartu Keluarga <span class="text-danger">*</span></label>
-                                        <input type="text" 
-                                               class="form-control @error('family_card_number') is-invalid @enderror" 
+                                        <label for="family_card_number" class="">Nomor Kartu Keluarga <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control @error('family_card_number') is-invalid @enderror" 
                                                id="family_card_number" 
                                                name="family_card_number" 
                                                value="{{ old('family_card_number', $member->family_card_number ?? '') }}"
@@ -270,9 +262,8 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="family_card_img" class="form-label">Foto Kartu Keluarga</label>
-                                        <input type="file" 
-                                               class="form-control @error('family_card_img') is-invalid @enderror" 
+                                        <label for="family_card_img" class="">Foto Kartu Keluarga</label>
+                                        <input type="file" class="form-control @error('family_card_img') is-invalid @enderror" 
                                                id="family_card_img" 
                                                name="family_card_img"
                                                accept="image/*">
@@ -300,9 +291,8 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="bpjs_number" class="form-label">Nomor BPJS Kesehatan <span class="text-danger">*</span></label>
-                                        <input type="text" 
-                                               class="form-control @error('bpjs_number') is-invalid @enderror" 
+                                        <label for="bpjs_number" class="">Nomor BPJS Kesehatan <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control @error('bpjs_number') is-invalid @enderror" 
                                                id="bpjs_number" 
                                                name="bpjs_number" 
                                                value="{{ old('bpjs_number', $member->bpjs_number ?? '') }}"
@@ -314,9 +304,8 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="bpjs_img" class="form-label">Foto Kartu BPJS</label>
-                                        <input type="file" 
-                                               class="form-control @error('bpjs_img') is-invalid @enderror" 
+                                        <label for="bpjs_img" class="">Foto Kartu BPJS</label>
+                                        <input type="file" class="form-control @error('bpjs_img') is-invalid @enderror" 
                                                id="bpjs_img" 
                                                name="bpjs_img"
                                                accept="image/*">
@@ -373,9 +362,8 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="exam_date" class="form-label">Tanggal Ujian (Mulai) <span class="text-danger">*</span></label>
-                                        <input type="date" 
-                                               class="form-control @error('exam_date') is-invalid @enderror" 
+                                        <label for="exam_date" class="">Tanggal Ujian (Mulai) <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control @error('exam_date') is-invalid @enderror" 
                                                id="exam_date" 
                                                name="exam_date" 
                                                value="{{ old('exam_date') }}"
@@ -387,9 +375,8 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="exam_end_date" class="form-label">Tanggal Ujian (Selesai) <span class="text-danger">*</span></label>
-                                        <input type="date" 
-                                               class="form-control @error('exam_end_date') is-invalid @enderror" 
+                                        <label for="exam_end_date" class="">Tanggal Ujian (Selesai) <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control @error('exam_end_date') is-invalid @enderror" 
                                                id="exam_end_date" 
                                                name="exam_end_date" 
                                                value="{{ old('exam_end_date') }}"
@@ -403,9 +390,8 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="exam_location" class="form-label">Lokasi Ujian <span class="text-danger">*</span></label>
-                                        <input type="text" 
-                                               class="form-control @error('exam_location') is-invalid @enderror" 
+                                        <label for="exam_location" class="">Lokasi Ujian <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control @error('exam_location') is-invalid @enderror" 
                                                id="exam_location" 
                                                name="exam_location" 
                                                value="{{ old('exam_location') }}"
@@ -418,9 +404,8 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="organizer" class="form-label">Penyelenggara Ujian</label>
-                                        <input type="text" 
-                                               class="form-control @error('organizer') is-invalid @enderror" 
+                                        <label for="organizer" class="">Penyelenggara Ujian</label>
+                                        <input type="text" class="form-control @error('organizer') is-invalid @enderror" 
                                                id="organizer" 
                                                name="organizer" 
                                                value="{{ old('organizer') }}"
@@ -434,7 +419,7 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="ts_before" class="form-label">Tingkat Sabuk Sebelum Ujian</label>
+                                        <label for="ts_before" class="">Tingkat Sabuk Sebelum Ujian</label>
                                         <select class="form-control @error('ts_before') is-invalid @enderror" 
                                                 id="ts_before" 
                                                 name="ts_before">
@@ -453,7 +438,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="ts_after" class="form-label">Tingkat Sabuk Sesudah Ujian</label>
+                                        <label for="ts_after" class="">Tingkat Sabuk Sesudah Ujian</label>
                                         <select class="form-control @error('ts_after') is-invalid @enderror" 
                                                 id="ts_after" 
                                                 name="ts_after">
@@ -474,7 +459,7 @@
                             <div class="row">
                                 <div class="col-md-12">
                                     <div class="form-group mb-3">
-                                        <label for="notes" class="form-label">Catatan</label>
+                                        <label for="notes" class="">Catatan</label>
                                         <textarea class="form-control @error('notes') is-invalid @enderror" 
                                                   id="notes" 
                                                   name="notes" 
@@ -579,7 +564,7 @@
                             <div class="row">
                                 <div class="col-md-8">
                                     <div class="form-group mb-3">
-                                        <label for="training_center_id" class="form-label">Pilih Training Center <span class="text-danger">*</span></label>
+                                        <label for="training_center_id" class="">Pilih Training Center <span class="text-danger">*</span></label>
                                         <select class="form-control @error('training_center_id') is-invalid @enderror" 
                                                 id="training_center_id" 
                                                 name="training_center_id" 
@@ -596,9 +581,8 @@
                                 </div>
                                 <div class="col-md-4">
                                     <div class="form-group mb-3">
-                                        <label for="training_center_joined_date" class="form-label">Tanggal Bergabung <span class="text-danger">*</span></label>
-                                        <input type="date" 
-                                               class="form-control @error('joined_date') is-invalid @enderror" 
+                                        <label for="training_center_joined_date" class="">Tanggal Bergabung <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control @error('joined_date') is-invalid @enderror" 
                                                id="training_center_joined_date" 
                                                name="joined_date" 
                                                value="{{ old('joined_date') }}"

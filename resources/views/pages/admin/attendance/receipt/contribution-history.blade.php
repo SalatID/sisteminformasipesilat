@@ -16,7 +16,7 @@
                     <form id="filterForm" method="GET" action="{{ route('receipt.contribution.history') }}">
                         <div class="row">
                             <div class="col-md-4 mb-3">
-                                <label for="unit_id" class="form-label">Unit</label>
+                                <label for="unit_id" class="">Unit</label>
                                 <select class="form-control" id="unit_id" name="unit_id">
                                     <option value="">Semua Unit</option>
                                     @foreach ($units as $unitItem)
@@ -28,7 +28,7 @@
                             </div>
                             
                             <div class="col-md-4 mb-3">
-                                <label for="periode" class="form-label">Periode (YYYY-MM)</label>
+                                <label for="periode" class="">Periode (YYYY-MM)</label>
                                 <input type="text" class="form-control" id="periode" name="periode" 
                                     value="{{ request('periode') }}" placeholder="2026-01">
                             </div>

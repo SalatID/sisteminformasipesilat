@@ -10,7 +10,7 @@
 @section('content')
 <div class="row">
     @can('role_create')
-    <div class=" col-12 d-flex justify-content-end mb-3">
+    <div class="col-12 d-flex justify-content-end mb-3">
         <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addRoleModal"> <i class="fas fa-plus"></i> Add Role</button>
     </div>
     @endcan

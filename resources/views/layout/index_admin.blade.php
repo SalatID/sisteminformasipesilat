@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <meta charset="utf-8">
@@ -9,7 +9,9 @@
     @yield('style')
 </head>
 
-<body class="hold-transition sidebar-mini sidebar-collapse">
+<body class="hold-transition sidebar-mini">
+    {{-- `sidebar-collapse` sengaja tidak dikunci: AdminLTE melipat sidebar otomatis <=992px
+         dan membukanya di desktop, sehingga label menu langsung terbaca. --}}
     <div class="wrapper">
 
         <!-- Preloader -->
@@ -25,9 +27,8 @@
         <!-- Main Sidebar Container -->
         <aside class="main-sidebar sidebar-dark-primary elevation-4">
             <!-- Brand Logo -->
-            <a href="index3.html" class="brand-link">
-                {{-- <img src="{{ asset('assets') }}/dist/img/logo.png" alt="SIP Logo"
-                    class="brand-image img-circle elevation-3" style="opacity: .8"> --}}
+            <a href="{{ route('dashboard') }}" class="brand-link" aria-label="SIP — ke Dashboard" title="SIP — ke Dashboard">
+                {{-- <img src="{{ asset('assets') }}/dist/img/logo.png" alt="SIP Logo" class="brand-image img-circle elevation-3" style="opacity: .8"> --}}
                 <span class="brand-text font-weight-light">SIP</span>
             </a>
 

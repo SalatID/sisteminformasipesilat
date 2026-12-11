@@ -45,7 +45,7 @@
                         @csrf
                         <div class="row">
                             <div class="col-md-2 mb-3">
-                                <label for="unit_id" class="form-label">Unit</label>
+                                <label for="unit_id" class="">Unit</label>
                                 <select class="form-control @error('unit_id') is-invalid @enderror" id="unit_id" name="unit_id" required>
                                     <option value="">Pilih Unit</option>
                                     @foreach ($units as $unitItem)
@@ -63,7 +63,7 @@
                             <div class="col-md-2 mb-3">
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label for="month" class="form-label">Bulan</label>
+                                        <label for="month" class="">Bulan</label>
                                         <select class="form-control @error('month') is-invalid @enderror" id="month" name="month" required>
                                             @for ($m = 1; $m <= 12; $m++)
                                                 <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
@@ -79,7 +79,7 @@
                                     </div>
 
                                     <div class="col-md-6 mb-3">
-                                        <label for="year" class="form-label">Tahun</label>
+                                        <label for="year" class="">Tahun</label>
                                         <select class="form-control @error('year') is-invalid @enderror" id="year" name="year" required>
                                             @for ($y = date('Y') - 2; $y <= date('Y') + 1; $y++)
                                                 <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>
@@ -98,7 +98,7 @@
                             </div>
                             
                             <div class="col-md-2 mb-3">
-                                <label for="contribution_amount" class="form-label">Uang Kontribusi</label>
+                                <label for="contribution_amount" class="">Uang Kontribusi</label>
                                 <input type="number" class="form-control @error('contribution_amount') is-invalid @enderror" id="contribution_amount" name="contribution_amount" value="{{ request('contribution_amount') ?? $contributionAmount }}" required>
                                 @error('contribution_amount')
                                     <div class="invalid-feedback d-block">
@@ -109,7 +109,7 @@
 
                             <!-- Image Upload Field -->
                             <div class="col-md-3 mb-3">
-                                <label for="contribution_receipt_img" class="form-label">Tanda Terima Kontribusi</label>
+                                <label for="contribution_receipt_img" class="">Tanda Terima Kontribusi</label>
                                 <input type="file" class="form-control @error('contribution_receipt_img') is-invalid @enderror" id="contribution_receipt_img" name="contribution_receipt_img" accept="image/*" required>
                                 <small class="form-text text-muted">Format: JPG, PNG, GIF (Max: 2MB)</small>
                                 @error('contribution_receipt_img')
@@ -120,7 +120,7 @@
                             </div>
                             @if(auth()->user()->hasRole('super-admin'))
                             <div class="col-md-2 mb-3">
-                                <label class="form-label d-block">Opsi</label>
+                                <label class="d-block">Opsi</label>
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="tanpa_st" id="tanpa_st" value="1" {{ request('tanpa_st') ? 'checked' : '' }}>
                                     <label class="form-check-label" for="tanpa_st">Tanpa ST</label>
@@ -307,8 +307,7 @@
                                 <div class="mb-3">
                                     <strong>Tanda Terima Kontribusi:</strong><br>
                                     <img src="{{ asset($existingContribution->contribution_receipt_img) }}"
-                                        alt="Tanda Terima Kontribusi" 
-                                        class="img-fluid img-thumbnail mt-2 w-100" 
+                                        alt="Tanda Terima Kontribusi" class="img-fluid img-thumbnail mt-2 w-100" 
                                         style="max-width: 100%; height: auto;">
                                 </div>
                             @endif

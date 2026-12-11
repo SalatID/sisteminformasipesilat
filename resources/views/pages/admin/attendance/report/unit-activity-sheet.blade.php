@@ -10,7 +10,7 @@
         .act-sheet {
             width: 1000px;
             box-sizing: border-box;
-            font-family: "Segoe UI", Arial, sans-serif;
+            font-family: "Source Sans Pro", -apple-system, "Segoe UI", Arial, sans-serif;
             color: #16202d;
             background: #eef1f6;
             padding: 34px;

@@ -17,7 +17,7 @@
                     <form id="filterForm" method="GET" action="{{ route('report.unit.attendance.index') }}">
                         <div class="row">
                             <div class="col-md-4 mb-3">
-                                <label for="month" class="form-label">Bulan</label>
+                                <label for="month" class="">Bulan</label>
                                 <select class="form-control" id="month" name="month">
                                     @for ($m = 1; $m <= 12; $m++)
                                         <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
@@ -28,7 +28,7 @@
                             </div>
 
                             <div class="col-md-4 mb-3">
-                                <label for="year" class="form-label">Tahun</label>
+                                <label for="year" class="">Tahun</label>
                                 <select class="form-control" id="year" name="year">
                                     @for ($y = date('Y') - 2; $y <= date('Y') + 1; $y++)
                                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>
@@ -118,8 +118,7 @@
                                 </td>
                             @endforeach
                             <td class="text-center" style="white-space: nowrap;">
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-success btn-export-activity"
+                                <button type="button" class="btn btn-sm btn-outline-success btn-export-activity"
                                         data-unit-id="{{ $index }}"
                                         data-unit-name="{{ $row['unit_name'] }}"
                                         title="Export laporan aktivitas unit ini ke gambar PNG">

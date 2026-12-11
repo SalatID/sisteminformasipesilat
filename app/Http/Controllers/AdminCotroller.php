@@ -9,6 +9,19 @@ use Carbon\Carbon;
 class AdminCotroller extends Controller
 {
     public function dashboard(Request $request){
+        $rules = [
+            'start_period' => ['nullable', 'date'],
+            'end_period' => ['nullable', 'date'],
+        ];
+        if ($request->filled('start_period')) {
+            $rules['end_period'][] = 'after_or_equal:start_period';
+        }
+        $request->validate($rules, [
+            'start_period.date' => 'Format tanggal "Dari" tidak valid.',
+            'end_period.date' => 'Format tanggal "Sampai" tidak valid.',
+            'end_period.after_or_equal' => 'Tanggal "Sampai" tidak boleh lebih awal dari "Dari".',
+        ]);
+
         $start = $request->get('start_period',Carbon::now()->startOfMonth()->toDateString());  // atau input filter dashboard
         $end   = $request->get('end_period',Carbon::now()->toDateString());
         $almakaUnitId = 'a0cc1baa-2345-4c29-b2e9-5cb47b770f2b';

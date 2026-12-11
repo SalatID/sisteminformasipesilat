@@ -9,7 +9,7 @@
 @section('content')
 <div class="row">
     @can('unit_create')
-        <div class=" col-12 d-flex justify-content-end my-3">
+        <div class="col-12 d-flex justify-content-end my-3">
             <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addUnitModal"> <i class="fas fa-plus"></i> Add Unit</button>
         </div>
     @endcan

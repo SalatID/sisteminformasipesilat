@@ -98,23 +98,23 @@
                                 <h5 class="card-title"><i class="fas fa-filter"></i> Filter Tanggal</h5>
                             </div>
                             <div class="card-body">
-                                <form method="GET" action="{{ route('coach.show', $coach->id) }}#attendance" class="row g-2">
+                                <form method="GET" action="{{ route('coach.show', $coach->id) }}#attendance" class="row">
                                     <div class="col-md-3">
-                                        <label for="attendance_start_date" class="form-label">Dari Tanggal</label>
+                                        <label for="attendance_start_date" class="">Dari Tanggal</label>
                                         <input type="date" class="form-control" id="attendance_start_date" name="attendance_start_date" value="{{ $filterData['attendance_start_date'] }}">
                                     </div>
                                     <div class="col-md-3">
-                                        <label for="attendance_end_date" class="form-label">Sampai Tanggal</label>
+                                        <label for="attendance_end_date" class="">Sampai Tanggal</label>
                                         <input type="date" class="form-control" id="attendance_end_date" name="attendance_end_date" value="{{ $filterData['attendance_end_date'] }}">
                                     </div>
                                     <div class="col-md-3">
-                                        <label for="contribution_start_date" class="form-label" style="opacity: 0;">-</label>
+                                        <label for="contribution_start_date" class="" style="opacity: 0;">-</label>
                                         <button type="submit" class="btn btn-primary btn-sm w-100">
                                             <i class="fas fa-search"></i> Filter
                                         </button>
                                     </div>
                                     <div class="col-md-3">
-                                        <label for="contribution_end_date" class="form-label" style="opacity: 0;">-</label>
+                                        <label for="contribution_end_date" class="" style="opacity: 0;">-</label>
                                         <a href="{{ route('coach.show', $coach->id) }}" class="btn btn-secondary btn-sm w-100">
                                             <i class="fas fa-redo"></i> Reset
                                         </a>
@@ -218,9 +218,9 @@
                                 <h5 class="card-title"><i class="fas fa-filter"></i> Filter Periode</h5>
                             </div>
                             <div class="card-body">
-                                <form method="GET" action="{{ route('coach.show', $coach->id) }}#contribution" class="row g-2">
+                                <form method="GET" action="{{ route('coach.show', $coach->id) }}#contribution" class="row">
                                     <div class="col-md-4">
-                                        <label for="contribution_periode" class="form-label">Periode (YYYY-MM)</label>
+                                        <label for="contribution_periode" class="">Periode (YYYY-MM)</label>
                                         <select class="form-control" id="contribution_periode" name="contribution_periode">
                                             @foreach($availablePeriodes as $periode)
                                                 <option value="{{ $periode }}" {{ $filterData['contribution_periode'] == $periode ? 'selected' : '' }}>
@@ -230,13 +230,13 @@
                                         </select>
                                     </div>
                                     <div class="col-md-3">
-                                        <label for="contribution_periode" class="form-label" style="opacity: 0;">-</label>
+                                        <label for="contribution_periode" class="" style="opacity: 0;">-</label>
                                         <button type="submit" class="btn btn-primary btn-sm w-100">
                                             <i class="fas fa-search"></i> Filter
                                         </button>
                                     </div>
                                     <div class="col-md-3">
-                                        <label for="contribution_periode" class="form-label" style="opacity: 0;">-</label>
+                                        <label for="contribution_periode" class="" style="opacity: 0;">-</label>
                                         <a href="{{ route('coach.show', $coach->id) }}" class="btn btn-secondary btn-sm w-100">
                                             <i class="fas fa-redo"></i> Reset
                                         </a>

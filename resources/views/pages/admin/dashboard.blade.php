@@ -7,26 +7,97 @@
 @endsection
 
 <style>
-    
     @media (min-width: 992px) {
         .chart-container {
             height: 350px;
         }
     }
-    
+
     .chart-container canvas {
         max-height: 100% !important;
     }
-    
+
     /* .card {
         display: flex;
         flex-direction: column;
     } */
-    
+
     /* .card-body {
         flex: 1;
     } */
-    
+
+    /* KPI: #28a745 (3.13:1) dan #17a2b8 (3.04:1) gagal AA untuk label 16px.
+    Shade di bawah lolos 5.0:1+ tanpa mengubah karakter warna status. */
+    .sip-kpi {
+        color: #fff;
+    }
+
+    .sip-kpi--success {
+        background-color: var(--sip-action-success, #1e7e34);
+    }
+
+    .sip-kpi--info {
+        background-color: #117a8b;
+    }
+
+    .sip-kpi--danger {
+        background-color: #bd2130;
+    }
+
+    .sip-kpi--action {
+        background-color: var(--sip-action, #0069d9);
+    }
+
+    .sip-kpi .inner p {
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    .sip-kpi-unit {
+        font-size: 1.1rem;
+    }
+
+    /* Tautan dari angka KPI ke daftar detailnya */
+    .sip-kpi-link {
+        display: inline-block;
+        margin-top: .35rem;
+        padding: .25rem 0;
+        font-size: .875rem;
+        color: #fff;
+        text-decoration: underline;
+    }
+
+    .sip-kpi-link:hover,
+    .sip-kpi-link:focus {
+        color: #fff;
+        opacity: .85;
+    }
+
+    .sip-help summary {
+        cursor: pointer;
+        padding: .25rem 0;
+    }
+
+    /* Semua judul kartu satu bahasa: netral, KPI yang tetap berwarna */
+    .content-wrapper .card-header.bg-primary,
+    .content-wrapper .card-header.bg-success,
+    .content-wrapper .card-header.bg-info,
+    .content-wrapper .card-header.bg-warning,
+    .content-wrapper .card-header.bg-secondary {
+        background-color: #fff !important;
+        color: #212529 !important;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .sip-help-body {
+        max-width: 34rem;
+    }
+
+    .sip-divider {
+        color: #6c757d;
+        margin: 0 .35rem;
+    }
+
     @media (max-width: 991px) {
         .card.h-100 {
             height: auto !important;
@@ -40,23 +111,33 @@
     <div class="container-fluid py-3" id="dashboardContent">
 
         {{-- Header + Filter --}}
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center  mb-3">
             <div>
-                <h5>Selamat Datang {{ auth()->user()->fullname }}, di {{ config('services.webenv.app_name') }}</h5>
+                <p class="mb-0">Selamat Datang {{ auth()->user()->fullname }}, di {{ config('services.webenv.app_name') }}</p>
             </div>
-            <form method="GET" action="{{ route('dashboard') }}" class="d-flex flex-wrap align-items-end gap-2">
-                <div>
-                    <label class="form-label mb-1">Dari</label>
-                    <input type="date" name="start_period" class="form-control form-control-sm"
-                        value="{{ request('start_period') }}">
+            <form method="GET" action="{{ route('dashboard') }}" class="d-flex flex-wrap align-items-end">
+                <div class="mr-2">
+                    <label class="mb-1" for="dashboard-start">Dari</label>
+                    <input type="date" id="dashboard-start" name="start_period" class="form-control form-control-sm @error('start_period') is-invalid @enderror"
+                        value="{{ old('start_period', request('start_period')) }}"
+                        @if (request('end_period')) max="{{ request('end_period') }}" @endif
+                        @error('start_period') aria-describedby="dashboard-start-error" @enderror>
+                    @error('start_period')
+                        <div class="invalid-feedback d-block" id="dashboard-start-error">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div>
-                    <label class="form-label mb-1">Sampai</label>
-                    <input type="date" name="end_period" class="form-control form-control-sm"
-                        value="{{ request('end_period') }}">
+                <div class="mr-2">
+                    <label class="mb-1" for="dashboard-end">Sampai</label>
+                    <input type="date" id="dashboard-end" name="end_period" class="form-control form-control-sm @error('end_period') is-invalid @enderror"
+                        value="{{ old('end_period', request('end_period')) }}"
+                        @if (request('start_period')) min="{{ request('start_period') }}" @endif
+                        @error('end_period') aria-describedby="dashboard-end-error" @enderror>
+                    @error('end_period')
+                        <div class="invalid-feedback d-block" id="dashboard-end-error">{{ $message }}</div>
+                    @enderror
                 </div>
                 {{-- <div>
-        <label class="form-label mb-1">Tingkatan Sabuk</label>
+        <label class="mb-1">Tingkatan Sabuk</label>
         <select name="ts_id" class="form-control form-control-sm">
           <option value="">Semua</option>
           @foreach ($tsOptions ?? [] as $ts)
@@ -64,22 +145,71 @@
           @endforeach
         </select>
       </div> --}}
-                <div>
+                <div class="mr-2">
                     <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
                     <a href="{{ url()->current() }}" class="btn btn-outline-secondary btn-sm">Reset</a>
                 </div>
             </form>
+
+            {{-- Toolbar: rentang cepat di kiri, status periode + glosarium di kanan --}}
+            @php
+                $today = \Carbon\Carbon::now()->toDateString();
+                $monthStart = \Carbon\Carbon::now()->startOfMonth()->toDateString();
+                $presets = [
+                    'Hari ini' => [$today, $today],
+                    '7 hari' => [\Carbon\Carbon::now()->subDays(6)->toDateString(), $today],
+                    'Bulan ini' => [$monthStart, $today],
+                    'Tahun ini' => [\Carbon\Carbon::now()->startOfYear()->toDateString(), $today],
+                ];
+                $activeStart = request('start_period');
+                $activeEnd = request('end_period');
+                $effectiveStart = $activeStart ?: $monthStart;
+                $effectiveEnd = $activeEnd ?: $today;
+            @endphp
+            <div class="d-flex flex-wrap align-items-center justify-content-between small mt-2 pt-2 border-top">
+                <div class="d-flex flex-wrap align-items-center">
+                    <span class="sip-hint mr-2">Rentang cepat:</span>
+                    @foreach ($presets as $presetLabel => [$presetStart, $presetEnd])
+                        @php $isActivePreset = $activeStart === $presetStart && $activeEnd === $presetEnd; @endphp
+                        <a class="mr-3 sip-preset d-inline-block py-1 {{ $isActivePreset ? 'is-active' : '' }}"
+                            href="{{ route('dashboard', ['start_period' => $presetStart, 'end_period' => $presetEnd]) }}"
+                            @if ($isActivePreset) aria-current="true" @endif>{{ $presetLabel }}</a>
+                    @endforeach
+                    <span class="sip-hint ml-2" id="dashboard-period">
+                        @if ($activeStart || $activeEnd)
+                            <span class="sip-divider" aria-hidden="true">&middot;</span>
+                            filter aktif &middot;
+                            <a class="sip-preset d-inline-block py-1" href="{{ route('dashboard') }}">hapus filter</a>
+                        @else
+                            <span class="sip-divider" aria-hidden="true">&middot;</span>
+                            default bulan berjalan
+                            ({{ \Carbon\Carbon::parse($effectiveStart)->locale('id')->translatedFormat('j M') }}&ndash;{{ \Carbon\Carbon::parse($effectiveEnd)->locale('id')->translatedFormat('j M Y') }})
+                        @endif
+                    </span>
+                </div>
+                <details class="sip-help">
+                    <summary class="sip-preset">Cara membaca dashboard</summary>
+                    <ul class="mb-0 mt-1 pl-4 sip-help-body">
+                        <li><b>Latihan</b> = pertemuan berstatus latihan; <b>Libur</b> = sesi yang ditandai libur/batal, bukan ketidakhadiran.</li>
+                        <li>Semua angka KPI dihitung dari <b>rentang data</b> pada filter, bukan dari seluruh riwayat.</li>
+                        <li><b>Hadir</b> pada tabel Top 10 = jumlah pertemuan pelatih tercatat di unit tersebut pada rentang yang sama.</li>
+                    </ul>
+                </details>
+            </div>
         </div>
 
         {{-- KPI / Quick Stats (opsional) --}}
-        <div class="row g-3 mb-3">
+        <div class="row mb-3">
             <div class="col-lg-3 col-6">
                 <!-- small box -->
-                <div class="small-box bg-success">
+                <div class="small-box sip-kpi sip-kpi--success">
                     <div class="inner">
-                        <h3>{{ $kpi['total_training'] ?? '-' }}<sup style="font-size: 20px"> kali</sup></h3>
+                        <h3>{{ $kpi['total_training'] ?? '-' }}<sup class="sip-kpi-unit"> kali</sup></h3>
 
-                        <p>Total Latihan (Periode)</p>
+                        <p title="Dihitung dari rentang tanggal pada filter di atas">Total Latihan (Periode)</p>
+                        @if (Route::has("attendance.coach.index"))
+                            <a class="sip-kpi-link" href="{{ route("attendance.coach.index") }}">Lihat absensi pelatih</a>
+                        @endif
                     </div>
                     <div class="icon">
                         <i class="ion ion-stats-bars"></i>
@@ -89,10 +219,13 @@
 
             <div class="col-lg-3 col-6">
                 <!-- small box -->
-                <div class="small-box bg-danger">
+                <div class="small-box sip-kpi sip-kpi--danger">
                     <div class="inner">
-                        <h3>{{ $kpi['total_holiday_or_cancelled'] ?? '-' }}<sup style="font-size: 20px"> kali</sup></h3>
-                        <p>Total Libur (Periode)</p>
+                        <h3>{{ $kpi['total_holiday_or_cancelled'] ?? '-' }}<sup class="sip-kpi-unit"> kali</sup></h3>
+                        <p title="Dihitung dari rentang tanggal pada filter di atas">Total Libur (Periode)</p>
+                        @if (Route::has("attendance.coach.index"))
+                            <a class="sip-kpi-link" href="{{ route("attendance.coach.index") }}">Lihat sesi libur</a>
+                        @endif
                     </div>
                     <div class="icon">
                         <i class="ion ion-calendar"></i>
@@ -102,10 +235,13 @@
 
             <div class="col-lg-3 col-6">
                 <!-- small box -->
-                <div class="small-box bg-info">
+                <div class="small-box sip-kpi sip-kpi--info">
                     <div class="inner">
-                        <h3>{{ $kpi['active_units'] ?? '-' }}<sup style="font-size: 20px"> unit</sup></h3>
-                        <p>Total Unit Aktif (Periode)</p>
+                        <h3>{{ $kpi['active_units'] ?? '-' }}<sup class="sip-kpi-unit"> unit</sup></h3>
+                        <p title="Dihitung dari rentang tanggal pada filter di atas">Total Unit Aktif (Periode)</p>
+                        @if (Route::has("unit.index"))
+                            <a class="sip-kpi-link" href="{{ route("unit.index") }}">Lihat unit</a>
+                        @endif
                     </div>
                     <div class="icon">
                         <i class="ion ion-home"></i>
@@ -115,10 +251,13 @@
 
             <div class="col-lg-3 col-6">
                 <!-- small box -->
-                <div class="small-box bg-success">
+                <div class="small-box sip-kpi sip-kpi--action">
                     <div class="inner">
-                        <h3>{{ $kpi['active_coaches'] ?? '-' }}<sup style="font-size: 20px"> orang</sup></h3>
-                        <p>Total Pelatih Aktif (Periode)</p>
+                        <h3>{{ $kpi['active_coaches'] ?? '-' }}<sup class="sip-kpi-unit"> orang</sup></h3>
+                        <p title="Dihitung dari rentang tanggal pada filter di atas">Total Pelatih Aktif (Periode)</p>
+                        @if (Route::has("coach.index"))
+                            <a class="sip-kpi-link" href="{{ route("coach.index") }}">Lihat pelatih</a>
+                        @endif
                     </div>
                     <div class="icon">
                         <i class="ion ion-person"></i>
@@ -138,24 +277,24 @@
                 </li>
             </ul>
             <button type="button" class="btn btn-success btn-sm" id="exportTabBtn">
-                <i class="fa fa-download"></i> Export to Image
+                <i class="fa fa-download"></i> Ekspor Gambar
             </button>
         </div>
 
         <div class="tab-content" id="dashboardTabsContent">
             <div class="tab-pane fade show active" id="absensi" role="tabpanel" aria-labelledby="absensi-tab">
-                <div class="row g-3">
+                <div class="row">
 
                     <div class="col-12 col-lg-6">
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-info d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Rata-rata Anggota Unit Per Bulan (6 Bulan Terakhir)</div>
+                                    <div class="font-weight-bold">Rata-rata Anggota Unit Per Bulan (6 Bulan Terakhir)</div>
                                 </div>
                             </div>
                             <div class="card-body">
                                 <div class="chart-container">
-                                    <canvas id="unitMembersChart"></canvas>
+                                    <canvas id="unitMembersChart" role="img" aria-label="Grafik: Rata-rata Anggota Unit Per Bulan (6 Bulan Terakhir)"></canvas>
                                 </div>
                             </div>
                         </div>
@@ -166,12 +305,12 @@
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-success d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Top 10 Pelatih — Hadir di Unit</div>
+                                    <div class="font-weight-bold">Top 10 Pelatih — Hadir di Unit</div>
                                 </div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Pelatih — Hadir di Unit">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -184,11 +323,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ $row->hadir_unit }}</td>
+                                                    <td class="text-center font-weight-bold">{{ $row->hadir_unit }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -203,12 +342,12 @@
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-success d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Top 10 Pelatih — Hadir di Almaka</div>
+                                    <div class="font-weight-bold">Top 10 Pelatih — Hadir di Almaka</div>
                                 </div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Pelatih — Hadir di Almaka">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -221,11 +360,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ $row->hadir_almaka }}</td>
+                                                    <td class="text-center font-weight-bold">{{ $row->hadir_almaka }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -239,12 +378,12 @@
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-success d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Top 10 Asisten Pelatih — Hadir di Unit</div>
+                                    <div class="font-weight-bold">Top 10 Asisten Pelatih — Hadir di Unit</div>
                                 </div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Asisten Pelatih — Hadir di Unit">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -257,11 +396,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ $row->hadir_unit }}</td>
+                                                    <td class="text-center font-weight-bold">{{ $row->hadir_unit }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -276,12 +415,12 @@
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-success d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Top 10 AsistenPelatih — Hadir di Almaka</div>
+                                    <div class="font-weight-bold">Top 10 AsistenPelatih — Hadir di Almaka</div>
                                 </div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 AsistenPelatih — Hadir di Almaka">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -294,11 +433,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ $row->hadir_almaka }}</td>
+                                                    <td class="text-center font-weight-bold">{{ $row->hadir_almaka }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -312,11 +451,11 @@
                     <div class="col-12 col-lg-3">
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-primary d-flex justify-content-between align-items-center">
-                                <div class="fw-semibold">Top 10 Unit — Pelatih Terbanyak</div>
+                                <div class="font-weight-bold">Top 10 Unit — Pelatih Terbanyak</div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Unit — Pelatih Terbanyak">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -329,11 +468,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ $row->total_coach }}</td>
+                                                    <td class="text-center font-weight-bold">{{ $row->total_coach }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -347,11 +486,11 @@
                     <div class="col-12 col-lg-3">
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-warning d-flex justify-content-between align-items-center">
-                                <div class="fw-semibold">Top 10 Unit — Pelatih Tersedikit</div>
+                                <div class="font-weight-bold">Top 10 Unit — Pelatih Tersedikit</div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Unit — Pelatih Tersedikit">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -364,11 +503,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ $row->total_coach }}</td>
+                                                    <td class="text-center font-weight-bold">{{ $row->total_coach }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -382,11 +521,11 @@
                     <div class="col-12 col-lg-3">
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-primary d-flex justify-content-between align-items-center">
-                                <div class="fw-semibold">Top 10 Unit — Anggota Terbanyak (Rata-rata)</div>
+                                <div class="font-weight-bold">Top 10 Unit — Anggota Terbanyak (Rata-rata)</div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Unit — Anggota Terbanyak (Rata-rata)">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -399,12 +538,12 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">
+                                                    <td class="text-center font-weight-bold">
                                                         {{ number_format(floor($row->avg_peserta), 0) }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -418,11 +557,11 @@
                     <div class="col-12 col-lg-3">
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-warning d-flex justify-content-between align-items-center">
-                                <div class="fw-semibold">Top 10 Unit — Anggota Tersedikit (Rata-rata)</div>
+                                <div class="font-weight-bold">Top 10 Unit — Anggota Tersedikit (Rata-rata)</div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Unit — Anggota Tersedikit (Rata-rata)">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -435,11 +574,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ number_format(floor($row->avg_peserta), 0) }}</td>
+                                                    <td class="text-center font-weight-bold">{{ number_format(floor($row->avg_peserta), 0) }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -453,11 +592,11 @@
                     <div class="col-12 col-lg-3">
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-primary d-flex justify-content-between align-items-center">
-                                <div class="fw-semibold">Top 10 Unit — Paling Sering Latihan</div>
+                                <div class="font-weight-bold">Top 10 Unit — Paling Sering Latihan</div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Unit — Paling Sering Latihan">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -470,11 +609,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ $row->total_latihan }}</td>
+                                                    <td class="text-center font-weight-bold">{{ $row->total_latihan }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -488,11 +627,11 @@
                     <div class="col-12 col-lg-3">
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-warning d-flex justify-content-between align-items-center">
-                                <div class="fw-semibold">Top 10 Unit — Paling Sering Libur</div>
+                                <div class="font-weight-bold">Top 10 Unit — Paling Sering Libur</div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 10 Unit — Paling Sering Libur">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:56px;">No</th>
@@ -505,11 +644,11 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td class="text-truncate" style="max-width: 280px;">{{ $row->name }}</td>
-                                                    <td class="text-center fw-semibold">{{ $row->total_tidak_latihan }}</td>
+                                                    <td class="text-center font-weight-bold">{{ $row->total_tidak_latihan }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="3" class="text-center text-muted py-4">Tidak ada data</td>
+                                                    <td colspan="3" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -521,19 +660,19 @@
                 </div>
             </div>
             <div class="tab-pane fade" id="kontribusi" role="tabpanel" aria-labelledby="kontribusi-tab">
-                <div class="row g-3">
+                <div class="row">
 
                     {{-- Monthly Contributions Chart --}}
                     <div class="col-12 col-lg-6">
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-success d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Kontribusi Bulanan - Pelatih & Komwil (6 Bulan Terakhir)</div>
+                                    <div class="font-weight-bold">Kontribusi Bulanan - Pelatih & Komwil (6 Bulan Terakhir)</div>
                                 </div>
                             </div>
                             <div class="card-body">
                                 <div class="chart-container">
-                                    <canvas id="monthlyContributionsChart"></canvas>
+                                    <canvas id="monthlyContributionsChart" role="img" aria-label="Grafik: Kontribusi Bulanan - Pelatih & Komwil (6 Bulan Terakhir)"></canvas>
                                 </div>
                             </div>
                         </div>
@@ -544,12 +683,12 @@
                         <div class="card shadow-sm h-100">
                             <div class="card-header bg-info d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Total Kontribusi Bulanan (6 Bulan Terakhir)</div>
+                                    <div class="font-weight-bold">Total Kontribusi Bulanan (6 Bulan Terakhir)</div>
                                 </div>
                             </div>
                             <div class="card-body">
                                 <div class="chart-container">
-                                    <canvas id="totalContributionsChart"></canvas>
+                                    <canvas id="totalContributionsChart" role="img" aria-label="Grafik: Total Kontribusi Bulanan (6 Bulan Terakhir)"></canvas>
                                 </div>
                             </div>
                         </div>
@@ -560,12 +699,12 @@
                         <div class="card shadow-sm">
                             <div class="card-header bg-secondary d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold">Rata-Rata Tanggal Hitung Kontribusi Per Unit</div>
+                                    <div class="font-weight-bold">Rata-Rata Tanggal Hitung Kontribusi Per Unit</div>
                                 </div>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle mb-0">
+                                    <table class="table table-sm table-hover align-middle mb-0" aria-label="Rata-Rata Tanggal Hitung Kontribusi Per Unit">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="width:50px;">No</th>
@@ -580,7 +719,7 @@
                                                 <tr>
                                                     <td>{{ $i + 1 }}</td>
                                                     <td>{{ $data['unit_name'] }}</td>
-                                                    <td class="fw-semibold">Tanggal {{ $data['average_day'] }}</td>
+                                                    <td class="font-weight-bold">Tanggal {{ $data['average_day'] }}</td>
                                                     <td>
                                                         @if($data['display_created_date']!= null)
                                                             {{ $data['display_created_date'] }}
@@ -598,7 +737,7 @@
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="5" class="text-center text-muted py-4">Tidak ada data kontribusi</td>
+                                                    <td colspan="5" class="text-center text-muted py-4">Belum ada data pada periode ini kontribusi</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -614,12 +753,12 @@
                             <div class="card shadow-sm h-100 col-12">
                                 <div class="card-header bg-primary d-flex justify-content-between align-items-center">
                                     <div>
-                                        <div class="fw-semibold">Top 5 Pelatih — Kontribusi Terbesar</div>
+                                        <div class="font-weight-bold">Top 5 Pelatih — Kontribusi Terbesar</div>
                                     </div>
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
-                                        <table class="table table-sm table-hover align-middle mb-0">
+                                        <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 5 Pelatih — Kontribusi Terbesar">
                                             <thead class="table-light">
                                                 <tr>
                                                     <th style="width:56px;">No</th>
@@ -632,11 +771,11 @@
                                                     <tr>
                                                         <td>{{ $i + 1 }}</td>
                                                         <td class="text-truncate" style="max-width: 200px;">{{ $row->nama_pelatih }}</td>
-                                                        <td class="text-right fw-semibold">{{ number_format($row->total_contribution, 0, ',', '.') }}</td>
+                                                        <td class="text-right font-weight-bold">{{ number_format($row->total_contribution, 0, ',', '.') }}</td>
                                                     </tr>
                                                 @empty
                                                     <tr>
-                                                        <td colspan="4" class="text-center text-muted py-4">Tidak ada data</td>
+                                                        <td colspan="4" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>
@@ -649,12 +788,12 @@
                             <div class="card shadow-sm h-100 col-12">
                                 <div class="card-header bg-warning d-flex justify-content-between align-items-center">
                                     <div>
-                                        <div class="fw-semibold">Top 5 Pelatih — Kontribusi Terendah</div>
+                                        <div class="font-weight-bold">Top 5 Pelatih — Kontribusi Terendah</div>
                                     </div>
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
-                                        <table class="table table-sm table-hover align-middle mb-0">
+                                        <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 5 Pelatih — Kontribusi Terendah">
                                             <thead class="table-light">
                                                 <tr>
                                                     <th style="width:56px;">No</th>
@@ -667,11 +806,11 @@
                                                     <tr>
                                                         <td>{{ $i + 1 }}</td>
                                                         <td class="text-truncate" style="max-width: 200px;">{{ $row->nama_pelatih }}</td>
-                                                        <td class="text-right fw-semibold">{{ number_format($row->total_contribution, 0, ',', '.') }}</td>
+                                                        <td class="text-right font-weight-bold">{{ number_format($row->total_contribution, 0, ',', '.') }}</td>
                                                     </tr>
                                                 @empty
                                                     <tr>
-                                                        <td colspan="4" class="text-center text-muted py-4">Tidak ada data</td>
+                                                        <td colspan="4" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>
@@ -688,12 +827,12 @@
                             <div class="card shadow-sm h-100 col-12">
                                 <div class="card-header bg-primary d-flex justify-content-between align-items-center">
                                     <div>
-                                        <div class="fw-semibold">Top 5 Asisten Pelatih — Kontribusi Terbesar</div>
+                                        <div class="font-weight-bold">Top 5 Asisten Pelatih — Kontribusi Terbesar</div>
                                     </div>
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
-                                        <table class="table table-sm table-hover align-middle mb-0">
+                                        <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 5 Asisten Pelatih — Kontribusi Terbesar">
                                             <thead class="table-light">
                                                 <tr>
                                                     <th style="width:56px;">No</th>
@@ -706,11 +845,11 @@
                                                     <tr>
                                                         <td>{{ $i + 1 }}</td>
                                                         <td class="text-truncate" style="max-width: 200px;">{{ $row->nama_pelatih }}</td>
-                                                        <td class="text-right fw-semibold">{{ number_format($row->total_contribution, 0, ',', '.') }}</td>
+                                                        <td class="text-right font-weight-bold">{{ number_format($row->total_contribution, 0, ',', '.') }}</td>
                                                     </tr>
                                                 @empty
                                                     <tr>
-                                                        <td colspan="4" class="text-center text-muted py-4">Tidak ada data</td>
+                                                        <td colspan="4" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>
@@ -723,12 +862,12 @@
                             <div class="card shadow-sm h-100 col-12">
                                 <div class="card-header bg-warning d-flex justify-content-between align-items-center">
                                     <div>
-                                        <div class="fw-semibold">Top 5 Asisten Pelatih — Kontribusi Terendah</div>
+                                        <div class="font-weight-bold">Top 5 Asisten Pelatih — Kontribusi Terendah</div>
                                     </div>
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
-                                        <table class="table table-sm table-hover align-middle mb-0">
+                                        <table class="table table-sm table-hover align-middle mb-0" aria-label="Top 5 Asisten Pelatih — Kontribusi Terendah">
                                             <thead class="table-light">
                                                 <tr>
                                                     <th style="width:56px;">No</th>
@@ -741,11 +880,11 @@
                                                     <tr>
                                                         <td>{{ $i + 1 }}</td>
                                                         <td class="text-truncate" style="max-width: 200px;">{{ $row->nama_pelatih }}</td>
-                                                        <td class="text-right fw-semibold">{{ number_format($row->total_contribution, 0, ',', '.') }}</td>
+                                                        <td class="text-right font-weight-bold">{{ number_format($row->total_contribution, 0, ',', '.') }}</td>
                                                     </tr>
                                                 @empty
                                                     <tr>
-                                                        <td colspan="4" class="text-center text-muted py-4">Tidak ada data</td>
+                                                        <td colspan="4" class="text-center text-muted py-4">Belum ada data pada periode ini</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>
@@ -785,13 +924,13 @@
                                 datasets: [{
                                     label: 'Rata-rata Anggota Unit',
                                     data: data,
-                                    borderColor: 'rgba(54, 162, 235, 1)',
-                                    backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                                    borderColor: '#0069d9',
+                                    backgroundColor: 'rgba(0, 105, 217, 0.12)',
                                     borderWidth: 2,
                                     fill: true,
                                     tension: 0.4,
                                     pointRadius: 5,
-                                    pointBackgroundColor: 'rgba(54, 162, 235, 1)',
+                                    pointBackgroundColor: '#0069d9',
                                     pointBorderColor: '#fff',
                                     pointBorderWidth: 2,
                                     pointHoverRadius: 7
@@ -876,13 +1015,13 @@
                                     {
                                         label: 'Kontribusi Pelatih',
                                         data: coachData,
-                                        borderColor: 'rgba(75, 192, 75, 1)',
-                                        backgroundColor: 'rgba(75, 192, 75, 0.1)',
+                                        borderColor: '#1e7e34',
+                                        backgroundColor: 'rgba(30, 126, 52, 0.12)',
                                         borderWidth: 2,
                                         fill: true,
                                         tension: 0.4,
                                         pointRadius: 5,
-                                        pointBackgroundColor: 'rgba(75, 192, 75, 1)',
+                                        pointBackgroundColor: '#1e7e34',
                                         pointBorderColor: '#fff',
                                         pointBorderWidth: 2,
                                         pointHoverRadius: 7
@@ -890,13 +1029,13 @@
                                     {
                                         label: 'Kontribusi Komwi',
                                         data: komwilData,
-                                        borderColor: 'rgba(255, 159, 64, 1)',
-                                        backgroundColor: 'rgba(255, 159, 64, 0.1)',
+                                        borderColor: '#117a8b',
+                                        backgroundColor: 'rgba(17, 122, 139, 0.12)',
                                         borderWidth: 2,
                                         fill: true,
                                         tension: 0.4,
                                         pointRadius: 5,
-                                        pointBackgroundColor: 'rgba(255, 159, 64, 1)',
+                                        pointBackgroundColor: '#117a8b',
                                         pointBorderColor: '#fff',
                                         pointBorderWidth: 2,
                                         pointHoverRadius: 7
@@ -980,13 +1119,13 @@
                                 datasets: [{
                                     label: 'Total Kontribusi',
                                     data: totalContributionData,
-                                    borderColor: 'rgba(153, 102, 255, 1)',
-                                    backgroundColor: 'rgba(153, 102, 255, 0.1)',
+                                    borderColor: '#5b4aa8',
+                                    backgroundColor: 'rgba(91, 74, 168, 0.12)',
                                     borderWidth: 2,
                                     fill: true,
                                     tension: 0.4,
                                     pointRadius: 5,
-                                    pointBackgroundColor: 'rgba(153, 102, 255, 1)',
+                                    pointBackgroundColor: '#5b4aa8',
                                     pointBorderColor: '#fff',
                                     pointBorderWidth: 2,
                                     pointHoverRadius: 7

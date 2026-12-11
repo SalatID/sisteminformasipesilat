@@ -1,8 +1,9 @@
-<nav class="main-header navbar navbar-expand navbar-white navbar-light">
+<nav class="main-header navbar navbar-expand navbar-white navbar-light" aria-label="Bilah atas">
     <!-- Left navbar links -->
     <ul class="navbar-nav">
       <li class="nav-item">
-        <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+        <a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="Buka atau tutup menu"
+          title="Buka atau tutup menu" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i></a>
       </li>
       {{-- <li class="nav-item d-none d-sm-inline-block">
         <a href="index3.html" class="nav-link">Home</a>
@@ -96,35 +97,25 @@
       </li> --}}
       <!-- Notifications Dropdown Menu -->
       <li class="nav-item dropdown">
-        <a class="nav-link" data-toggle="dropdown" href="#">
-          <i class="far fa-bell"></i>
-          <span class="badge badge-warning navbar-badge">15</span>
+        <a class="nav-link" data-toggle="dropdown" href="#" role="button" aria-label="Notifikasi" title="Notifikasi"
+          aria-haspopup="true" aria-expanded="false">
+          <i class="far fa-bell" aria-hidden="true"></i>
         </a>
         <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-          <span class="dropdown-item dropdown-header">15 Notifications</span>
+          <span class="dropdown-item dropdown-header">Notifikasi</span>
           <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-envelope mr-2"></i> 4 new messages
-            <span class="float-right text-muted text-sm">3 mins</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-users mr-2"></i> 8 friend requests
-            <span class="float-right text-muted text-sm">12 hours</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-file mr-2"></i> 3 new reports
-            <span class="float-right text-muted text-sm">2 days</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item dropdown-footer">See All Notifications</a>
+          <div class="dropdown-item sip-empty-note text-muted">
+            Belum ada notifikasi baru. Pengingat absensi dikirim otomatis sesuai jadwal ke grup unit.
+          </div>
+          @if (Route::has('scheduled-notification.index'))
+            <div class="dropdown-divider"></div>
+            <a href="{{ route('scheduled-notification.index') }}" class="dropdown-item dropdown-footer">Lihat jadwal notifikasi</a>
+          @endif
         </div>
       </li>
       <li class="nav-item">
-        <a class="nav-link" data-widget="fullscreen" href="#" role="button">
-          <i class="fas fa-expand-arrows-alt"></i>
-        </a>
+        <a class="nav-link" data-widget="fullscreen" href="#" role="button" aria-label="Layar penuh"
+          title="Layar penuh"><i class="fas fa-expand-arrows-alt" aria-hidden="true"></i></a>
       </li>
       {{-- <li class="nav-item">
         <a class="nav-link" data-widget="control-sidebar" data-controlsidebar-slide="true" href="#" role="button">
@@ -133,3 +124,19 @@
       </li> --}}
     </ul>
   </nav>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var toggle = document.querySelector('.main-header [data-widget="pushmenu"]');
+        if (!toggle) {
+            return;
+        }
+        var sync = function () {
+            var open = document.body.classList.contains('sidebar-open') ||
+                !document.body.classList.contains('sidebar-collapse');
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        toggle.addEventListener('click', function () { setTimeout(sync, 30); });
+        sync();
+    });
+  </script>

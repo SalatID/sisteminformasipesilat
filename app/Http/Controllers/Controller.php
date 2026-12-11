@@ -111,7 +111,7 @@ class Controller extends BaseController
     {
         $menu = [
             [
-                "icon"=>"fas fa-users",
+                "icon"=>"fas fa-user-friends",
                 "name"=>"Pesilat",
                 "src"=>"pesilat.index",
                 "permision"=>["pesilat_list"],
@@ -165,7 +165,7 @@ class Controller extends BaseController
                     ],
                     [
                         "icon"=>"fas fa-chart-line",
-                        "name"=>"Presentase Kehadiran",
+                        "name"=>"Persentase Kehadiran",
                         "permision"=>["report-attendance-percentage_list"],
                         "src"=>"report.attendance.percentage.index"
                     ],

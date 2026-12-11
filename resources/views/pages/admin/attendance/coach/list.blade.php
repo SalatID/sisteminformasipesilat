@@ -19,12 +19,12 @@
                             <div class="col-md-4 mb-3">
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label for="start_date" class="form-label">Tanggal Latihan</label>
+                                        <label for="start_date" class="">Tanggal Latihan</label>
                                         <input type="date" class="form-control" id="start_date" name="start_date" 
                                             value="{{ request('start_date') }}" placeholder="Pilih tanggal mulai">
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label for="end_date" class="form-label">&nbsp</label>
+                                        <label for="end_date" class="">&nbsp</label>
                                         <input type="date" class="form-control" id="end_date" name="end_date" 
                                             value="{{ request('end_date') }}" placeholder="Pilih tanggal akhir">
                                     </div>
@@ -34,7 +34,7 @@
                             
                             <!-- Status Latihan -->
                             <div class="col-md-4 mb-3">
-                                <label for="attendance_status_filter" class="form-label">Status Latihan</label>
+                                <label for="attendance_status_filter" class="">Status Latihan</label>
                                 <select class="form-control" id="attendance_status_filter" name="attendance_status">
                                     <option value="">Semua Status</option>
                                     @foreach (App\Models\Attendance::$attendanceStatusMap as $key => $value)
@@ -47,7 +47,7 @@
 
                             <!-- Nama Unit -->
                             <div class="col-md-4 mb-3">
-                                <label for="unit_id_filter" class="form-label">Nama Unit</label>
+                                <label for="unit_id_filter" class="">Nama Unit</label>
                                 <select class="form-control" id="unit_id_filter" name="unit_id">
                                     <option value="">Semua Unit</option>
                                     @foreach (App\Models\Unit::all() as $unit)
@@ -79,15 +79,13 @@
 
     <div class="row">
         @can('attendance-coach_create')
-            <div class=" col-12 d-flex justify-content-end mb-3">
-                <a class="btn btn-primary btn-sm mr-2" href="{{ route('attendance.coach.sync') }}"> <i
-                        class="fas fa-plus"></i> Sync Data</a>
+            <div class="col-12 d-flex justify-content-end mb-3">
+                <a class="btn btn-primary btn-sm mr-2" href="{{ route('attendance.coach.sync') }}"> <i class="fas fa-plus"></i> Sync Data</a>
                 @can('attendance-coach_delete')
                 <button class="btn btn-outline-danger btn-sm mr-2" data-toggle="modal" data-target="#deleteRangeModal">
                     <i class="fas fa-calendar-times"></i> Hapus Libur (Rentang)</button>
                 @endcan
-                <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addAttendanceModal"> <i
-                        class="fas fa-plus"></i> Tambah Absensi</button>
+                <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addAttendanceModal"> <i class="fas fa-plus"></i> Tambah Absensi</button>
             </div>
         @endcan
         <div class="col-md-12 table-responsive">
@@ -114,8 +112,7 @@
                             <td class="text-left">{{ $item->unit->name }}</td>
                             <td class="text-center">{{ date('Y-m-d', strtotime($item->attendance_date)) }}</td>
                             <td class="text-center">
-                                <span style="font-size:100%"
-                                    class="badge {{ App\Models\Attendance::mapAttendanceStatusToClass($item->attendance_status) }}">
+                                <span style="font-size:100%" class="badge {{ App\Models\Attendance::mapAttendanceStatusToClass($item->attendance_status) }}">
                                     {{ App\Models\Attendance::mapAttendanceStatus($item->attendance_status) }}
                                 </span>
                                 @if($item->attendance_status != 'training' && $item->reason)

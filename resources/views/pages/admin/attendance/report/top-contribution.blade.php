@@ -15,15 +15,15 @@
                 <form id="filterForm" method="GET" action="{{ route('report.contribution.top') }}">
                     <div class="row">
                         <div class="col-md-2 mb-3">
-                            <label for="start_period" class="form-label">Periode Awal</label>
+                            <label for="start_period" class="">Periode Awal</label>
                             <input type="month" class="form-control" id="start_period" name="start_period" value="{{ $startPeriod }}">
                         </div>
                         <div class="col-md-2 mb-3">
-                            <label for="end_period" class="form-label">Periode Akhir</label>
+                            <label for="end_period" class="">Periode Akhir</label>
                             <input type="month" class="form-control" id="end_period" name="end_period" value="{{ $endPeriod }}">
                         </div>
                         <div class="col-md-3 mb-3">
-                            <label for="type" class="form-label">Tipe Laporan</label>
+                            <label for="type" class="">Tipe Laporan</label>
                             <select class="form-control" id="type" name="type">
                                 <option value="greatest" {{ $type === 'greatest' ? 'selected' : '' }}>10 Teratas</option>
                                 <option value="lowest" {{ $type === 'lowest' ? 'selected' : '' }}>10 Terendah</option>

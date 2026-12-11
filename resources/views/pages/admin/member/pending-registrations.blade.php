@@ -55,7 +55,7 @@
                                 @foreach ($pending_members as $member)
                                 <tr>
                                     <td class="text-center">
-                                        <input type="checkbox" name="member_ids[]" value="{{ $member->id }}" class="member-checkbox " style="cursor: pointer;">
+                                        <input type="checkbox" name="member_ids[]" value="{{ $member->id }}" class="member-checkbox" style="cursor: pointer;">
                                     </td>
                                     <td class="text-center">{{ $i++ }}</td>
                                     <td>{{ $member->name }}</td>
@@ -170,7 +170,7 @@
                                                             </div>
                                                             <div class="card-body p-2">
                                                                 <small><strong>Nomor KTP:</strong></small>
-                                                                <p class="mb-2" style="font-family: monospace; font-size: 12px;">{{ $member->citizen_number ?? '-' }}</p>
+                                                                <p class="mb-2" class="sip-numeric text-xs">{{ $member->citizen_number ?? '-' }}</p>
                                                                 @if($member->citizen_img)
                                                                     <img src="{{ asset($member->citizen_img) }}" alt="KTP" class="img-fluid" style="max-width: 100%; border-radius: 4px;">
                                                                 @else
@@ -186,7 +186,7 @@
                                                             </div>
                                                             <div class="card-body p-2">
                                                                 <small><strong>Nomor KK:</strong></small>
-                                                                <p class="mb-2" style="font-family: monospace; font-size: 12px;">{{ $member->family_card_number ?? '-' }}</p>
+                                                                <p class="mb-2" class="sip-numeric text-xs">{{ $member->family_card_number ?? '-' }}</p>
                                                                 @if($member->family_card_img)
                                                                     <img src="{{ asset($member->family_card_img) }}" alt="Kartu Keluarga" class="img-fluid" style="max-width: 100%; border-radius: 4px;">
                                                                 @else
@@ -202,7 +202,7 @@
                                                             </div>
                                                             <div class="card-body p-2">
                                                                 <small><strong>Nomor BPJS:</strong></small>
-                                                                <p class="mb-2" style="font-family: monospace; font-size: 12px;">{{ $member->bpjs_number ?? '-' }}</p>
+                                                                <p class="mb-2" class="sip-numeric text-xs">{{ $member->bpjs_number ?? '-' }}</p>
                                                                 @if($member->bpjs_img)
                                                                     <img src="{{ asset($member->bpjs_img) }}" alt="BPJS" class="img-fluid" style="max-width: 100%; border-radius: 4px;">
                                                                 @else
@@ -258,7 +258,7 @@
                                                 <div class="modal-body">
                                                     <p>Anda akan menolak pendaftaran <strong>{{ $member->name }}</strong></p>
                                                     <div class="form-group">
-                                                        <label for="rejection_reason{{ $member->id }}" class="form-label">Alasan Penolakan <span class="text-danger">*</span></label>
+                                                        <label for="rejection_reason{{ $member->id }}" class="">Alasan Penolakan <span class="text-danger">*</span></label>
                                                         <textarea class="form-control @error('rejection_reason') is-invalid @enderror" 
                                                                   id="rejection_reason{{ $member->id }}" 
                                                                   name="rejection_reason" 

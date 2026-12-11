@@ -141,8 +141,7 @@
                                         </td>
                                         <td class="text-center">
                                             <input type="number" 
-                                                   name="members[{{ $loop->index }}][endurance]" 
-                                                   class="form-control form-control-sm text-center" 
+                                                   name="members[{{ $loop->index }}][endurance]" class="form-control form-control-sm text-center" 
                                                    min="5" 
                                                    max="8"
                                                    placeholder="5-8"
@@ -150,8 +149,7 @@
                                         </td>
                                         <td class="text-center">
                                             <input type="number" 
-                                                   name="members[{{ $loop->index }}][strength]" 
-                                                   class="form-control form-control-sm text-center" 
+                                                   name="members[{{ $loop->index }}][strength]" class="form-control form-control-sm text-center" 
                                                    min="5" 
                                                    max="8"
                                                    placeholder="5-8"
@@ -159,8 +157,7 @@
                                         </td>
                                         <td class="text-center">
                                             <input type="number" 
-                                                   name="members[{{ $loop->index }}][technique]" 
-                                                   class="form-control form-control-sm text-center" 
+                                                   name="members[{{ $loop->index }}][technique]" class="form-control form-control-sm text-center" 
                                                    min="5" 
                                                    max="8"
                                                    placeholder="5-8"

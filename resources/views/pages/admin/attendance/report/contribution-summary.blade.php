@@ -15,11 +15,11 @@
                 <form id="filterForm" method="GET" action="{{ route('report.contribution.percoach') }}">
                     <div class="row">
                         <div class="col-md-3 mb-3">
-                            <label for="start_period" class="form-label">Periode Awal</label>
+                            <label for="start_period" class="">Periode Awal</label>
                             <input type="month" class="form-control" id="start_period" name="start_period" value="{{ $startPeriod }}">
                         </div>
                         <div class="col-md-3 mb-3">
-                            <label for="end_period" class="form-label">Periode Akhir</label>
+                            <label for="end_period" class="">Periode Akhir</label>
                             <input type="month" class="form-control" id="end_period" name="end_period" value="{{ $endPeriod }}">
                         </div>
                         <div class="col-md-6 mb-3 d-flex align-items-end">

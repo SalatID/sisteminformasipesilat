@@ -66,8 +66,7 @@
                         @foreach ($targetRows as $index => $row)
                             <div class="row target-row align-items-start">
                                 <div class="col-md-5 form-group">
-                                    <input type="text" name="targets[{{ $index }}][chat_id]"
-                                           class="form-control @error("targets.{$index}.chat_id") is-invalid @enderror"
+                                    <input type="text" name="targets[{{ $index }}][chat_id]" class="form-control @error("targets.{$index}.chat_id") is-invalid @enderror"
                                            value="{{ $row['chat_id'] ?? '' }}" maxlength="100"
                                            placeholder="1203634...@g.us">
                                     @error("targets.{$index}.chat_id")
@@ -75,8 +74,7 @@
                                     @enderror
                                 </div>
                                 <div class="col-md-5 form-group">
-                                    <input type="text" name="targets[{{ $index }}][label]"
-                                           class="form-control" value="{{ $row['label'] ?? '' }}" maxlength="120"
+                                    <input type="text" name="targets[{{ $index }}][label]" class="form-control" value="{{ $row['label'] ?? '' }}" maxlength="120"
                                            placeholder="Label, mis. Grup GOR Gondrong">
                                 </div>
                                 <div class="col-md-2 form-group">

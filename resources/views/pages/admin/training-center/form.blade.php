@@ -33,9 +33,8 @@
                     @endif
 
                     <div class="form-group mb-3">
-                        <label for="name" class="form-label">Nama Training Center <span class="text-danger">*</span></label>
-                        <input type="text" 
-                               class="form-control @error('name') is-invalid @enderror" 
+                        <label for="name" class="">Nama Training Center <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control @error('name') is-invalid @enderror" 
                                id="name" 
                                name="name" 
                                value="{{ old('name', $center->name ?? '') }}"
@@ -47,7 +46,7 @@
                     </div>
 
                     <div class="form-group mb-3">
-                        <label for="address" class="form-label">Alamat</label>
+                        <label for="address" class="">Alamat</label>
                         <textarea class="form-control @error('address') is-invalid @enderror" 
                                   id="address" 
                                   name="address" 
@@ -61,9 +60,8 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="contact_person" class="form-label">Kontak Person</label>
-                                <input type="text" 
-                                       class="form-control @error('contact_person') is-invalid @enderror" 
+                                <label for="contact_person" class="">Kontak Person</label>
+                                <input type="text" class="form-control @error('contact_person') is-invalid @enderror" 
                                        id="contact_person" 
                                        name="contact_person" 
                                        value="{{ old('contact_person', $center->contact_person ?? '') }}"
@@ -75,9 +73,8 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label for="phone" class="form-label">Telepon</label>
-                                <input type="text" 
-                                       class="form-control @error('phone') is-invalid @enderror" 
+                                <label for="phone" class="">Telepon</label>
+                                <input type="text" class="form-control @error('phone') is-invalid @enderror" 
                                        id="phone" 
                                        name="phone" 
                                        value="{{ old('phone', $center->phone ?? '') }}"
@@ -90,9 +87,8 @@
                     </div>
 
                     <div class="form-group mb-3">
-                        <label for="email" class="form-label">Email</label>
-                        <input type="email" 
-                               class="form-control @error('email') is-invalid @enderror" 
+                        <label for="email" class="">Email</label>
+                        <input type="email" class="form-control @error('email') is-invalid @enderror" 
                                id="email" 
                                name="email" 
                                value="{{ old('email', $center->email ?? '') }}"
@@ -103,7 +99,7 @@
                     </div>
 
                     <div class="form-group mb-3">
-                        <label class="form-label">Hari Training <span class="text-danger">*</span> (2 hari per minggu)</label>
+                        <label class="">Hari Training <span class="text-danger">*</span> (2 hari per minggu)</label>
                         <div class="row">
                             @php
                                 $days = ['Monday' => 'Senin', 'Tuesday' => 'Selasa', 'Wednesday' => 'Rabu', 'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu', 'Sunday' => 'Minggu'];
@@ -132,9 +128,8 @@
                     </div>
 
                     <div class="form-group mb-3">
-                        <label for="training_time" class="form-label">Jam Training <span class="text-danger">*</span></label>
-                        <input type="text" 
-                               class="form-control @error('training_time') is-invalid @enderror" 
+                        <label for="training_time" class="">Jam Training <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control @error('training_time') is-invalid @enderror" 
                                id="training_time" 
                                name="training_time" 
                                value="{{ old('training_time', $center->training_time ?? '') }}"

@@ -34,7 +34,7 @@
                     </div>
                 @endif
 
-                <div class="row mb-4 g-3">
+                <div class="row mb-4">
                     <div class="col-12 col-sm-6 col-lg-4">
                         <div class="info-box">
                             <span class="info-box-icon bg-primary">
@@ -140,8 +140,7 @@
                                         </td>
                                         <td class="text-center d-none d-md-table-cell">
                                             <input type="number" 
-                                                   name="members[{{ $loop->index }}][endurance]" 
-                                                   class="form-control form-control-sm text-center" 
+                                                   name="members[{{ $loop->index }}][endurance]" class="form-control form-control-sm text-center" 
                                                    min="0" 
                                                    max="100"
                                                    placeholder="0-100"
@@ -149,8 +148,7 @@
                                         </td>
                                         <td class="text-center d-none d-md-table-cell">
                                             <input type="number" 
-                                                   name="members[{{ $loop->index }}][strength]" 
-                                                   class="form-control form-control-sm text-center" 
+                                                   name="members[{{ $loop->index }}][strength]" class="form-control form-control-sm text-center" 
                                                    min="0" 
                                                    max="100"
                                                    placeholder="0-100"
@@ -158,8 +156,7 @@
                                         </td>
                                         <td class="text-center">
                                             <input type="number" 
-                                                   name="members[{{ $loop->index }}][technique]" 
-                                                   class="form-control form-control-sm text-center" 
+                                                   name="members[{{ $loop->index }}][technique]" class="form-control form-control-sm text-center" 
                                                    min="0" 
                                                    max="100"
                                                    placeholder="0-100"
@@ -180,7 +177,7 @@
                         @php($i++)
                         @endforeach
 
-                        <div class="mt-4 d-flex flex-column flex-md-row gap-2">
+                        <div class="mt-4 d-flex flex-column flex-md-row">
                             <button type="submit" class="btn btn-success btn-lg flex-grow-1 flex-md-grow-0" style="min-width: 200px;">
                                 <i class="fas fa-save"></i> <span class="d-none d-sm-inline">Simpan Laporan</span><span class="d-sm-none">Simpan</span>
                             </button>
@@ -226,15 +223,15 @@
         }
 
         .info-box-text {
-            font-size: 0.85rem;
+            font-size: .875rem;
         }
 
         .info-box-number {
-            font-size: 0.95rem;
+            font-size: 1rem;
         }
 
         table.table {
-            font-size: 0.85rem;
+            font-size: .875rem;
         }
 
         .table > :not(caption) > * > * {

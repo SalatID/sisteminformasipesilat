@@ -16,17 +16,17 @@
                     <form id="filterForm" method="GET" action="{{ route('report.attendance.percentage.index') }}">
                         <div class="row">
                             <div class="col-md-3 mb-3">
-                                <label for="start_period" class="form-label">Periode Awal</label>
+                                <label for="start_period" class="">Periode Awal</label>
                                 <input type="month" class="form-control" id="start_period" name="start_period" value="{{ $startPeriod }}">
                             </div>
 
                             <div class="col-md-3 mb-3">
-                                <label for="end_period" class="form-label">Periode Akhir</label>
+                                <label for="end_period" class="">Periode Akhir</label>
                                 <input type="month" class="form-control" id="end_period" name="end_period" value="{{ $endPeriod }}">
                             </div>
 
                             <div class="col-md-3 mb-3">
-                                <label for="ts_id" class="form-label">Tingkatan Sabuk</label>
+                                <label for="ts_id" class="">Tingkatan Sabuk</label>
                                 <select class="form-control" id="ts_id" name="ts_id">
                                     <option value="">Semua Sabuk</option>
                                     @foreach ($tsList as $ts)
@@ -123,11 +123,11 @@
                                                 <td class="text-center text-muted bg-warning">-</td>
                                             @endif
                                         @endforeach
-                                        <td class="text-center ">
+                                        <td class="text-center">
                                             {!! array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0), $coach['months']))==0?"-":"<strong class='text-success'>".array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0), $coach['months']))."</strong> / ".array_sum(array_map(fn($m) => ($m['total_sesi_unit_bulan'] ?? 0), $coach['months'])) !!}<br>
                                             <span class="badge badge-success">{{ array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0), $coach['months'])) > 0 ? number_format((array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0), $coach['months'])) / array_sum(array_map(fn($m) => ($m['total_sesi_unit_bulan'] ?? 0), $coach['months']))) * 100, 0) . '%' : '' }}</span>
                                         </td>
-                                        <td class="text-center ">
+                                        <td class="text-center">
                                             {!! array_sum(array_map(fn($m) => ($m['kehadiran_di_kalideres'] ?? 0), $coach['months']))==0?"-":"<strong class='text-success'>".array_sum(array_map(fn($m) => ($m['kehadiran_di_kalideres'] ?? 0), $coach['months']))."</strong> / ".array_sum(array_map(fn($m) => ($m['total_sesi_kalideres_bulan'] ?? 0), $coach['months']))!!}<br>
                                             <span class="badge badge-success">{{ array_sum(array_map(fn($m) => ($m['kehadiran_di_kalideres'] ?? 0), $coach['months'])) > 0 ? number_format((array_sum(array_map(fn($m) => ($m['kehadiran_di_kalideres'] ?? 0), $coach['months'])) / array_sum(array_map(fn($m) => ($m['total_sesi_kalideres_bulan'] ?? 0), $coach['months']))) * 100, 0) . '%' : '' }}</span>
                                         </td>
@@ -224,16 +224,16 @@
         vertical-align: middle;
         white-space: nowrap;
         padding: 8px 5px;
-        font-size: 0.85rem;
+        font-size: .875rem;
         border: 1px solid #dee2e6;
     }
     .badge {
-        font-size: 0.8rem;
+        font-size: .875rem;
         padding: 0.4em 0.6em;
         min-width: 45px;
     }
     #attendancePercentageTable {
-        font-size: 0.85rem;
+        font-size: .875rem;
         border-collapse: collapse;
     }
     #attendancePercentageTable thead tr:first-child th {

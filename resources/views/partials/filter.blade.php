@@ -1,4 +1,4 @@
-<div class=" col-12 d-flex justify-content-between my-3">
+<div class="col-12 d-flex justify-content-between my-3">
     <div class="row col-6">
         @php
             $explode = explode(':', request('sort_by'));
@@ -22,8 +22,7 @@
         <button type="button" class="btn btn-success col-sm-1 btn-sm mr-1" data-target="#filterModal"
             data-toggle="modal"><i class="fas fa-filter"></i> Filter</button>
         @if (count($filter??[]) > 0)
-            <a href="{{ route($resetRoute) }}"
-                class="btn btn-secondary col-sm-1 btn-sm">Reset</a>
+            <a href="{{ route($resetRoute) }}" class="btn btn-secondary col-sm-1 btn-sm">Reset</a>
         @endif
     </div>
 </div>

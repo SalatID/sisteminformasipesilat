@@ -152,8 +152,7 @@
                                     <!-- Edit Button -->
                                     @php($firstRecord = $records->first())
                                     <div class="mt-3">
-                                        <a href="{{ route('training-center-report.edit', $training_center->id) }}" 
-                                           class="btn btn-sm btn-warning">
+                                        <a href="{{ route('training-center-report.edit', $training_center->id) }}" class="btn btn-sm btn-warning">
                                             <i class="fas fa-edit"></i> Edit Laporan
                                         </a>
                                     </div>
