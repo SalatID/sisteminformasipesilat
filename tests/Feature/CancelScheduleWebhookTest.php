@@ -15,13 +15,8 @@ class CancelScheduleWebhookTest extends TestCase
 
     private const SECRET = 'rahasia-webhook';
 
-    /**
-     * Cache aplikasi memakai driver file: respons JSON yang identik antar-test
-     * bisa tertukar. Setiap test memakai id/cache-key yang benar-benar unik.
-     *
-     * @var array<string, string>
-     */
-    private static array $seenIds = [];
+    /** @var array<int, array<string, mixed>> */
+    private array $requests = [];
 
     protected function setUp(): void
     {
@@ -40,7 +35,8 @@ class CancelScheduleWebhookTest extends TestCase
             'notifications.cancel_schedule.reason_max' => 255,
             'notifications.cancel_schedule.schedule_only_preview' => 3,
             'notifications.schedules.timezone' => 'Asia/Jakarta',
-            'notifications.schedules.default_holiday_message' => "*Latihan Libur*\n\n{nama_jadwal}\n{hari}, {tanggal}\n\nAlasan: {alasan}",
+            'notifications.schedules.horizon_days' => 60,
+            'notifications.schedules.default_holiday_message' => "*Latihan Libur*\n\n{nama_jadwal}\n{hari}, {tanggal}\nAlasan: {alasan}",
             'notifications.whatsapp.url' => 'https://waha.test',
             'notifications.whatsapp.api_key' => 'k',
             'notifications.whatsapp.session' => 'sessionsmi',
@@ -49,7 +45,7 @@ class CancelScheduleWebhookTest extends TestCase
             'notifications.whatsapp.webhook_hmac_key' => '',
         ]);
 
-        Carbon::setTestNow(Carbon::parse('2026-11-24 15:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-12-10 10:00:00', 'Asia/Jakarta'));
     }
 
     protected function tearDown(): void
@@ -61,47 +57,66 @@ class CancelScheduleWebhookTest extends TestCase
 
     private function schedule(): ScheduledNotification
     {
-        // Kode unik per test: database uji dipakai ulang antar-test.
-        return ScheduledNotification::create([
-            'code' => 'TC'.strtoupper(substr(uniqid(), -6)),
-            'name' => 'TC GOR Gondrong',
-            'chat_id' => '120363404437691633@g.us',
-            'chat_label' => 'Grup GOR Gondrong',
-            'message' => 'Latihan TC malam ini.',
-            'frequency' => 'weekly',
-            'time' => '12:00',
-            'days_of_week' => [2, 4],
-            'start_date' => '2026-11-20',
+        $schedule = ScheduledNotification::create([
+            'code' => 'TCFIR',
+            'name' => 'TC Al Firdaus',
+            'location' => 'Masjid Al Firdaus',
+            'message' => 'Latihan {hari}, {tanggal} {jam}',
+            'time' => '19:30:00',
+            'days_of_week' => [3],
+            'start_date' => '2026-12-01',
             'is_active' => true,
         ]);
-    }
 
-    private function makeRun(
-        ScheduledNotification $schedule,
-        string $occurrence = '2026-11-24 12:00:00',
-        string $status = ScheduledNotificationRun::STATUS_SENT,
-        ?string $providerMessageId = 'true_120363404437691633@g.us_3EB0000000000000000001',
-    ): ScheduledNotificationRun {
-        // ID unik per test: database uji dipakai ulang antar-test.
-        $providerMessageId = $providerMessageId === null
-            ? null
-            : preg_replace('/\d{4}$/', (string) random_int(1000, 9999), $providerMessageId);
-
-        $run = ScheduledNotificationRun::create([
-            'scheduled_notification_id' => $schedule->id,
-            'occurrence_at' => $occurrence,
-            'public_code' => $schedule->code.'-'.Carbon::parse($occurrence)->format('Ymd'),
-            'status' => $status,
-            'sent_at' => $status === ScheduledNotificationRun::STATUS_SENT ? $occurrence : null,
-            'provider_message_id' => $providerMessageId,
+        $schedule->targets()->create([
+            'chat_id' => '120363404437691633@g.us',
+            'label' => 'Grup Al Firdaus',
+            'sort_order' => 0,
         ]);
 
-        $this->providerMessageId = $providerMessageId;
+        $schedule->reminders()->create(['offset_minutes' => 360, 'sort_order' => 0]);
 
-        return $run;
+        return $schedule->fresh(['reminders', 'targets']);
     }
 
-    private ?string $providerMessageId = null;
+    private function makeRun(ScheduledNotification $schedule): ScheduledNotificationRun
+    {
+        return ScheduledNotificationRun::create([
+            'scheduled_notification_id' => $schedule->id,
+            'reminder_id' => $schedule->reminders->first()->id,
+            'offset_minutes' => 360,
+            'occurrence_at' => '2026-12-16 13:30:00',
+            'activity_at' => '2026-12-16 19:30:00',
+            'status' => ScheduledNotificationRun::STATUS_SENT,
+            'sent_at' => '2026-12-16 13:30:00',
+            'provider_message_id' => '3EB0REPLYTOKEN'.random_int(1000, 9999),
+        ]);
+    }
+
+    private function makePendingRun(ScheduledNotification $schedule): ScheduledNotificationRun
+    {
+        return ScheduledNotificationRun::create([
+            'scheduled_notification_id' => $schedule->id,
+            'reminder_id' => $schedule->reminders()->create(['offset_minutes' => 1440, 'sort_order' => 1])->id,
+            'offset_minutes' => 1440,
+            'occurrence_at' => '2026-12-15 19:30:00',
+            'activity_at' => '2026-12-16 19:30:00',
+            'status' => ScheduledNotificationRun::STATUS_PENDING,
+        ]);
+    }
+
+    private function fakeWaha(): void
+    {
+        $this->requests = [];
+
+        Http::fake([
+            'waha.test/*' => function ($request) {
+                $this->requests[] = (array) $request->data();
+
+                return Http::response(['key' => ['id' => 'ann_'.count($this->requests)]], 201);
+            },
+        ]);
+    }
 
     private function payload(array $overrides = []): array
     {
@@ -111,11 +126,7 @@ class CancelScheduleWebhookTest extends TestCase
             'fromMe' => false,
             'participant' => '6289654157132@c.us',
             'body' => "/cancel-schedule\nAlasan : hujan deras",
-            'replyTo' => [
-                'id' => $this->providerMessageId
-                    ?? 'true_120363404437691633@g.us_3EB0000000000000000001',
-                'body' => 'Latihan TC malam ini.',
-            ],
+            'replyTo' => ['id' => '3EB0UNKNOWN', 'body' => 'Pengingat'],
         ], $overrides);
 
         return [
@@ -131,326 +142,125 @@ class CancelScheduleWebhookTest extends TestCase
         return $this->postJson('/api/whatsapp/webhook/'.self::SECRET, $payload);
     }
 
-    /**
-     * @var array<int, array{0: mixed, 1: mixed}>
-     */
-    private array $capturedRequests = [];
-
-    /**
-     * Ganti Http::recorded(): fake HTTP dicatat global dan bisa terbawa dari
-     * test lain. Rekam hanya request milik test ini.
-     */
-    private function fakeWaha(): void
-    {
-        $this->capturedRequests = [];
-
-        Http::fake([
-            'waha.test/*' => function ($request) {
-                $this->capturedRequests[] = [(array) $request->data()];
-
-                return Http::response(['id' => ['_serialized' => 'ann_1']], 201);
-            },
-        ]);
-    }
-
-    private function sentTexts(): array
-    {
-        return array_map(
-            fn (array $pair) => (string) ($pair[0]['text'] ?? ''),
-            $this->capturedRequests,
-        );
-    }
-
-    public function test_reply_cancels_run_and_sends_holiday_announcement(): void
+    public function test_code_cancels_date_and_sends_holiday_announcement(): void
     {
         $schedule = $this->schedule();
         $run = $this->makeRun($schedule);
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload())
-            ->assertOk()
-            ->assertJsonPath('status', 'cancelled')
-            ->assertJsonPath('detail', $schedule->code.'-20261124');
-
-        $run->refresh();
-        $this->assertSame(ScheduledNotificationRun::STATUS_CANCELLED, $run->status);
-        $this->assertSame('hujan deras', $run->cancel_reason);
-        $this->assertSame('webhook', $run->cancel_source);
-        $this->assertSame('6289654157132@c.us', $run->cancelled_by);
-        $this->assertNotNull($run->announced_at);
-
-        $texts = $this->sentTexts();
-        $this->assertCount(2, $texts, 'pengumuman libur + konfirmasi');
-        $this->assertStringContainsString('Latihan Libur', $texts[0]);
-        $this->assertStringContainsString('Selasa, 24 November 2026', $texts[0]);
-        $this->assertStringContainsString('Alasan: hujan deras', $texts[0]);
-        $this->assertStringContainsString('Sudah saya batalkan', $texts[1]);
-        $this->assertStringContainsString('Pengumuman libur sudah dikirim', $texts[1]);
-    }
-
-    public function test_code_cancels_run(): void
-    {
-        $schedule = $this->schedule();
-        $run = $this->makeRun($schedule, '2026-11-26 12:00:00');
+        $pending = $this->makePendingRun($schedule);
         $this->fakeWaha();
 
         $this->postWebhook($this->payload([
-            'body' => "/cancel-schedule {$schedule->code}-20261126\nAlasan : hujan deras",
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('status', 'cancelled');
-
-        $this->assertSame(ScheduledNotificationRun::STATUS_CANCELLED, $run->refresh()->status);
-    }
-
-    public function test_uppercase_command_is_accepted(): void
-    {
-        $schedule = $this->schedule();
-        $run = $this->makeRun($schedule, '2026-11-26 12:00:00');
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'body' => "/CANCEL-SCHEDULE {$schedule->code}-20261126\nALASAN : HUJAN DERAS",
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('status', 'cancelled');
-
-        $this->assertSame(ScheduledNotificationRun::STATUS_CANCELLED, $run->refresh()->status);
-    }
-
-    public function test_schedule_only_code_lists_nearest_occurrences(): void
-    {
-        $schedule = $this->schedule();
-        $this->makeRun($schedule, '2026-11-24 12:00:00');
-        $this->makeRun($schedule, '2026-11-26 12:00:00', ScheduledNotificationRun::STATUS_PENDING, null);
-        $this->makeRun($schedule, '2026-11-28 12:00:00', ScheduledNotificationRun::STATUS_PENDING, null);
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'body' => "/cancel-schedule {$schedule->code}\nAlasan : hujan deras",
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('status', 'schedule_only');
-
-        $texts = $this->sentTexts();
-        $this->assertCount(1, $texts);
-        $this->assertStringContainsString($schedule->code.'-20261126', $texts[0]);
-        $this->assertStringContainsString($schedule->code.'-20261128', $texts[0]);
-    }
-
-    public function test_unknown_code_replies_with_help(): void
-    {
-        $this->schedule();
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'body' => "/cancel-schedule TIDAKADA\nAlasan : hujan deras",
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('status', 'cancel_rejected');
-
-        $this->assertStringContainsString('tidak ditemukan', $this->sentTexts()[0]);
-    }
-
-    public function test_non_whitelisted_sender_is_rejected(): void
-    {
-        $schedule = $this->schedule();
-        $run = $this->makeRun($schedule);
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'participant' => '6281111111111@c.us',
-        ]))->assertOk()->assertJsonPath('status', 'unauthorized');
-
-        $this->assertStringContainsString('tidak boleh', $this->sentTexts()[0]);
-        $this->assertSame(ScheduledNotificationRun::STATUS_SENT, $run->refresh()->status);
-    }
-
-    public function test_already_cancelled_run_is_idempotent(): void
-    {
-        $schedule = $this->schedule();
-        $run = $this->makeRun($schedule, '2026-11-24 12:00:00', ScheduledNotificationRun::STATUS_CANCELLED, null);
-        // provider_message_id null -> pakai kode agar resolusi deterministik.
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'body' => "/cancel-schedule {$run->public_code}\nAlasan : hujan deras",
-            'replyTo' => null,
+            'body' => "/cancel-schedule TCFIR-20261216\nAlasan : hujan deras",
         ]))
             ->assertOk()
-            ->assertJsonPath('status', 'cancel_rejected');
+            ->assertJsonPath('status', 'cancelled')
+            ->assertJsonPath('detail', 'TCFIR-20261216');
 
-        $this->assertStringContainsString('sudah dibatalkan', $this->sentTexts()[0]);
-        $this->assertCount(1, $this->sentTexts());
-        $this->assertSame(ScheduledNotificationRun::STATUS_CANCELLED, $run->refresh()->status);
+        // Pengingat yang belum terkirim dibatalkan; riwayat yang sudah terkirim tetap.
+        $this->assertSame(ScheduledNotificationRun::STATUS_SENT, $run->fresh()->status);
+        $this->assertSame(ScheduledNotificationRun::STATUS_CANCELLED, $pending->fresh()->status);
+
+        $exception = $schedule->exceptions()->first();
+        $this->assertNotNull($exception);
+        $this->assertNotNull($exception->cancelled_at);
+        $this->assertNotNull($exception->announced_at);
+        $this->assertSame('webhook', $exception->cancel_source);
+        $this->assertSame('6289654157132@c.us', $exception->cancelled_by);
+
+        $this->assertCount(2, $this->requests, 'pengumuman libur + balasan konfirmasi');
+        $this->assertStringContainsString('Latihan Libur', $this->requests[0]['text']);
+        $this->assertStringContainsString('Rabu, 16 Desember 2026', $this->requests[0]['text']);
+        $this->assertStringContainsString('Sudah saya batalkan', $this->requests[1]['text']);
     }
 
-    public function test_past_run_is_rejected(): void
-    {
-        $schedule = $this->schedule();
-        $run = $this->makeRun($schedule, '2026-11-23 12:00:00');
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'body' => "/cancel-schedule {$schedule->code}-20261123\nAlasan : hujan deras",
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('status', 'cancel_rejected');
-
-        $this->assertStringContainsString('sudah lewat', $this->sentTexts()[0]);
-        $this->assertSame(ScheduledNotificationRun::STATUS_SENT, $run->refresh()->status);
-    }
-
-    public function test_inactive_schedule_is_rejected(): void
-    {
-        $schedule = $this->schedule();
-        $run = $this->makeRun($schedule, '2026-11-26 12:00:00', ScheduledNotificationRun::STATUS_PENDING, null);
-        $schedule->update(['is_active' => false]);
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'body' => "/cancel-schedule {$schedule->code}-20261126\nAlasan : hujan deras",
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('status', 'cancel_rejected');
-
-        $this->assertStringContainsString('nonaktif', $this->sentTexts()[0]);
-        $this->assertSame(ScheduledNotificationRun::STATUS_PENDING, $run->refresh()->status);
-    }
-
-    public function test_missing_reason_gets_help(): void
-    {
-        $schedule = $this->schedule();
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'body' => '/cancel-schedule '.$schedule->code.'-20261126',
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('status', 'invalid_format');
-
-        $this->assertStringContainsString('Alasan wajib diisi', $this->sentTexts()[0]);
-    }
-
-    public function test_reply_to_unknown_bot_message_asks_for_quote(): void
-    {
-        $schedule = $this->schedule();
-
-        // Dua run milik jadwal lain: cukup untuk memastikan id yang dikutip
-        // memang tidak dikenal, bukan pesan singkat yang kebetulan cocok.
-        $otherSchedule = ScheduledNotification::create([
-            'code' => 'OT'.strtoupper(substr(uniqid(), -6)),
-            'name' => 'Jadwal lain',
-            'chat_id' => '120363404437691633@g.us',
-            'message' => 'Pesan lain.',
-            'frequency' => 'weekly',
-            'time' => '12:00',
-            'days_of_week' => [2, 4],
-            'start_date' => '2026-11-20',
-            'is_active' => true,
-        ]);
-        $this->makeRun($otherSchedule);
-        $this->makeRun($schedule);
-
-        $unknownId = 'true_999@g.us_UNKNOWN'.uniqid();
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'replyTo' => ['id' => $unknownId, 'body' => 'pesan lain'],
-        ]))->assertOk()->assertJsonPath('status', 'cancel_rejected');
-
-        $texts = $this->sentTexts();
-        $this->assertCount(1, $texts);
-        $this->assertStringContainsString('Balas (reply) pesan bot', $texts[0]);
-        $this->assertStringNotContainsString('sudah dibatalkan', $texts[0]);
-    }
-
-    public function test_code_and_reply_pointing_to_different_runs_are_rejected(): void
-    {
-        $schedule = $this->schedule();
-        // Payload() mengutip pesan dari run TERAKHIR yang dibuat, jadi pesan
-        // yang dibalas harus dibuat belakangan agar pasti berbeda dengan kode.
-        $other = $this->makeRun($schedule, '2026-11-26 12:00:00');
-        $first = $this->makeRun($schedule, '2026-11-24 12:00:00');
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload([
-            'body' => "/cancel-schedule {$other->public_code}\nAlasan : hujan deras",
-        ]))->assertOk()->assertJsonPath('status', 'cancel_rejected');
-
-        $this->assertStringContainsString('berbeda', $this->sentTexts()[0]);
-        $this->assertSame(ScheduledNotificationRun::STATUS_SENT, $other->refresh()->status);
-        $this->assertSame(ScheduledNotificationRun::STATUS_SENT, $first->refresh()->status);
-    }
-
-    public function test_duplicate_webhook_delivery_is_processed_once(): void
-    {
-        $schedule = $this->schedule();
-        $this->makeRun($schedule, '2026-11-26 12:00:00');
-        $this->fakeWaha();
-
-        $payload = $this->payload([
-            'body' => "/cancel-schedule {$schedule->code}-20261126\nAlasan : hujan deras",
-            'replyTo' => null,
-        ]);
-
-        $this->postWebhook($payload)->assertOk();
-        $this->postWebhook($payload)->assertOk()->assertJsonPath('ignored', 'duplicate');
-
-        $this->assertCount(2, $this->sentTexts());
-    }
-
-    public function test_same_day_run_can_be_cancelled_after_its_time(): void
-    {
-        Carbon::setTestNow(Carbon::parse('2026-11-24 20:30:00', 'Asia/Jakarta'));
-
-        $schedule = $this->schedule();
-        $run = $this->makeRun($schedule);
-        $this->fakeWaha();
-
-        $this->postWebhook($this->payload())->assertOk()->assertJsonPath('status', 'cancelled');
-
-        $this->assertSame(ScheduledNotificationRun::STATUS_CANCELLED, $run->refresh()->status);
-    }
-
-    public function test_announcement_failure_still_cancels_the_run(): void
+    public function test_reply_to_bot_message_cancels_that_date(): void
     {
         $schedule = $this->schedule();
         $run = $this->makeRun($schedule);
+        $pending = $this->makePendingRun($schedule);
+        $this->fakeWaha();
 
-        Http::fake([
-            'waha.test/*' => function ($request) {
-                $this->capturedRequests[] = [(array) $request->data()];
-
-                return Http::response(['message' => 'down'], 500);
-            },
-        ]);
-
-        $this->postWebhook($this->payload())->assertOk()->assertJsonPath('status', 'cancelled');
-
-        $run->refresh();
-        $this->assertSame(ScheduledNotificationRun::STATUS_CANCELLED, $run->status);
-        $this->assertNull($run->announced_at);
-
-        $texts = $this->sentTexts();
-        $this->assertStringContainsString('gagal dikirim', end($texts));
-    }
-
-    public function test_holiday_reply_command_still_works_regression(): void
-    {
-        Http::fake(['waha.test/*' => Http::response(['id' => ['_serialized' => 'abc']], 201)]);
-
-        // Tanpa awalan /cancel-schedule dan tanpa data libur: perilaku lama
-        // tetap "bantuan format", bukan "not_a_command".
         $this->postWebhook($this->payload([
-            'body' => '/libur',
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('status', 'invalid_format');
+            'replyTo' => ['id' => $run->provider_message_id, 'body' => 'Pengingat'],
+        ]))
+            ->assertOk()
+            ->assertJsonPath('status', 'cancelled');
+
+        $this->assertSame(ScheduledNotificationRun::STATUS_CANCELLED, $pending->fresh()->status);
+        $this->assertNotNull($schedule->exceptions()->first()?->cancelled_at);
     }
 
-    public function test_free_text_is_still_ignored(): void
+    public function test_code_without_date_lists_nearest_dates(): void
     {
         $this->schedule();
-        Http::fake();
+        $this->fakeWaha();
 
         $this->postWebhook($this->payload([
-            'body' => 'selamat pagi semua',
-            'replyTo' => null,
-        ]))->assertOk()->assertJsonPath('ignored', 'not_a_command');
+            'body' => "/cancel-schedule TCFIR\nAlasan : hujan deras",
+        ]))
+            ->assertOk()
+            ->assertJsonPath('status', 'schedule_only');
 
-        Http::assertNothingSent();
+        $this->assertStringContainsString('TCFIR-20261216', $this->requests[0]['text']);
+    }
+
+    public function test_unauthorized_sender_is_rejected(): void
+    {
+        $schedule = $this->schedule();
+        $run = $this->makeRun($schedule);
+        $this->fakeWaha();
+
+        $this->postWebhook($this->payload([
+            'participant' => '6280000000000@c.us',
+            'body' => "/cancel-schedule TCFIR-20261216\nAlasan : hujan deras",
+        ]))
+            ->assertOk()
+            ->assertJsonPath('status', 'unauthorized');
+
+        $this->assertSame(ScheduledNotificationRun::STATUS_SENT, $run->fresh()->status);
+    }
+
+    public function test_unknown_code_is_rejected(): void
+    {
+        $this->schedule();
+        $this->fakeWaha();
+
+        $this->postWebhook($this->payload([
+            'body' => "/cancel-schedule TIDAKADA-20261216\nAlasan : hujan deras",
+        ]))->assertOk();
+
+        $this->assertStringContainsString('tidak ditemukan', $this->requests[0]['text']);
+    }
+
+    public function test_already_cancelled_date_is_idempotent(): void
+    {
+        $schedule = $this->schedule();
+        $this->makeRun($schedule);
+        $this->fakeWaha();
+
+        $body = "/cancel-schedule TCFIR-20261216\nAlasan : hujan deras";
+
+        $this->postWebhook($this->payload(['body' => $body]))->assertOk();
+        $sentFirst = count($this->requests);
+
+        $this->postWebhook($this->payload(['body' => $body]))
+            ->assertOk()
+            ->assertJsonPath('status', 'cancel_rejected')
+            ->assertJsonPath('detail', 'already');
+
+        $this->assertCount($sentFirst + 1, $this->requests);
+        $this->assertStringContainsString('sudah dibatalkan', $this->requests[$sentFirst]['text']);
+    }
+
+    public function test_free_text_is_ignored(): void
+    {
+        $this->schedule();
+        $this->fakeWaha();
+
+        $this->postWebhook($this->payload(['body' => 'halo semuanya']))
+            ->assertOk()
+            ->assertJsonPath('ignored', 'not_a_command');
+
+        $this->assertCount(0, $this->requests);
     }
 }

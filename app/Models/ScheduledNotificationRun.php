@@ -43,9 +43,10 @@ class ScheduledNotificationRun extends Model
 
     protected $fillable = [
         'scheduled_notification_id',
+        'reminder_id',
+        'offset_minutes',
         'occurrence_at',
         'activity_at',
-        'public_code',
         'status',
         'message_snapshot',
         'attempts',
@@ -57,10 +58,6 @@ class ScheduledNotificationRun extends Model
         'sent_at',
         'cancelled_at',
         'cancel_reason',
-        'cancel_source',
-        'cancelled_by',
-        'announced_at',
-        'announcement_message_id',
     ];
 
     protected $casts = [
@@ -69,8 +66,8 @@ class ScheduledNotificationRun extends Model
         'next_attempt_at' => 'datetime',
         'sent_at' => 'datetime',
         'cancelled_at' => 'datetime',
-        'announced_at' => 'datetime',
         'attempts' => 'integer',
+        'offset_minutes' => 'integer',
         'sent_targets' => 'array',
         'error_targets' => 'array',
     ];
@@ -78,6 +75,11 @@ class ScheduledNotificationRun extends Model
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(ScheduledNotification::class, 'scheduled_notification_id');
+    }
+
+    public function reminder(): BelongsTo
+    {
+        return $this->belongsTo(ScheduledNotificationReminder::class, 'reminder_id');
     }
 
     public function isPending(): bool
@@ -116,5 +118,15 @@ class ScheduledNotificationRun extends Model
             self::STATUS_MISSED => 'dark',
             default => 'secondary',
         };
+    }
+
+    /**
+     * Label jarak pengingat, mis. "H-7", "H-1", "H-6 jam".
+     */
+    public function reminderLabel(): string
+    {
+        $minutes = (int) ($this->offset_minutes ?? $this->reminder?->offset_minutes ?? 0);
+
+        return (new ScheduledNotificationReminder(['offset_minutes' => $minutes]))->label();
     }
 }

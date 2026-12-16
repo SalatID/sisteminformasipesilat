@@ -47,6 +47,8 @@ trait UsesScheduledNotificationDatabase
         Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('scheduled_notification_runs');
         Schema::dropIfExists('scheduled_notification_targets');
+        Schema::dropIfExists('scheduled_notification_reminders');
+        Schema::dropIfExists('scheduled_notification_exceptions');
         Schema::dropIfExists('scheduled_notifications');
         Schema::dropIfExists('attendance_media');
         Schema::dropIfExists('attendances');
@@ -76,6 +78,12 @@ trait UsesScheduledNotificationDatabase
         (require database_path('migrations/2026_11_20_000004_add_targets_to_scheduled_notification_runs_table.php'))->up();
         (require database_path('migrations/2026_11_21_000001_add_advance_days_to_scheduled_notifications_table.php'))->up();
         (require database_path('migrations/2026_11_21_000002_add_activity_at_to_scheduled_notification_runs_table.php'))->up();
+        (require database_path('migrations/2026_12_16_000001_create_scheduled_notification_reminders_table.php'))->up();
+        (require database_path('migrations/2026_12_16_000002_create_scheduled_notification_exceptions_table.php'))->up();
+        (require database_path('migrations/2026_12_16_000003_add_location_and_reminder_id_to_scheduled_notifications.php'))->up();
+        (require database_path('migrations/2026_12_16_000004_cutover_scheduled_notifications_to_reminders.php'))->up();
+        (require database_path('migrations/2026_12_16_000005_add_end_time_to_scheduled_notifications.php'))->up();
+        (require database_path('migrations/2026_12_16_000006_add_announcement_messages_to_scheduled_notifications.php'))->up();
 
         // Tabel minimal untuk pengujian dokumentasi latihan sebagai media.
         Schema::create('attendances', function (Blueprint $table) {

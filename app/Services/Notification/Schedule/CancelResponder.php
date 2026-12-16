@@ -2,7 +2,9 @@
 
 namespace App\Services\Notification\Schedule;
 
-use App\Models\ScheduledNotificationRun;
+use App\Models\ScheduledNotification;
+use App\Services\Notification\Reminder\ReminderCalculator;
+use Carbon\CarbonImmutable;
 
 /**
  * Menyusun teks balasan bot untuk `/cancel-schedule`.
@@ -15,8 +17,8 @@ class CancelResponder
             "Balas pesan bot, lalu tulis:\n".
             CancelScheduleParser::PREFIX."\n".
             "Alasan : hujan deras\n\n".
-            "Atau sebutkan kode kemunculan:\n".
-            CancelScheduleParser::PREFIX." TCGOR-20261125\n".
+            "Atau sebutkan kode tanggal latihan:\n".
+            CancelScheduleParser::PREFIX." TCFIR-20261216\n".
             'Alasan : hujan deras';
     }
 
@@ -54,7 +56,7 @@ class CancelResponder
     public function missingQuote(): string
     {
         return 'Balas (reply) pesan bot yang ingin dibatalkan, atau sebutkan kodenya: '.
-            CancelScheduleParser::PREFIX.' TCGOR-20261125';
+            CancelScheduleParser::PREFIX.' TCFIR-20261216';
     }
 
     public function mismatch(): string
@@ -67,11 +69,11 @@ class CancelResponder
         return 'Jadwal ini sudah dibatalkan sebelumnya.';
     }
 
-    public function past(ScheduledNotificationRun $run): string
+    public function past(?ScheduledNotification $schedule, ?CarbonImmutable $date): string
     {
         return sprintf(
             'Jadwal tersebut sudah lewat (%s).',
-            OccurrenceCalculator::dateLabel($run->occurrence_at),
+            $date ? ReminderCalculator::dateLabel($date) : '-',
         );
     }
 
@@ -104,7 +106,7 @@ class CancelResponder
             'missing_quote' => $this->missingQuote(),
             'mismatch' => $this->mismatch(),
             'already' => $this->already(),
-            'past' => $resolution->run !== null ? $this->past($resolution->run) : $this->formatHelp(),
+            'past' => $this->past($resolution->schedule, $resolution->date),
             'inactive' => $this->inactive(),
             default => $this->formatHelp(),
         };
@@ -114,7 +116,7 @@ class CancelResponder
     {
         return match ($outcome->status) {
             'already' => $this->already(),
-            'past' => $outcome->run !== null ? $this->past($outcome->run) : $this->formatHelp(),
+            'past' => $this->past($outcome->schedule, $outcome->date),
             'inactive' => $this->inactive(),
             'not_found' => $this->notFound(),
             'missing_quote' => $this->missingQuote(),
@@ -124,42 +126,46 @@ class CancelResponder
     }
 
     /**
-     * @param  array<int, ScheduledNotificationRun>  $runs
+     * @param  array<int, array{date: CarbonImmutable, time: string, is_extra: bool}>  $dates
      */
-    public function scheduleOnly(?string $scheduleName, array $runs): string
+    public function scheduleOnly(?ScheduledNotification $schedule, array $dates): string
     {
-        if ($runs === []) {
-            return 'Tidak ada kemunculan jadwal terdekat untuk jadwal tersebut.';
+        if ($dates === []) {
+            return 'Tidak ada tanggal latihan terdekat untuk jadwal tersebut.';
         }
 
-        $lines = ['Kemunculan terdekat'.($scheduleName ? ' untuk '.$scheduleName : '').':'];
+        $code = (string) ($schedule->code ?? 'JADWAL');
+        $lines = ['Tanggal latihan terdekat'.($schedule ? ' untuk '.$schedule->name : '').':'];
 
-        foreach ($runs as $run) {
+        foreach ($dates as $row) {
             $lines[] = sprintf(
-                '- %s (%s, %s)',
-                $run->public_code,
-                OccurrenceCalculator::dayName($run->occurrence_at),
-                OccurrenceCalculator::dateLabel($run->occurrence_at),
+                '- %s (%s, %s %s)',
+                $code.'-'.$row['date']->format('Ymd'),
+                ReminderCalculator::dayName($row['date']),
+                ReminderCalculator::dateLabel($row['date']),
+                $row['time'],
             );
         }
 
         $lines[] = '';
         $lines[] = 'Kirim ulang dengan kode lengkap, contoh:';
-        $lines[] = CancelScheduleParser::PREFIX.' '.$runs[0]->public_code;
+        $lines[] = CancelScheduleParser::PREFIX.' '.$code.'-'.$dates[0]['date']->format('Ymd');
         $lines[] = 'Alasan : hujan deras';
 
         return implode("\n", $lines);
     }
 
-    public function success(ScheduledNotificationRun $run, string $reason, bool $announcementSent): string
-    {
-        $scheduleName = (string) ($run->schedule?->name ?? '');
-
+    public function success(
+        ScheduledNotification $schedule,
+        CarbonImmutable $date,
+        string $reason,
+        bool $announcementSent,
+    ): string {
         $text = "Sudah saya batalkan:\n".sprintf(
             '%s, %s, %s',
-            $scheduleName,
-            OccurrenceCalculator::dayName($run->occurrence_at),
-            OccurrenceCalculator::dateLabel($run->occurrence_at),
+            (string) $schedule->name,
+            ReminderCalculator::dayName($date),
+            ReminderCalculator::dateLabel($date),
         )."\nAlasan : ".$reason;
 
         $text .= $announcementSent

@@ -9,44 +9,34 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Jadwal latihan tetap: hari + jam latihan, tempat, template pesan, dan
+ * daftar pengingat (lihat `ScheduledNotificationReminder`).
+ */
 class ScheduledNotification extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
-    public const FREQUENCIES = ['once', 'daily', 'weekly', 'monthly'];
-
-    public const MONTHLY_MODES = ['date', 'week'];
-
     protected $fillable = [
         'code',
         'name',
-        'chat_id',
-        'chat_label',
+        'location',
         'message',
         'holiday_message',
-        'frequency',
+        'change_message',
         'time',
+        'end_time',
         'days_of_week',
-        'monthly_mode',
-        'dates_of_month',
-        'weeks_of_month',
         'start_date',
         'end_date',
-        'advance_days',
         'is_active',
         'created_by',
     ];
 
-    /** Batas atas H- berapa hari sebelum kegiatan notifikasi boleh dikirim. */
-    public const MAX_ADVANCE_DAYS = 30;
-
     protected $casts = [
         'days_of_week' => 'array',
-        'dates_of_month' => 'array',
-        'weeks_of_month' => 'array',
         'start_date' => 'date',
         'end_date' => 'date',
-        'advance_days' => 'integer',
         'is_active' => 'boolean',
     ];
 
@@ -56,8 +46,7 @@ class ScheduledNotification extends Model
     }
 
     /**
-     * Semua chat tujuan. `chat_id`/`chat_label` pada tabel utama adalah
-     * target utama (urutan pertama) untuk kompatibilitas tampilan lama.
+     * Semua chat tujuan (grup TC, nomor pelatih, dst).
      */
     public function targets(): HasMany
     {
@@ -67,8 +56,24 @@ class ScheduledNotification extends Model
     }
 
     /**
-     * Daftar chat beserta label, urut sesuai form.
-     *
+     * Pengingat (H-7, H-1, H-6 jam, dst), urut dari yang paling awal.
+     */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(ScheduledNotificationReminder::class)
+            ->orderByDesc('offset_minutes');
+    }
+
+    /**
+     * Pengecualian per tanggal: jam/tempat berubah, libur, tanggal tambahan.
+     */
+    public function exceptions(): HasMany
+    {
+        return $this->hasMany(ScheduledNotificationException::class)
+            ->orderBy('activity_date');
+    }
+
+    /**
      * @return array<int, array{chat_id: string, label: string}>
      */
     public function targetList(): array
@@ -77,7 +82,7 @@ class ScheduledNotification extends Model
             ? $this->targets
             : $this->targets()->get();
 
-        $list = $targets
+        return $targets
             ->filter(fn (ScheduledNotificationTarget $target) => trim((string) $target->chat_id) !== '')
             ->map(fn (ScheduledNotificationTarget $target) => [
                 'chat_id' => (string) $target->chat_id,
@@ -85,17 +90,6 @@ class ScheduledNotification extends Model
             ])
             ->values()
             ->all();
-
-        if ($list !== []) {
-            return $list;
-        }
-
-        // Fallback untuk data lama sebelum tabel target diisi.
-        $chatId = trim((string) $this->chat_id);
-
-        return $chatId === ''
-            ? []
-            : [['chat_id' => $chatId, 'label' => (string) ($this->chat_label ?? '')]];
     }
 
     /**
@@ -110,7 +104,7 @@ class ScheduledNotification extends Model
     }
 
     /**
-     * Simpan daftar target (ganti seluruh isi) dan sinkronkan kolom utama.
+     * Simpan daftar target (ganti seluruh isi).
      *
      * @param  array<int, array{chat_id: string, label?: string|null}>  $targets
      */
@@ -144,11 +138,6 @@ class ScheduledNotification extends Model
                 'sort_order' => $index,
             ]);
         }
-
-        if ($normalized !== []) {
-            $this->chat_id = $normalized[0]['chat_id'];
-            $this->chat_label = $normalized[0]['label'];
-        }
     }
 
     public function creator(): BelongsTo
@@ -161,46 +150,29 @@ class ScheduledNotification extends Model
         return substr((string) $this->time, 0, 5);
     }
 
-    /**
-     * Berapa hari sebelum tanggal kegiatan notifikasi dikirim (0 = hari H).
-     */
-    public function advanceDays(): int
+    public function endTimeLabel(): string
     {
-        return max(0, min(self::MAX_ADVANCE_DAYS, (int) ($this->advance_days ?? 0)));
+        return $this->end_time ? substr((string) $this->end_time, 0, 5) : '';
     }
 
     /**
-     * Label jarak kirim untuk tampilan: "Hari H", "H-1", "H-7", dst.
+     * Rentang jam latihan: "19:30 – 21:30" atau "19:30" bila jam selesai kosong.
      */
-    public function advanceLabel(): string
+    public function timeRangeLabel(?string $endTime = null): string
     {
-        $days = $this->advanceDays();
+        $end = $endTime !== null ? substr($endTime, 0, 5) : $this->endTimeLabel();
 
-        return $days === 0 ? 'Hari H' : 'H-'.$days;
+        return $end === '' ? $this->timeLabel() : $this->timeLabel().' – '.$end;
     }
 
     /**
-     * Ringkasan pola untuk tabel daftar.
+     * Ringkasan pola untuk tabel daftar, mis. "Rab, Kam · 19:30".
      */
     public function scheduleSummary(): string
     {
-        return match ($this->frequency) {
-            'once' => 'Sekali'.($this->start_date ? ' · '.$this->start_date->format('d/m/Y') : ''),
-            'daily' => 'Harian',
-            'weekly' => 'Mingguan · '.$this->daysLabel(),
-            'monthly' => $this->monthly_mode === 'week'
-                ? 'Bulanan · minggu '.$this->weeksLabel().' · '.$this->daysLabel()
-                : 'Bulanan · tanggal '.implode(', ', (array) $this->dates_of_month),
-            default => '-',
-        };
-    }
+        $days = $this->daysLabel();
 
-    /**
-     * Ringkasan pola beserta jarak kirim, mis. "Mingguan · Sen · H-1".
-     */
-    public function scheduleSummaryWithAdvance(): string
-    {
-        return $this->scheduleSummary().' · '.$this->advanceLabel();
+        return ($days === '-' ? 'Tanggal khusus' : $days).' · '.$this->timeRangeLabel();
     }
 
     public function daysLabel(): string
@@ -215,20 +187,27 @@ class ScheduledNotification extends Model
         return $days === [] ? '-' : implode(', ', $days);
     }
 
-    public function weeksLabel(): string
+    /**
+     * Label pengingat untuk tabel daftar, mis. "H-7, H-1, H-6 jam".
+     */
+    public function remindersLabel(): string
     {
-        $weeks = array_map(fn ($week) => (int) $week === 5 ? 'terakhir' : (string) $week, (array) $this->weeks_of_month);
+        $reminders = $this->relationLoaded('reminders')
+            ? $this->reminders
+            : $this->reminders()->get();
 
-        return $weeks === [] ? '-' : implode(', ', $weeks);
+        if ($reminders->isEmpty()) {
+            return '-';
+        }
+
+        return $reminders->map(fn (ScheduledNotificationReminder $reminder) => $reminder->label())->implode(', ');
     }
 
     /**
      * Kode otomatis dari nama: 5 karakter alfanumerik pertama.
-     *
-     * Contoh: "TC GOR Gondrong" -> "TCGOR". Jika sudah dipakai, ditambah
-     * sufiks 2, 3, dst. Kode tidak pernah diubah saat edit (K9).
+     * Kode dipakai pada perintah `/cancel-schedule` dan tidak berubah saat edit.
      */
-    public static function generateCode(string $name, ?string $ignoreId = null): string
+    public static function generateCode(string $name): string
     {
         $base = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $name));
         $base = substr($base, 0, 5);
@@ -240,7 +219,7 @@ class ScheduledNotification extends Model
         $candidate = $base;
         $suffix = 2;
 
-        while (self::codeExists($candidate, $ignoreId)) {
+        while (self::codeExists($candidate)) {
             $suffixText = (string) $suffix;
             $candidate = substr($base, 0, 10 - strlen($suffixText)).$suffixText;
             $suffix++;
@@ -249,11 +228,8 @@ class ScheduledNotification extends Model
         return $candidate;
     }
 
-    private static function codeExists(string $code, ?string $ignoreId): bool
+    private static function codeExists(string $code): bool
     {
-        return self::withTrashed()
-            ->where('code', $code)
-            ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
-            ->exists();
+        return self::withTrashed()->where('code', $code)->exists();
     }
 }

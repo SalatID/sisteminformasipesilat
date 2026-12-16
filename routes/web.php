@@ -146,9 +146,20 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('/scheduled-notification/{id}/toggle', [ScheduledNotificationController::class, 'toggle'])->name('scheduled-notification.toggle');
     Route::post('/scheduled-notification/{id}/test', [ScheduledNotificationController::class, 'test'])->name('scheduled-notification.test');
     Route::post('/scheduled-notification/{id}/replan', [ScheduledNotificationController::class, 'replan'])->name('scheduled-notification.replan');
-    Route::post('/scheduled-notification/{id}/cancel-run', [ScheduledNotificationController::class, 'cancelRun'])->name('scheduled-notification.cancel-run');
-    Route::post('/scheduled-notification/{id}/run/{runId}/reannounce', [ScheduledNotificationController::class, 'reannounce'])->name('scheduled-notification.reannounce');
-    Route::post('/scheduled-notification/{id}/run/{runId}/retry', [ScheduledNotificationController::class, 'retryRun'])->name('scheduled-notification.retry');
+    Route::post('/scheduled-notification/{id}/extra', [ScheduledNotificationController::class, 'extraDate'])->name('scheduled-notification.extra');
+
+    // Aksi per tanggal latihan (ubah jam/tempat, libur, pulihkan, pengumuman)
+    Route::post('/scheduled-notification/{id}/date/{date}/change', [ScheduledNotificationController::class, 'changeDate'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')->name('scheduled-notification.change-date');
+    Route::post('/scheduled-notification/{id}/date/{date}/cancel', [ScheduledNotificationController::class, 'cancelDate'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')->name('scheduled-notification.cancel-date');
+    Route::post('/scheduled-notification/{id}/date/{date}/reset', [ScheduledNotificationController::class, 'resetDate'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')->name('scheduled-notification.reset-date');
+    Route::post('/scheduled-notification/{id}/date/{date}/announce', [ScheduledNotificationController::class, 'announceDate'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')->name('scheduled-notification.announce-date');
+    Route::post('/scheduled-notification/{id}/date/{date}/reminder/{reminder}/send-now', [ScheduledNotificationController::class, 'sendNow'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')->name('scheduled-notification.send-now');
+
     Route::post('/scheduled-notification-preview', [ScheduledNotificationController::class, 'preview'])->name('scheduled-notification.preview');
 
     // Unit Management Routes

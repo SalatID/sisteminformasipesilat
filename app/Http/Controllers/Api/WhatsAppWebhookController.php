@@ -275,8 +275,8 @@ class WhatsAppWebhookController extends Controller
 
         if ($resolution->status === 'schedule_only') {
             $this->send($chatId, $this->cancelResponder->scheduleOnly(
-                $command->target,
-                $resolution->runs,
+                $resolution->schedule,
+                $resolution->dates,
             ));
 
             return $this->handled('schedule_only', $command->target);
@@ -292,7 +292,8 @@ class WhatsAppWebhookController extends Controller
 
         try {
             $outcome = $this->cancelService->cancel(
-                $resolution->run,
+                $resolution->schedule,
+                $resolution->date,
                 (string) $command->reason,
                 'webhook',
                 $actorId,
@@ -311,12 +312,13 @@ class WhatsAppWebhookController extends Controller
         }
 
         $this->send($chatId, $this->cancelResponder->success(
-            $outcome->run,
+            $outcome->schedule,
+            $outcome->date,
             (string) $command->reason,
             $outcome->announcementSent,
         ));
 
-        return $this->handled('cancelled', $outcome->run->public_code);
+        return $this->handled('cancelled', $outcome->schedule?->code.'-'.$outcome->date?->format('Ymd'));
     }
 
     /**

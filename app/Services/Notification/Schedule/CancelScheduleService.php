@@ -3,85 +3,191 @@
 namespace App\Services\Notification\Schedule;
 
 use App\Models\ScheduledNotification;
+use App\Models\ScheduledNotificationException;
 use App\Models\ScheduledNotificationRun;
+use App\Services\Notification\Reminder\AnnouncementSender;
+use App\Services\Notification\Reminder\ReminderCalculator;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Mencari run yang dimaksud lalu membatalkannya (dan mengirim pengumuman
- * libur). Dipakai oleh webhook `/cancel-schedule` dan aksi UI.
+ * Pembatalan satu TANGGAL latihan (semua pengingat tanggal itu).
  *
- * Resolusi (bagian 9.3 rencana):
- *   1. kode eksplisit  -> runs.public_code (case-insensitive),
- *      kode tanpa tanggal -> 3 kemunculan terdekat jadwal tersebut,
- *   2. tanpa kode      -> replyTo.id == runs.provider_message_id
- *      (fallback: cocokkan message-id saja untuk antisipasi `true_`/`false_`),
- *   3. kode + reply menunjuk run berbeda -> tolak.
+ * Dipakai webhook `/cancel-schedule` dan tombol "Batalkan" di halaman detail.
+ * Identitas: kode jadwal + tanggal, atau `provider_message_id` pesan yang dibalas.
  */
 class CancelScheduleService
 {
     public function __construct(
-        private readonly HolidayAnnouncer $announcer,
+        private readonly ReminderCalculator $calculator,
+        private readonly AnnouncementSender $announcer,
     ) {}
 
     public function resolve(?string $code, ?string $replyToId): CancelResolution
     {
         $byCode = null;
 
-        if ($code !== null && $code !== '') {
-            $byCode = $this->findByCode($code);
+        if ($code !== null && trim($code) !== '') {
+            $byCode = $this->resolveCode($code);
 
-            if ($byCode instanceof CancelResolution) {
-                return $byCode;
+            if ($byCode instanceof CancelResolution && $byCode->status === 'not_found') {
+                $byCode = null;
             }
         }
 
         $byReply = null;
 
-        if ($replyToId !== null && $replyToId !== '') {
-            $byReply = $this->findByReply($replyToId);
+        if ($replyToId !== null && trim($replyToId) !== '') {
+            $byReply = $this->resolveReply($replyToId);
         }
 
-        if ($byCode instanceof ScheduledNotificationRun && $byReply instanceof ScheduledNotificationRun) {
-            return $byCode->id === $byReply->id
-                ? CancelResolution::ok($byCode)
-                : CancelResolution::mismatch();
+        if ($byCode instanceof CancelResolution && $byReply instanceof CancelResolution) {
+            $sameSchedule = $byCode->schedule?->id === $byReply->schedule?->id;
+            $sameDate = $byCode->date?->toDateString() === $byReply->date?->toDateString();
+
+            return $sameSchedule && $sameDate ? $byCode : CancelResolution::mismatch();
         }
 
-        if ($byCode instanceof ScheduledNotificationRun) {
-            return CancelResolution::ok($byCode);
+        if ($byCode instanceof CancelResolution) {
+            return $byCode;
         }
 
-        if ($byReply instanceof ScheduledNotificationRun) {
-            return CancelResolution::ok($byReply);
+        if ($byReply instanceof CancelResolution) {
+            return $byReply;
         }
 
-        // Ada kode, tetapi tidak ada run/kode yang cocok.
-        if ($code !== null && $code !== '') {
+        if ($code !== null && trim($code) !== '') {
             return CancelResolution::notFound();
         }
 
         return CancelResolution::missingQuote();
     }
 
-    private function findByCode(string $code): ScheduledNotificationRun|CancelResolution
+    /**
+     * Validasi tambahan setelah target ditemukan.
+     */
+    public function validate(CancelResolution $resolution): CancelResolution
+    {
+        if (! $resolution->isOk()) {
+            return $resolution;
+        }
+
+        $schedule = $resolution->schedule;
+        $date = $resolution->date;
+
+        if (! $schedule || $schedule->trashed() || ! $schedule->is_active) {
+            return CancelResolution::inactive($schedule, $date);
+        }
+
+        if ($date->lessThan($this->todayStart())) {
+            return CancelResolution::past($schedule, $date);
+        }
+
+        if ($this->exceptionOn($schedule, $date)?->isCancelled()) {
+            return CancelResolution::already($schedule, $date);
+        }
+
+        if (! $this->isTrainingDate($schedule, $date)) {
+            return CancelResolution::notFound();
+        }
+
+        return $resolution;
+    }
+
+    public function cancel(
+        ScheduledNotification $schedule,
+        CarbonImmutable $date,
+        string $reason,
+        string $source = 'webhook',
+        ?string $actor = null,
+        bool $announce = true,
+    ): CancelOutcome {
+        $exception = DB::transaction(function () use ($schedule, $date, $reason, $source, $actor) {
+            $exception = ScheduledNotificationException::firstOrNew([
+                'scheduled_notification_id' => $schedule->id,
+                'activity_date' => $date->toDateString(),
+            ]);
+
+            $exception->forceFill([
+                'cancelled_at' => $exception->cancelled_at ?? now(),
+                'cancel_source' => $source,
+                'cancelled_by' => $actor,
+                'note' => mb_substr($reason, 0, 255),
+            ])->save();
+
+            $schedule->runs()
+                ->whereNotNull('reminder_id')
+                ->whereDate('activity_at', $date->toDateString())
+                ->where('status', ScheduledNotificationRun::STATUS_PENDING)
+                ->update([
+                    'status' => ScheduledNotificationRun::STATUS_CANCELLED,
+                    'cancelled_at' => now(),
+                    'cancel_reason' => mb_substr($reason, 0, 255),
+                    'updated_at' => now(),
+                ]);
+
+            return $exception;
+        });
+
+        $announcementSent = false;
+
+        if ($announce && $exception->announced_at === null) {
+            $announcementSent = $this->announcer->announceHoliday($exception)->success;
+        }
+
+        Log::channel('cron')->info('Latihan dibatalkan', [
+            'schedule' => $schedule->code,
+            'date' => $date->toDateString(),
+            'source' => $source,
+            'actor' => $actor,
+            'reason' => $reason,
+            'announcement_sent' => $announcementSent,
+        ]);
+
+        return CancelOutcome::cancelled($schedule, $date, $announcementSent);
+    }
+
+    /**
+     * Batalkan lewat UI (tanpa parser).
+     */
+    public function cancelDate(
+        ScheduledNotification $schedule,
+        CarbonImmutable $date,
+        string $reason,
+        ?string $actor = null,
+        bool $announce = true,
+    ): CancelOutcome {
+        $resolution = $this->validate(CancelResolution::ok($schedule, $date));
+
+        if (! $resolution->isOk()) {
+            return CancelOutcome::fromResolution($resolution);
+        }
+
+        return $this->cancel($schedule, $date, $reason, 'web', $actor, $announce);
+    }
+
+    private function resolveCode(string $code): CancelResolution
     {
         $code = mb_strtoupper(trim($code), 'UTF-8');
 
-        $run = ScheduledNotificationRun::query()
-            ->with('schedule')
-            ->whereRaw('UPPER(public_code) = ?', [$code])
-            ->first();
+        if (preg_match('/^([A-Z0-9]+)-(\d{8})$/', $code, $matches) === 1) {
+            $schedule = $this->findSchedule($matches[1]);
 
-        if ($run) {
-            return $run;
+            if (! $schedule) {
+                return CancelResolution::notFound();
+            }
+
+            $date = CarbonImmutable::createFromFormat('Ymd', $matches[2], $this->timezone());
+
+            if (! $date) {
+                return CancelResolution::notFound();
+            }
+
+            return CancelResolution::ok($schedule, $date->startOfDay());
         }
 
-        // Kode hanya nama jadwal: tampilkan kemunculan terdekat.
-        $schedule = ScheduledNotification::query()
-            ->whereRaw('UPPER(code) = ?', [$code])
-            ->first();
+        $schedule = $this->findSchedule($code);
 
         if (! $schedule) {
             return CancelResolution::notFound();
@@ -89,20 +195,30 @@ class CancelScheduleService
 
         $limit = max(1, (int) config('notifications.cancel_schedule.schedule_only_preview', 3));
 
-        $runs = ScheduledNotificationRun::query()
-            ->with('schedule')
-            ->where('scheduled_notification_id', $schedule->id)
-            ->where('status', ScheduledNotificationRun::STATUS_PENDING)
-            ->where('occurrence_at', '>=', $this->todayStart())
-            ->orderBy('occurrence_at')
-            ->limit($limit)
-            ->get()
-            ->all();
-
-        return CancelResolution::scheduleOnly($runs);
+        return CancelResolution::scheduleOnly($schedule, $this->calculator->nextDates($schedule, $limit));
     }
 
-    private function findByReply(string $replyToId): ?ScheduledNotificationRun
+    private function resolveReply(string $replyToId): ?CancelResolution
+    {
+        $run = $this->findRunByReply($replyToId);
+
+        if (! $run || ! $run->activity_at) {
+            return null;
+        }
+
+        $schedule = ScheduledNotification::withTrashed()->find($run->scheduled_notification_id);
+
+        if (! $schedule) {
+            return null;
+        }
+
+        return CancelResolution::ok(
+            $schedule,
+            CarbonImmutable::parse($run->activity_at->toDateString(), $this->timezone())->startOfDay(),
+        );
+    }
+
+    private function findRunByReply(string $replyToId): ?ScheduledNotificationRun
     {
         $replyToId = trim($replyToId);
 
@@ -111,7 +227,7 @@ class CancelScheduleService
         }
 
         $run = ScheduledNotificationRun::query()
-            ->with('schedule')
+            ->whereNotNull('reminder_id')
             ->where('provider_message_id', $replyToId)
             ->first();
 
@@ -119,9 +235,7 @@ class CancelScheduleService
             return $run;
         }
 
-        // WAHA kadang melaporkan id dengan prefix true_/false_ yang berbeda.
-        // Cocokkan sufiks secara PERSIS (bukan LIKE: id memuat karakter `_`
-        // yang menjadi wildcard pada LIKE, sehingga bisa mencocokkan run lain).
+        // WAHA kadang melaporkan id dengan prefix true_/false_ berbeda.
         $suffix = preg_replace('/^(true|false)_/i', '', $replyToId);
 
         if ($suffix === '' || $suffix === $replyToId || strlen($suffix) < 16) {
@@ -129,7 +243,7 @@ class CancelScheduleService
         }
 
         return ScheduledNotificationRun::query()
-            ->with('schedule')
+            ->whereNotNull('reminder_id')
             ->where(function ($query) use ($suffix) {
                 $query->where('provider_message_id', $suffix)
                     ->orWhere('provider_message_id', 'true_'.$suffix)
@@ -138,100 +252,39 @@ class CancelScheduleService
             ->first();
     }
 
-    /**
-     * Validasi tambahan setelah run ditemukan.
-     */
-    public function validate(CancelResolution $resolution): CancelResolution
+    private function findSchedule(string $code): ?ScheduledNotification
     {
-        if (! $resolution->isOk()) {
-            return $resolution;
-        }
-
-        $run = $resolution->run;
-        $schedule = $run->schedule;
-
-        if ($run->status === ScheduledNotificationRun::STATUS_CANCELLED) {
-            return CancelResolution::already($run);
-        }
-
-        if (! $schedule || $schedule->trashed() || ! $schedule->is_active) {
-            return CancelResolution::inactive($run);
-        }
-
-        if ($run->occurrence_at->lt($this->todayStart())) {
-            return CancelResolution::past($run);
-        }
-
-        return $resolution;
+        return ScheduledNotification::query()
+            ->whereRaw('UPPER(code) = ?', [mb_strtoupper($code, 'UTF-8')])
+            ->first();
     }
 
-    public function cancel(
-        ScheduledNotificationRun $run,
-        string $reason,
-        string $source = 'webhook',
-        ?string $actor = null,
-    ): CancelOutcome {
-        $run = DB::transaction(function () use ($run, $reason, $source, $actor) {
-            $run = ScheduledNotificationRun::query()->lockForUpdate()->find($run->id);
-
-            if ($run->status === ScheduledNotificationRun::STATUS_CANCELLED) {
-                return $run;
+    private function isTrainingDate(ScheduledNotification $schedule, CarbonImmutable $date): bool
+    {
+        foreach ($this->calculator->trainingDates($schedule) as $row) {
+            if ($row['date']->toDateString() === $date->toDateString()) {
+                return true;
             }
-
-            $run->forceFill([
-                'status' => ScheduledNotificationRun::STATUS_CANCELLED,
-                'cancelled_at' => now(),
-                'cancel_reason' => mb_substr($reason, 0, 255),
-                'cancel_source' => $source,
-                'cancelled_by' => $actor,
-            ])->save();
-
-            return $run;
-        });
-
-        $announcementSent = false;
-
-        // Kirim pengumuman libur sekali saja (idempoten).
-        if ($run->announced_at === null) {
-            $result = $this->announcer->announce($run, $reason);
-            $announcementSent = $result->success;
         }
 
-        Log::channel('cron')->info('Jadwal dibatalkan', [
-            'run' => $run->public_code,
-            'source' => $source,
-            'actor' => $actor,
-            'reason' => $reason,
-            'announcement_sent' => $announcementSent,
-        ]);
-
-        return CancelOutcome::cancelled($run->refresh(), $announcementSent);
+        return false;
     }
 
-    /**
-     * Batalkan lewat UI (tanpa perlu parser).
-     */
-    public function cancelById(string $runId, string $reason, ?string $actor = null): CancelOutcome
+    private function exceptionOn(ScheduledNotification $schedule, CarbonImmutable $date): ?ScheduledNotificationException
     {
-        $run = ScheduledNotificationRun::with('schedule')->find($runId);
-
-        if (! $run) {
-            return CancelOutcome::fromResolution(CancelResolution::notFound());
-        }
-
-        $resolution = $this->validate(CancelResolution::ok($run));
-
-        if (! $resolution->isOk()) {
-            return CancelOutcome::fromResolution($resolution);
-        }
-
-        return $this->cancel($run, $reason, 'web', $actor);
+        return ScheduledNotificationException::query()
+            ->where('scheduled_notification_id', $schedule->id)
+            ->where('activity_date', $date->toDateString())
+            ->first();
     }
 
     private function todayStart(): CarbonImmutable
     {
-        $timezone = (string) config('notifications.schedules.timezone', config('app.timezone', 'Asia/Jakarta'));
+        return CarbonImmutable::now($this->timezone())->startOfDay();
+    }
 
-        return CarbonImmutable::now($timezone)->startOfDay();
+    private function timezone(): string
+    {
+        return (string) config('notifications.schedules.timezone', config('app.timezone', 'Asia/Jakarta'));
     }
 }

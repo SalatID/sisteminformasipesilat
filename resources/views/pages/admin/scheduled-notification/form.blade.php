@@ -1,19 +1,15 @@
 @extends('layout.index_admin')
-@section("title", isset($schedule->id) ? 'Edit Jadwal Notifikasi' : 'Tambah Jadwal Notifikasi')
+@section("title", isset($schedule->id) ? 'Edit Jadwal Latihan' : 'Tambah Jadwal Latihan')
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
-    <li class="breadcrumb-item"><a href="{{ route('scheduled-notification.index') }}">Jadwal Notifikasi</a></li>
+<ol class="breadcrumb float-sm-end">
+    <li class="breadcrumb-item"><a href="{{ route('scheduled-notification.index') }}">Reminder Latihan</a></li>
     <li class="breadcrumb-item active">{{ isset($schedule->id) ? 'Edit' : 'Tambah' }}</li>
 </ol>
 @endsection
 @section('content')
 @php
     $editing = isset($schedule->id);
-    $frequency = old('frequency', $schedule->frequency ?? 'weekly');
-    $monthlyMode = old('monthly_mode', $schedule->monthly_mode ?? 'date');
     $selectedDays = array_map('intval', (array) old('days_of_week', $schedule->days_of_week ?? []));
-    $selectedDates = array_map('intval', (array) old('dates_of_month', $schedule->dates_of_month ?? []));
-    $selectedWeeks = array_map('intval', (array) old('weeks_of_month', $schedule->weeks_of_month ?? []));
     $dayNames = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'];
     $startDate = old('start_date', isset($schedule->start_date) ? \Illuminate\Support\Carbon::parse($schedule->start_date)->format('Y-m-d') : now()->toDateString());
     $endDate = old('end_date', isset($schedule->end_date) && $schedule->end_date ? \Illuminate\Support\Carbon::parse($schedule->end_date)->format('Y-m-d') : '');
@@ -21,12 +17,18 @@
     if ($targetRows === []) {
         $targetRows = [['chat_id' => '', 'label' => '']];
     }
+    $reminderRows = old('reminders', $reminders ?? []);
+    if ($reminderRows === []) {
+        $reminderRows = [['value' => 1, 'unit' => 'day']];
+    }
 @endphp
 <div class="row">
     <div class="col-md-12">
         <div class="card card-primary">
             <div class="card-header">
-                <h3 class="card-title">{{ $editing ? 'Edit Jadwal: '.$schedule->name.' ('.$schedule->code.')' : 'Jadwal Notifikasi Baru' }}</h3>
+                <h2 class="card-title">
+                    {{ $editing ? 'Edit Jadwal: '.$schedule->name.' ('.$schedule->code.')' : 'Jadwal Latihan Baru' }}
+                </h2>
             </div>
             @if ($errors->any())
                 <div class="alert alert-danger mx-3 mt-3">
@@ -45,93 +47,47 @@
                 @endif
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-md-4 form-group">
-                            <label>Nama Jadwal <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control" required maxlength="120"
+                        <div class="col-md-6 mb-3">
+                            <label for="sn-name">Nama Latihan <span class="text-danger">*</span></label>
+                            <input type="text" id="sn-name" name="name" class="form-control" required maxlength="120"
                                    value="{{ old('name', $schedule->name ?? '') }}"
-                                   placeholder="Contoh: TC GOR Gondrong">
-                            <small class="text-muted">Kode jadwal dibuat otomatis dari nama dan tidak berubah saat edit.</small>
+                                   placeholder="Contoh: TC SMI Jakarta Barat">
+                            <small class="text-muted">Kode untuk perintah WhatsApp dibuat otomatis dan tidak berubah.</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="sn-location">Tempat Latihan</label>
+                            <input type="text" id="sn-location" name="location" class="form-control" maxlength="500"
+                                   value="{{ old('location', $schedule->location ?? '') }}"
+                                   placeholder="Masjid Al Firdaus, Pegadungan ( https://maps.app.goo.gl/... )">
+                            <small class="text-muted">Muncul sebagai <code>{tempat}</code>. Link Maps boleh langsung ditempel.</small>
                         </div>
                     </div>
 
-                    <h5 class="mt-2">Chat Tujuan <span class="text-danger">*</span></h5>
-                    <p class="text-muted mb-2">
-                        Satu pesan yang sama akan dikirim ke <strong>semua</strong> chat di bawah ini.
-                        Tambahkan baris bila perlu mengirim ke beberapa grup / nomor.
-                    </p>
-                    @error('targets')
-                        <div class="text-danger mb-2">{{ $message }}</div>
-                    @enderror
-                    <div id="target-rows">
-                        @foreach ($targetRows as $index => $row)
-                            <div class="row target-row align-items-start">
-                                <div class="col-md-5 form-group">
-                                    <input type="text" name="targets[{{ $index }}][chat_id]" class="form-control @error("targets.{$index}.chat_id") is-invalid @enderror"
-                                           value="{{ $row['chat_id'] ?? '' }}" maxlength="100"
-                                           placeholder="1203634...@g.us">
-                                    @error("targets.{$index}.chat_id")
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                                <div class="col-md-5 form-group">
-                                    <input type="text" name="targets[{{ $index }}][label]" class="form-control" value="{{ $row['label'] ?? '' }}" maxlength="120"
-                                           placeholder="Label, mis. Grup GOR Gondrong">
-                                </div>
-                                <div class="col-md-2 form-group">
-                                    <button type="button" class="btn btn-outline-danger btn-sm btn-remove-target"
-                                            title="Hapus baris">&times;</button>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="add-target">
-                        + Tambah Chat
-                    </button>
-                    <small class="text-muted d-block mb-3">
-                        Akhiri dengan <code>@g.us</code> (grup), <code>@c.us</code> (pribadi), atau <code>@s.whatsapp.net</code>.
-                    </small>
-
-                    <hr>
-                    <h5>Pola Jadwal</h5>
+                    <h3 class="h5 mt-2">Jadwal Latihan</h3>
                     <div class="row">
-                        <div class="col-md-3 form-group">
-                            <label>Pengulangan <span class="text-danger">*</span></label>
-                            <select name="frequency" id="frequency" class="form-control" required>
-                                @foreach (['once' => 'Sekali', 'daily' => 'Harian', 'weekly' => 'Mingguan', 'monthly' => 'Bulanan'] as $value => $label)
-                                    <option value="{{ $value }}" @selected($frequency === $value)>{{ $label }}</option>
-                                @endforeach
-                            </select>
+                        <div class="col-md-2 mb-3">
+                            <label for="sn-time">Jam Latihan <span class="text-danger">*</span></label>
+                            <input type="time" id="sn-time" name="time" class="form-control" required
+                                   value="{{ old('time', substr((string) ($schedule->time ?? '19:30'), 0, 5)) }}">
                         </div>
-                        <div class="col-md-3 form-group">
-                            <label>Jam Kirim <span class="text-danger">*</span></label>
-                            <input type="time" name="time" class="form-control" required
-                                   value="{{ old('time', substr((string) ($schedule->time ?? '15:30'), 0, 5)) }}">
+                        <div class="col-md-2 mb-3">
+                            <label for="sn-end-time">Jam Selesai</label>
+                            <input type="time" id="sn-end-time" name="end_time" class="form-control"
+                                   value="{{ old('end_time', old('end_time', isset($schedule->end_time) && $schedule->end_time ? substr((string) $schedule->end_time, 0, 5) : '')) }}">
+                            <small class="text-muted">Kosongkan bila tidak perlu.</small>
                         </div>
-                        <div class="col-md-3 form-group">
-                            <label>Tanggal Mulai <span class="text-danger">*</span></label>
-                            <input type="date" name="start_date" class="form-control" required value="{{ $startDate }}">
+                        <div class="col-md-3 mb-3">
+                            <label for="sn-start-date">Mulai Tanggal <span class="text-danger">*</span></label>
+                            <input type="date" id="sn-start-date" name="start_date" class="form-control" required value="{{ $startDate }}">
                         </div>
-                        <div class="col-md-3 form-group">
-                            <label>Tanggal Selesai</label>
-                            <input type="date" name="end_date" class="form-control" value="{{ $endDate }}">
-                            <small class="text-muted">Kosongkan bila tanpa batas.</small>
-                        </div>
-                        <div class="col-md-3 form-group">
-                            <label>Kirim H- <span class="text-muted">(hari sebelum kegiatan)</span></label>
-                            <div class="input-group">
-                                <div class="input-group-prepend"><span class="input-group-text">H-</span></div>
-                                <input type="number" name="advance_days" id="advance_days" class="form-control"
-                                       min="0" max="{{ \App\Models\ScheduledNotification::MAX_ADVANCE_DAYS }}"
-                                       value="{{ old('advance_days', (int) ($schedule->advance_days ?? 0)) }}">
-                            </div>
-                            <small class="text-muted">
-                                0 = dikirim pada hari kegiatan. 1 = sehari sebelumnya, 2 = dua hari sebelumnya, dst.
-                            </small>
+                        <div class="col-md-3 mb-3">
+                            <label for="sn-end-date">Sampai Tanggal</label>
+                            <input type="date" id="sn-end-date" name="end_date" class="form-control" value="{{ $endDate }}">
+                            <small class="text-muted">Kosongkan bila tanpa batas. Isi sama dengan tanggal mulai untuk latihan sekali jalan.</small>
                         </div>
                     </div>
-
-                    <div class="form-group" id="days-group">
-                        <label>Hari (untuk mingguan)</label><br>
+                    <div class="mb-3">
+                        <label>Hari Latihan</label><br>
                         @foreach ($dayNames as $value => $label)
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="days_of_week[]"
@@ -139,65 +95,113 @@
                                 <label class="form-check-label" for="day-{{ $value }}">{{ $label }}</label>
                             </div>
                         @endforeach
+                        <small class="text-muted d-block">Diabaikan bila tanggal mulai = tanggal selesai (sekali jalan).</small>
                     </div>
 
-                    <div class="row" id="monthly-group">
-                        <div class="col-md-4 form-group">
-                            <label>Mode Bulanan</label>
-                            <select name="monthly_mode" id="monthly_mode" class="form-control">
-                                <option value="date" @selected($monthlyMode === 'date')>Tanggal tertentu (mis. tiap tgl 1 &amp; 15)</option>
-                                <option value="week" @selected($monthlyMode === 'week')>Minggu ke- (mis. Selasa minggu ke-1)</option>
-                            </select>
-                        </div>
-                        <div class="col-md-8 form-group" id="dates-group">
-                            <label>Tanggal (1&ndash;31)</label>
-                            <input type="text" name="dates_of_month" id="dates_of_month" class="form-control"
-                                   value="{{ implode(',', $selectedDates) }}" placeholder="1,15">
-                            <small class="text-muted">Pisahkan dengan koma. Tanggal yang tidak ada (mis. 31 di bulan pendek) dilewati.</small>
-                        </div>
-                        <div class="col-md-8 form-group" id="weeks-group">
-                            <label>Minggu ke- (1&ndash;5, 5 = minggu terakhir)</label>
-                            <input type="text" name="weeks_of_month" id="weeks_of_month" class="form-control"
-                                   value="{{ implode(',', $selectedWeeks) }}" placeholder="1,3">
-                            <small class="text-muted">Kombinasikan dengan hari di atas, mis. Selasa minggu ke-1.</small>
-                        </div>
+                    <h3 class="h5 mt-3">Pengingat</h3>
+                    <p class="text-muted mb-2">
+                        Waktu kirim dihitung dari <strong>jam latihan</strong> dikurangi jarak di bawah ini.
+                        Contoh: latihan 19:30, H-1 hari → dikirim sehari sebelumnya pukul 19:30; H-6 jam → 13:30 hari H.
+                    </p>
+                    @error('reminders')
+                        <div class="text-danger mb-2">{{ $message }}</div>
+                    @enderror
+                    <div id="reminder-rows">
+                        @foreach ($reminderRows as $index => $row)
+                            <div class="row reminder-row align-items-start">
+                                <div class="col-md-3 mb-3">
+                                    <div class="input-group">
+                                        <span class="input-group-text">H-</span>
+                                        <input type="number" name="reminders[{{ $index }}][value]" class="form-control" aria-label="Jarak pengingat sebelum latihan"
+                                               min="1" max="60" value="{{ $row['value'] ?? 1 }}" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <select name="reminders[{{ $index }}][unit]" class="form-select" aria-label="Satuan jarak pengingat">
+                                        @foreach (['minute' => 'menit', 'hour' => 'jam', 'day' => 'hari'] as $unit => $unitLabel)
+                                            <option value="{{ $unit }}" @selected(($row['unit'] ?? 'day') === $unit)>{{ $unitLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <button type="button" class="btn btn-outline-danger btn-sm btn-remove-reminder" title="Hapus">&times;</button>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="add-reminder">+ Tambah Pengingat</button>
+                    <small class="text-muted d-block mb-3">Maksimal 5 pengingat per jadwal.</small>
+
+                    <h3 class="h5 mt-3">Chat Tujuan <span class="text-danger">*</span></h3>
+                    <p class="text-muted mb-2">Pesan yang sama dikirim ke semua chat di bawah ini.</p>
+                    @error('targets')
+                        <div class="text-danger mb-2">{{ $message }}</div>
+                    @enderror
+                    <div id="target-rows">
+                        @foreach ($targetRows as $index => $row)
+                            <div class="row target-row align-items-start">
+                                <div class="col-md-5 mb-3">
+                                    <input type="text" name="targets[{{ $index }}][chat_id]" class="form-control @error("targets.{$index}.chat_id") is-invalid @enderror"
+                                           value="{{ $row['chat_id'] ?? '' }}" maxlength="100" placeholder="1203634...@g.us">
+                                    @error("targets.{$index}.chat_id")
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-5 mb-3">
+                                    <input type="text" name="targets[{{ $index }}][label]" class="form-control"
+                                           value="{{ $row['label'] ?? '' }}" maxlength="120" placeholder="Label, mis. Grup TC Al Firdaus">
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <button type="button" class="btn btn-outline-danger btn-sm btn-remove-target" title="Hapus">&times;</button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="add-target">+ Tambah Chat</button>
+                    <small class="text-muted d-block mb-3">
+                        Akhiri dengan <code>@g.us</code> (grup), <code>@c.us</code> (pribadi), atau <code>@s.whatsapp.net</code>.
+                    </small>
 
                     <hr>
-                    <h5>Isi Pesan</h5>
+                    <h3 class="h5">Pesan Pengingat <span class="text-danger">*</span></h3>
                     <p class="text-muted small mb-2">
-                        Variabel tersedia:
-                        <code>{nama_jadwal}</code> <code>{hari}</code> <code>{tanggal}</code> <code>{alasan}</code>
-                        (<code>{alasan}</code> hanya terisi otomatis di pesan libur).
+                        Variabel: <code>{nama_jadwal}</code> <code>{hari}</code> <code>{tanggal}</code>
+                        <code>{jam}</code> <code>{jam_selesai}</code> <code>{tempat}</code>. Tanggal &amp; jam terisi otomatis sesuai tanggal latihan.
                     </p>
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>Pesan Latihan <span class="text-danger">*</span></label>
-                            <textarea name="message" id="message" class="form-control" rows="8" required
-                                      maxlength="4000">{{ old('message', $schedule->message ?? '') }}</textarea>
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>Pesan Libur</label>
-                            <textarea name="holiday_message" id="holiday_message" class="form-control" rows="8"
-                                      maxlength="4000"
-                                      placeholder="Kosongkan untuk memakai template bawaan">{{ old('holiday_message', $schedule->holiday_message ?? '') }}</textarea>
-                        </div>
+                    <textarea name="message" id="sn-message" class="form-control" rows="16" required aria-label="Isi pesan pengingat"
+                              maxlength="4000">{{ old('message', $schedule->message ?? '') }}</textarea>
+
+                    <hr class="my-4">
+                    <h3 class="h5">Pesan Pengumuman <small class="text-muted">(opsional)</small></h3>
+                    <p class="text-muted small mb-2">
+                        Dipakai saat tombol <strong>Batalkan</strong> (libur) dan <strong>Ubah jam/tempat</strong>.
+                        Kosongkan untuk memakai template bawaan di config. Variabel yang sama tetap berlaku,
+                        termasuk <code>{alasan}</code>.
+                    </p>
+                    <div class="form-group">
+                        <label for="holiday_message">Pesan Libur</label>
+                        <textarea name="holiday_message" id="holiday_message" class="form-control" rows="6" maxlength="4000"
+                                  placeholder="{{ config('notifications.schedules.default_holiday_message') }}">{{ old('holiday_message', $schedule->holiday_message ?? '') }}</textarea>
+                        <small class="text-muted">Contoh variabel: <code>{nama_jadwal}</code> <code>{hari}</code> <code>{tanggal}</code> <code>{jam}</code> <code>{tempat}</code> <code>{alasan}</code>.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="change_message">Pesan Perubahan Jadwal</label>
+                        <textarea name="change_message" id="change_message" class="form-control" rows="6" maxlength="4000"
+                                  placeholder="{{ config('notifications.schedules.default_change_message') }}">{{ old('change_message', $schedule->change_message ?? '') }}</textarea>
+                        <small class="text-muted">Dipakai saat jam/tempat satu tanggal diubah dan pemberitahuan dicentang.</small>
                     </div>
 
-                    <button type="button" id="preview-btn" class="btn btn-outline-info btn-sm mb-3">
-                        <i class="fas fa-eye"></i> Pratinjau Pesan
+                    <button type="button" id="preview-btn" class="btn btn-outline-info btn-sm mt-3">
+                        <i class="fas fa-eye"></i> Pratinjau Pesan &amp; Waktu Kirim
                     </button>
-                    <div class="row" id="preview-box" style="display:none">
-                        <div class="col-12 mb-2">
-                            <div class="alert alert-info py-2 mb-0" id="preview-timing"></div>
-                        </div>
-                        <div class="col-md-6">
-                            <label>Pratinjau Latihan</label>
+                    <div class="row mt-2" id="preview-box" style="display:none">
+                        <div class="col-md-7">
+                            <label>Pratinjau Pesan</label>
                             <pre id="preview-training" class="bg-light p-3 border rounded" style="white-space:pre-wrap"></pre>
                         </div>
-                        <div class="col-md-6">
-                            <label>Pratinjau Libur</label>
-                            <pre id="preview-holiday" class="bg-light p-3 border rounded" style="white-space:pre-wrap"></pre>
+                        <div class="col-md-5">
+                            <label>Waktu Kirim Pengingat</label>
+                            <ul class="list-group" id="preview-reminders"></ul>
                         </div>
                     </div>
 
@@ -218,96 +222,90 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Baris chat tujuan dinamis.
-    const targetRows = document.getElementById('target-rows');
-    const addTarget = document.getElementById('add-target');
-
-    function reindexTargets() {
-        Array.from(targetRows.querySelectorAll('.target-row')).forEach(function (row, index) {
-            row.querySelectorAll('input').forEach(function (input) {
-                const field = input.name.replace(/^targets\[\d+\]/, '');
-                input.name = 'targets[' + index + ']' + field;
+    function reindex(container, rowClass, prefix) {
+        Array.from(container.querySelectorAll(rowClass)).forEach(function (row, index) {
+            row.querySelectorAll('input, select').forEach(function (input) {
+                input.name = input.name.replace(new RegExp('^' + prefix + '\\[\\d+\\]'), prefix + '[' + index + ']');
             });
         });
     }
 
-    if (addTarget) {
-        addTarget.addEventListener('click', function () {
-            const template = targetRows.querySelector('.target-row');
-            const clone = template.cloneNode(true);
-            clone.querySelectorAll('input').forEach(function (input) { input.value = ''; });
-            clone.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
-            clone.querySelectorAll('.invalid-feedback').forEach(function (el) { el.remove(); });
-            targetRows.appendChild(clone);
-            reindexTargets();
-            clone.querySelector('input').focus();
-        });
-    }
+    const targetRows = document.getElementById('target-rows');
+    document.getElementById('add-target').addEventListener('click', function () {
+        const template = targetRows.querySelector('.target-row');
+        const clone = template.cloneNode(true);
+        clone.querySelectorAll('input').forEach(function (input) { input.value = ''; });
+        clone.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
+        clone.querySelectorAll('.invalid-feedback').forEach(function (el) { el.remove(); });
+        targetRows.appendChild(clone);
+        reindex(targetRows, '.target-row', 'targets');
+    });
 
     targetRows.addEventListener('click', function (event) {
         const button = event.target.closest('.btn-remove-target');
         if (!button) return;
-
         const rows = targetRows.querySelectorAll('.target-row');
-
         if (rows.length <= 1) {
             rows[0].querySelectorAll('input').forEach(function (input) { input.value = ''; });
             return;
         }
-
         button.closest('.target-row').remove();
-        reindexTargets();
+        reindex(targetRows, '.target-row', 'targets');
     });
 
-    const frequency = document.getElementById('frequency');
-    const monthlyMode = document.getElementById('monthly_mode');
-    const daysGroup = document.getElementById('days-group');
-    const monthlyGroup = document.getElementById('monthly-group');
-    const datesGroup = document.getElementById('dates-group');
-    const weeksGroup = document.getElementById('weeks-group');
+    const reminderRows = document.getElementById('reminder-rows');
+    const addReminder = document.getElementById('add-reminder');
 
-    function refreshPattern() {
-        const f = frequency.value;
-        const mode = monthlyMode.value;
+    addReminder.addEventListener('click', function () {
+        if (reminderRows.querySelectorAll('.reminder-row').length >= 5) {
+            alert('Maksimal 5 pengingat.');
+            return;
+        }
+        const template = reminderRows.querySelector('.reminder-row');
+        const clone = template.cloneNode(true);
+        clone.querySelector('input').value = '1';
+        reminderRows.appendChild(clone);
+        reindex(reminderRows, '.reminder-row', 'reminders');
+    });
 
-        monthlyGroup.style.display = f === 'monthly' ? '' : 'none';
-        datesGroup.style.display = mode === 'date' ? '' : 'none';
-        weeksGroup.style.display = mode === 'week' ? '' : 'none';
-        daysGroup.style.display = (f === 'weekly' || (f === 'monthly' && mode === 'week')) ? '' : 'none';
+    reminderRows.addEventListener('click', function (event) {
+        const button = event.target.closest('.btn-remove-reminder');
+        if (!button) return;
+        const rows = reminderRows.querySelectorAll('.reminder-row');
+        if (rows.length <= 1) {
+            alert('Minimal satu pengingat.');
+            return;
+        }
+        button.closest('.reminder-row').remove();
+        reindex(reminderRows, '.reminder-row', 'reminders');
+    });
+
+    function offsets() {
+        const units = { minute: 1, hour: 60, day: 1440 };
+        const result = [];
+        reminderRows.querySelectorAll('.reminder-row').forEach(function (row) {
+            const value = parseInt(row.querySelector('input').value, 10) || 0;
+            const unit = row.querySelector('select').value;
+            const minutes = value * (units[unit] || 1440);
+            if (minutes > 0) result.push(minutes);
+        });
+        return result;
     }
 
-    frequency.addEventListener('change', refreshPattern);
-    monthlyMode.addEventListener('change', refreshPattern);
-    refreshPattern();
-
-    const btn = document.getElementById('preview-btn');
-    const box = document.getElementById('preview-box');
-
-    btn.addEventListener('click', function () {
+    document.getElementById('preview-btn').addEventListener('click', function () {
         const body = new URLSearchParams({
-            message: document.getElementById('message').value,
-            holiday_message: document.getElementById('holiday_message').value,
+            message: document.getElementById('sn-message').value,
             name: document.querySelector('input[name="name"]').value,
-            frequency: frequency.value,
+            location: document.querySelector('input[name="location"]').value,
             time: document.querySelector('input[name="time"]').value,
+            end_time: document.querySelector('input[name="end_time"]').value,
             start_date: document.querySelector('input[name="start_date"]').value,
             end_date: document.querySelector('input[name="end_date"]').value,
-            advance_days: document.getElementById('advance_days').value || '0',
-            monthly_mode: monthlyMode.value,
         });
 
-        Array.from(document.querySelectorAll('input[name^="days_of_week"]:checked'))
-            .forEach(input => body.append('days_of_week[]', input.value));
-        document.getElementById('dates_of_month').value
-            .split(',')
-            .map(v => v.trim())
-            .filter(v => v !== '')
-            .forEach(v => body.append('dates_of_month[]', v));
-        document.getElementById('weeks_of_month').value
-            .split(',')
-            .map(v => v.trim())
-            .filter(v => v !== '')
-            .forEach(v => body.append('weeks_of_month[]', v));
+        document.querySelectorAll('input[name^="days_of_week"]:checked')
+            .forEach(function (input) { body.append('days_of_week[]', input.value); });
+        offsets().forEach(function (value) { body.append('reminders[]', value); });
 
         fetch('{{ route('scheduled-notification.preview') }}', {
             method: 'POST',
@@ -318,23 +316,23 @@ document.addEventListener('DOMContentLoaded', function () {
             },
             body: body.toString(),
         })
-        .then(res => res.json())
-        .then(data => {
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
             document.getElementById('preview-training').textContent = data.training;
-            document.getElementById('preview-holiday').textContent = data.holiday;
 
-            const note = document.getElementById('preview-timing');
-            if (note && data.activity_at) {
-                const fmt = value => new Date(value.replace(' ', 'T')).toLocaleString('id-ID',
-                    { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-                note.textContent = data.advance_label === 'Hari H'
-                    ? 'Dikirim pada hari kegiatan: ' + fmt(data.activity_at)
-                    : 'Kegiatan ' + fmt(data.activity_at) + ' → dikirim ' + data.advance_label + ': ' + fmt(data.deliver_at);
-            }
+            const list = document.getElementById('preview-reminders');
+            list.innerHTML = '';
+            (data.reminders || []).forEach(function (row) {
+                const item = document.createElement('li');
+                item.className = 'list-group-item d-flex justify-content-between align-items-center';
+                item.innerHTML = '<span>' + row.label + '</span><small class="text-muted">'
+                    + row.deliver_at + '<br>latihan: ' + row.activity_at + '</small>';
+                list.appendChild(item);
+            });
 
-            box.style.display = '';
+            document.getElementById('preview-box').style.display = '';
         })
-        .catch(() => alert('Gagal memuat pratinjau.'));
+        .catch(function () { alert('Gagal memuat pratinjau.'); });
     });
 });
 </script>

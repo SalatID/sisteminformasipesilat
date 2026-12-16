@@ -1,17 +1,17 @@
 @extends('layout.index_admin')
-@section("title","Jadwal Notifikasi")
+@section("title","Reminder Latihan")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
-    <li class="breadcrumb-item active">Jadwal Notifikasi WhatsApp</li>
+<ol class="breadcrumb float-sm-end">
+    <li class="breadcrumb-item active">Reminder Latihan</li>
 </ol>
 @endsection
 @section('content')
 <div class="row">
     <div class="col-12 d-flex justify-content-between align-items-center my-3">
-        <form method="GET" action="{{ route('scheduled-notification.index') }}" class="form-inline">
-            <input type="text" name="q" value="{{ $search }}" class="form-control form-control-sm mr-2"
-                   placeholder="Cari nama / kode / chat">
-            <select name="status" class="form-control form-control-sm mr-2">
+        <form method="GET" action="{{ route('scheduled-notification.index') }}" class="d-flex align-items-center flex-wrap gap-2">
+            <input type="text" name="q" value="{{ $search }}" class="form-control form-control-sm me-2"
+                   placeholder="Cari nama / kode / tempat / chat" aria-label="Cari jadwal">
+            <select name="status" class="form-select form-select-sm me-2" aria-label="Saring status">
                 <option value="">Semua status</option>
                 <option value="active" @selected($status === 'active')>Aktif</option>
                 <option value="inactive" @selected($status === 'inactive')>Nonaktif</option>
@@ -25,12 +25,12 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">Daftar Jadwal Notifikasi</h3>
+                <h2 class="card-title">Jadwal Latihan &amp; Pengingat</h2>
             </div>
             <div class="card-body">
                 @if($schedules->isEmpty())
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i> Belum ada jadwal notifikasi.
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle"></i> Belum ada jadwal latihan.
                     </div>
                 @else
                     <div class="table-responsive">
@@ -40,11 +40,10 @@
                                     <th class="text-center">#</th>
                                     <th>Nama</th>
                                     <th class="text-center">Kode</th>
-                                    <th>Pola</th>
-                                    <th class="text-center">Jam</th>
-                                    <th>Target Chat</th>
-                                    <th class="text-center">Menunggu</th>
-                                    <th class="text-center">Terkirim</th>
+                                    <th>Jadwal</th>
+                                    <th>Pengingat</th>
+                                    <th>Chat Tujuan</th>
+                                    <th>Latihan Berikutnya</th>
                                     <th class="text-center">Status</th>
                                     <th class="text-center">Aksi</th>
                                 </tr>
@@ -54,28 +53,31 @@
                                 @foreach ($schedules as $schedule)
                                 <tr>
                                     <td class="text-center">{{ $i++ }}</td>
-                                    <td>{{ $schedule->name }}</td>
-                                    <td class="text-center"><code>{{ $schedule->code }}</code></td>
-                                    <td>{{ $schedule->scheduleSummary() }}</td>
-                                    <td class="text-center">
-                                        <span class="badge bg-primary">{{ $schedule->timeLabel() }}</span>
-                                        @if ($schedule->advanceDays() > 0)
-                                            <div><span class="badge bg-info">{{ $schedule->advanceLabel() }}</span></div>
+                                    <td>
+                                        <div>{{ $schedule->name }}</div>
+                                        @if ($schedule->location)
+                                            <small class="text-muted">{{ \Illuminate\Support\Str::limit($schedule->location, 60) }}</small>
                                         @endif
                                     </td>
+                                    <td class="text-center"><code>{{ $schedule->code }}</code></td>
+                                    <td>{{ $schedule->scheduleSummary() }}</td>
+                                    <td>{{ $schedule->remindersLabel() }}</td>
                                     <td>
                                         @foreach ($schedule->targetList() as $target)
                                             <div>{{ $target['label'] !== '' ? $target['label'] : $target['chat_id'] }}</div>
-                                            @if ($target['label'] !== '')
-                                                <small class="text-muted">{{ $target['chat_id'] }}</small>
-                                            @endif
                                         @endforeach
                                         @if (count($schedule->targetList()) > 1)
                                             <span class="badge bg-info">{{ count($schedule->targetList()) }} chat</span>
                                         @endif
                                     </td>
-                                    <td class="text-center"><span class="badge bg-secondary">{{ $schedule->pending_runs_count }}</span></td>
-                                    <td class="text-center"><span class="badge bg-success">{{ $schedule->sent_runs_count }}</span></td>
+                                    <td>
+                                        @if ($schedule->next_training_at)
+                                            {{ $schedule->next_training_at->locale('id')->translatedFormat('D, d M Y') }}
+                                            <small class="text-muted d-block">{{ $schedule->next_training_at->format('H:i') }}</small>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
                                     <td class="text-center">
                                         <span class="badge bg-{{ $schedule->is_active ? 'success' : 'secondary' }}">
                                             {{ $schedule->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -97,7 +99,7 @@
                                                 </button>
                                             </form>
                                             <form action="{{ route('scheduled-notification.destroy', $schedule->id) }}" method="POST" style="display:inline"
-                                                  onsubmit="return confirm('Hapus jadwal ini? Kemunculan yang masih menunggu akan dibatalkan.');">
+                                                  onsubmit="return confirm('Hapus jadwal ini? Pengingat yang masih menunggu akan dibatalkan.');">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-danger btn-sm" title="Hapus">
@@ -111,9 +113,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="d-flex justify-content-center mt-3">
-                        {{ $schedules->links() }}
-                    </div>
+                    <div class="d-flex justify-content-center mt-3">{{ $schedules->links() }}</div>
                 @endif
             </div>
         </div>

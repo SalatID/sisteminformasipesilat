@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Notification\Schedule\ScheduleRunner;
+use App\Services\Notification\Reminder\ReminderRunner;
 use Illuminate\Console\Command;
 
 class RunScheduledNotificationsCommand extends Command
@@ -15,7 +15,7 @@ class RunScheduledNotificationsCommand extends Command
 
     protected $description = 'Kirim run notifikasi terjadwal yang sudah jatuh tempo';
 
-    public function handle(ScheduleRunner $runner): int
+    public function handle(ReminderRunner $runner): int
     {
         $limit = $this->option('limit');
         $id = $this->option('id');

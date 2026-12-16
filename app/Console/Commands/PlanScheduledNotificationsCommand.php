@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\ScheduledNotification;
-use App\Services\Notification\Schedule\SchedulePlanner;
+use App\Services\Notification\Reminder\ReminderPlanner;
 use Illuminate\Console\Command;
 
 class PlanScheduledNotificationsCommand extends Command
@@ -14,7 +14,7 @@ class PlanScheduledNotificationsCommand extends Command
 
     protected $description = 'Buat/segarkan run notifikasi terjadwal untuk horizon tertentu';
 
-    public function handle(SchedulePlanner $planner): int
+    public function handle(ReminderPlanner $planner): int
     {
         $days = $this->option('days');
 

@@ -3,26 +3,27 @@
 namespace App\Services\Notification\Schedule;
 
 use App\Models\ScheduledNotification;
-use App\Models\ScheduledNotificationRun;
+use Carbon\CarbonImmutable;
 
 /**
- * Hasil resolusi kode/reply menjadi satu run.
+ * Hasil resolusi kode/reply menjadi satu TANGGAL latihan (bukan satu run).
  */
 class CancelResolution
 {
     /**
-     * @param  array<int, ScheduledNotificationRun>  $runs
+     * @param  array<int, array{date: CarbonImmutable, time: string, is_extra: bool}>  $dates
      */
     public function __construct(
         public readonly string $status,
-        public readonly ?ScheduledNotificationRun $run = null,
-        public readonly array $runs = [],
+        public readonly ?ScheduledNotification $schedule = null,
+        public readonly ?CarbonImmutable $date = null,
+        public readonly array $dates = [],
         public readonly ?string $detail = null,
     ) {}
 
-    public static function ok(ScheduledNotificationRun $run): self
+    public static function ok(ScheduledNotification $schedule, CarbonImmutable $date): self
     {
-        return new self('ok', $run);
+        return new self('ok', $schedule, $date);
     }
 
     public static function notFound(): self
@@ -36,11 +37,11 @@ class CancelResolution
     }
 
     /**
-     * @param  array<int, ScheduledNotificationRun>  $runs
+     * @param  array<int, array{date: CarbonImmutable, time: string, is_extra: bool}>  $dates
      */
-    public static function scheduleOnly(array $runs): self
+    public static function scheduleOnly(ScheduledNotification $schedule, array $dates): self
     {
-        return new self('schedule_only', null, $runs);
+        return new self('schedule_only', $schedule, null, $dates);
     }
 
     public static function mismatch(): self
@@ -48,28 +49,23 @@ class CancelResolution
         return new self('mismatch');
     }
 
-    public static function already(ScheduledNotificationRun $run): self
+    public static function already(ScheduledNotification $schedule, CarbonImmutable $date): self
     {
-        return new self('already', $run);
+        return new self('already', $schedule, $date);
     }
 
-    public static function past(ScheduledNotificationRun $run): self
+    public static function past(ScheduledNotification $schedule, CarbonImmutable $date): self
     {
-        return new self('past', $run);
+        return new self('past', $schedule, $date);
     }
 
-    public static function inactive(ScheduledNotificationRun $run): self
+    public static function inactive(ScheduledNotification $schedule, CarbonImmutable $date): self
     {
-        return new self('inactive', $run);
+        return new self('inactive', $schedule, $date);
     }
 
     public function isOk(): bool
     {
         return $this->status === 'ok';
-    }
-
-    public function schedule(): ?ScheduledNotification
-    {
-        return $this->run?->schedule;
     }
 }

@@ -231,7 +231,7 @@ class Controller extends BaseController
                     ],
                     [
                         "icon"=>"fas fa-calendar-alt",
-                        "name"=>"Jadwal Notifikasi",
+                        "name"=>"Reminder Latihan",
                         "permision"=>["notif-jadwal_list"],
                         "src"=>"scheduled-notification.index"
                     ],

@@ -5,7 +5,7 @@ namespace Tests\Unit\Notification\Schedule;
 use App\Models\ScheduledNotification;
 use App\Services\Notification\Schedule\MessageTemplate;
 use Carbon\CarbonImmutable;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class MessageTemplateTest extends TestCase
 {
@@ -57,9 +57,9 @@ class MessageTemplateTest extends TestCase
     {
         $template = new MessageTemplate;
 
-        $unknown = $template->unknownVariables('Halo {nama_jadwal} {jam} {tanggal}');
+        $unknown = $template->unknownVariables('Halo {nama_jadwal} {pelatih} {tanggal}');
 
-        $this->assertSame(['jam'], $unknown);
+        $this->assertSame(['pelatih'], $unknown);
     }
 
     public function test_known_variables_are_accepted(): void
@@ -68,8 +68,75 @@ class MessageTemplateTest extends TestCase
 
         $this->assertSame(
             [],
-            $template->unknownVariables('{nama_jadwal} {tanggal} {hari} {alasan}'),
+            $template->unknownVariables('{nama_jadwal} {tanggal} {hari} {jam} {tempat} {alasan}'),
         );
+    }
+
+    public function test_jam_and_tempat_are_rendered(): void
+    {
+        $template = new MessageTemplate;
+
+        $schedule = new ScheduledNotification;
+        $schedule->setRawAttributes([
+            'name' => 'TC Al Firdaus',
+            'location' => 'Masjid Al Firdaus ( https://maps.app.goo.gl/abc )',
+            'end_time' => '21:30:00',
+        ], true);
+
+        $values = $template->values(
+            $schedule,
+            CarbonImmutable::parse('2026-12-16 19:30', 'Asia/Jakarta'),
+        );
+
+        $this->assertSame('19:30', $values['jam']);
+        $this->assertSame('21:30', $values['jam_selesai']);
+        $this->assertSame('Masjid Al Firdaus ( https://maps.app.goo.gl/abc )', $values['tempat']);
+
+        $this->assertSame(
+            'Rabu, 16 Desember 2026 · 19:30 - 21:30 · Masjid Al Firdaus ( https://maps.app.goo.gl/abc )',
+            $template->render('{hari}, {tanggal} · {jam} - {jam_selesai} · {tempat}', $values),
+        );
+    }
+
+    public function test_empty_end_time_renders_empty_string(): void
+    {
+        $template = new MessageTemplate;
+
+        $schedule = new ScheduledNotification;
+        $schedule->setRawAttributes(['name' => 'TC Al Firdaus'], true);
+
+        $values = $template->values(
+            $schedule,
+            CarbonImmutable::parse('2026-12-16 19:30', 'Asia/Jakarta'),
+        );
+
+        $this->assertSame('', $values['jam_selesai']);
+    }
+
+    public function test_holiday_and_change_message_can_be_customized_per_schedule(): void
+    {
+        $template = new MessageTemplate;
+
+        config([
+            'notifications.schedules.default_holiday_message' => 'BAWAAN LIBUR',
+            'notifications.schedules.default_change_message' => 'BAWAAN PERUBAHAN',
+        ]);
+
+        $custom = new ScheduledNotification;
+        $custom->setRawAttributes([
+            'name' => 'TC Al Firdaus',
+            'holiday_message' => 'LIBUR KHUSUS {nama_jadwal} {tanggal}',
+            'change_message' => 'PINDAH {jam} {tempat}',
+        ], true);
+
+        $this->assertSame('LIBUR KHUSUS {nama_jadwal} {tanggal}', $template->holidayMessage($custom));
+        $this->assertSame('PINDAH {jam} {tempat}', $template->changeMessage($custom));
+
+        $fallback = new ScheduledNotification;
+        $fallback->setRawAttributes(['name' => 'TC Al Firdaus'], true);
+
+        $this->assertSame('BAWAAN LIBUR', $template->holidayMessage($fallback));
+        $this->assertSame('BAWAAN PERUBAHAN', $template->changeMessage($fallback));
     }
 
     public function test_empty_reason_renders_empty_string(): void

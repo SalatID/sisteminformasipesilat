@@ -1,34 +1,34 @@
 <?php
 
-namespace App\Services\Notification\Schedule;
+namespace App\Services\Notification\Reminder;
 
+use App\Models\ScheduledNotificationException;
 use App\Models\ScheduledNotificationRun;
 use App\Services\Notification\Channels\WhatsAppChannel;
+use App\Services\Notification\Schedule\MessageTemplate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Mengirim run yang jatuh tempo.
+ * Mengirim run pengingat yang jatuh tempo.
  *
- * Aturan utama:
- *   - hanya run pending yang belum melewati grace window,
- *   - run yang lebih tua dari grace menjadi `missed` (tidak dikirim telat),
- *   - retry maksimal N kali dengan jeda,
- *   - jadwal nonaktif/terhapus langsung membatalkan run,
- *   - lock global + lock per run mencegah kiriman ganda.
+ * Aturan: hanya pending yang belum melewati grace, run basi menjadi `missed`,
+ * retry maksimal N kali, jadwal nonaktif membatalkan run, lock global +
+ * lock per run mencegah kiriman ganda.
  */
-class ScheduleRunner
+class ReminderRunner
 {
     public function __construct(
         private readonly WhatsAppChannel $channel,
         private readonly MessageTemplate $template,
-        private readonly HolidayAnnouncer $announcer,
+        private readonly ReminderCalculator $calculator,
+        private readonly AnnouncementSender $announcer,
     ) {}
 
     /**
-     * @param  array{dry_run?: bool, limit?: int|null, schedule_id?: string|null, force?: bool}  $options
+     * @param  array{dry_run?: bool, limit?: int|null, schedule_id?: string|null, run_id?: string|null, force?: bool}  $options
      * @return array<string, mixed>
      */
     public function run(array $options = []): array
@@ -67,15 +67,29 @@ class ScheduleRunner
             $graceStart = $now->subMinutes($graceMinutes);
             $force = (bool) ($options['force'] ?? false);
             $scheduleId = $options['schedule_id'] ?? null;
+            $runId = $options['run_id'] ?? null;
 
-            if (! $force) {
+            if (! $force && ! $runId) {
                 $report['missed'] = $this->markMissed($graceStart, $scheduleId, $now);
+            } elseif ($force && ! $runId) {
+                // `--force` dipakai untuk mengirim ulang run yang sudah terlewat.
+                ScheduledNotificationRun::query()
+                    ->whereNotNull('reminder_id')
+                    ->where('status', ScheduledNotificationRun::STATUS_MISSED)
+                    ->when(is_string($scheduleId) && $scheduleId !== '', fn ($query) => $query->where('scheduled_notification_id', $scheduleId))
+                    ->update([
+                        'status' => ScheduledNotificationRun::STATUS_PENDING,
+                        'last_error' => null,
+                        'next_attempt_at' => null,
+                        'updated_at' => $now,
+                    ]);
             }
 
             $limit = max(1, (int) ($options['limit'] ?? config('notifications.schedules.runner_limit', 100)));
 
             $query = ScheduledNotificationRun::query()
                 ->with(['schedule' => fn ($query) => $query->withTrashed()])
+                ->whereNotNull('reminder_id')
                 ->where('status', ScheduledNotificationRun::STATUS_PENDING)
                 ->where('occurrence_at', '<=', $now->format('Y-m-d H:i:s'))
                 ->where(function ($query) use ($now) {
@@ -92,18 +106,22 @@ class ScheduleRunner
                 $query->where('scheduled_notification_id', $scheduleId);
             }
 
+            if (is_string($runId) && $runId !== '') {
+                $query->whereKey($runId);
+            }
+
             $runs = $query->limit($limit)->get();
             $report['due'] = $runs->count();
 
             foreach ($runs as $run) {
-                $this->processRun($run, $now, $report, (bool) $report['dry_run'], $graceMinutes);
+                $this->processRun($run, $now, $report, (bool) $report['dry_run']);
             }
 
             if (! $report['dry_run']) {
                 $report['announced'] = $this->announcePending($now);
             }
 
-            Log::channel('cron')->info('Runner notifikasi terjadwal selesai', $report);
+            Log::channel('cron')->info('Runner reminder latihan selesai', $report);
         } finally {
             $lock->release();
         }
@@ -114,6 +132,7 @@ class ScheduleRunner
     private function markMissed(CarbonImmutable $graceStart, ?string $scheduleId, CarbonImmutable $now): int
     {
         $query = ScheduledNotificationRun::query()
+            ->whereNotNull('reminder_id')
             ->where('status', ScheduledNotificationRun::STATUS_PENDING)
             ->where('occurrence_at', '<', $graceStart->format('Y-m-d H:i:s'));
 
@@ -130,10 +149,7 @@ class ScheduleRunner
                 'updated_at' => $now,
             ]);
 
-            Log::channel('cron')->warning('Run notifikasi terjadwal terlewat', [
-                'count' => $count,
-                'grace_minutes' => config('notifications.schedules.grace_minutes', 30),
-            ]);
+            Log::channel('cron')->warning('Run reminder terlewat', ['count' => $count]);
         }
 
         return $count;
@@ -147,7 +163,6 @@ class ScheduleRunner
         CarbonImmutable $now,
         array &$report,
         bool $dryRun,
-        int $graceMinutes,
     ): void {
         $lock = Cache::lock('scheduled-notification:run:'.$run->id, 120);
 
@@ -169,7 +184,6 @@ class ScheduleRunner
                     'status' => ScheduledNotificationRun::STATUS_CANCELLED,
                     'cancelled_at' => $now,
                     'cancel_reason' => 'jadwal dinonaktifkan',
-                    'cancel_source' => 'system',
                 ]);
 
                 $report['cancelled']++;
@@ -177,15 +191,16 @@ class ScheduleRunner
                 return;
             }
 
+            $activityAt = $run->activityAt();
+            $date = CarbonImmutable::parse($activityAt->toDateString(), $this->timezone());
+            $effective = $this->calculator->effectiveFor($schedule, $date);
+
             $text = $this->template->render(
-                (string) $schedule->message,
-                $this->template->values($schedule, $run->activityAt()),
+                $this->template->trainingMessage($schedule),
+                $this->template->values($schedule, $activityAt, null, $effective['location'], $effective['end_time']),
             );
 
             $targets = $schedule->chatIds();
-
-            // Percobaan sebelumnya sebagian berhasil: hanya kirim ke target
-            // yang masih gagal agar chat lain tidak menerima pesan dobel.
             $pendingTargets = array_values(array_filter((array) $run->error_targets));
 
             if ($pendingTargets !== []) {
@@ -201,17 +216,13 @@ class ScheduleRunner
 
                 $report['failed']++;
 
-                Log::channel('cron')->error('Notifikasi terjadwal tidak punya chat target', [
-                    'code' => $run->public_code,
-                ]);
-
                 return;
             }
 
             if ($dryRun) {
                 foreach ($targets as $target) {
                     $report['items'][] = [
-                        'code' => $run->public_code,
+                        'code' => $schedule->code.'-'.$run->activity_at->format('Ymd'),
                         'target' => $target,
                         'occurrence_at' => $run->occurrence_at->format('Y-m-d H:i'),
                     ];
@@ -220,7 +231,7 @@ class ScheduleRunner
                 return;
             }
 
-            [$successes, $failures] = $this->deliver($targets, $text, $run->public_code);
+            [$successes, $failures] = $this->deliver($targets, $text);
 
             if ($successes !== [] && $failures === []) {
                 $run->update([
@@ -230,25 +241,21 @@ class ScheduleRunner
                     'provider_message_id' => $successes[0]['external_id'],
                     'last_error' => null,
                     'next_attempt_at' => null,
-                    // Semua target sudah menerima pesan: catatan partial
-                    // failure dari percobaan sebelumnya tidak relevan lagi.
                     'sent_targets' => null,
                     'error_targets' => null,
                 ]);
 
                 $report['sent']++;
 
-                Log::channel('cron')->info('Notifikasi terjadwal terkirim', [
-                    'code' => $run->public_code,
+                Log::channel('cron')->info('Reminder latihan terkirim', [
+                    'schedule' => $schedule->code,
+                    'activity_at' => $run->activity_at?->format('Y-m-d H:i'),
                     'targets' => array_column($successes, 'target'),
                 ]);
 
                 return;
             }
 
-            // Sebagian target gagal: run ditandai GAGAL agar terlihat di UI,
-            // tetapi target yang sudah berhasil TIDAK dikirimi lagi saat
-            // "Kirim ulang" (lihat retryRun) untuk menghindari pesan dobel.
             $errorParts = array_map(
                 fn (array $failure) => $failure['target'].': '.$failure['error'],
                 $failures,
@@ -264,13 +271,9 @@ class ScheduleRunner
             $maxAttempts = max(1, (int) config('notifications.schedules.max_attempts', 3));
             $retryDelay = max(1, (int) config('notifications.schedules.retry_delay_minutes', 5));
 
-            // Target yang sudah menerima pesan dicatat agar tidak dikirim dobel.
-            // `sent_targets` menggabungkan hasil percobaan sebelumnya.
             $previousSent = array_values(array_filter((array) $run->sent_targets));
             $sentTargets = array_values(array_unique(array_merge($previousSent, array_column($successes, 'target'))));
-            $failedTargets = count($failures) > 0
-                ? array_column($failures, 'target')
-                : $targets;
+            $failedTargets = count($failures) > 0 ? array_column($failures, 'target') : $targets;
 
             $run->update([
                 'message_snapshot' => $text,
@@ -299,8 +302,8 @@ class ScheduleRunner
                 $report['retried']++;
             }
 
-            Log::channel('cron')->error('Notifikasi terjadwal gagal dikirim', [
-                'code' => $run->public_code,
+            Log::channel('cron')->error('Reminder latihan gagal dikirim', [
+                'schedule' => $schedule->code,
                 'attempts' => $attempts,
                 'error' => $error,
                 'failed_targets' => $failedTargets,
@@ -312,13 +315,10 @@ class ScheduleRunner
     }
 
     /**
-     * Kirim satu teks ke semua target. Kegagalan satu target tidak
-     * menghentikan target lain.
-     *
      * @param  array<int, string>  $targets
      * @return array{0: array<int, array{target: string, external_id: string}>, 1: array<int, array{target: string, error: string}>}
      */
-    private function deliver(array $targets, string $text, ?string $code = null): array
+    private function deliver(array $targets, string $text): array
     {
         $successes = [];
         $failures = [];
@@ -327,12 +327,6 @@ class ScheduleRunner
             try {
                 $result = $this->channel->sendTo($chatId, $text);
             } catch (Throwable $e) {
-                Log::channel('cron')->error('Notifikasi terjadwal gagal dikirim (exception)', [
-                    'code' => $code,
-                    'target' => $chatId,
-                    'error' => $e->getMessage(),
-                ]);
-
                 $failures[] = ['target' => $chatId, 'error' => $e->getMessage()];
 
                 continue;
@@ -351,40 +345,34 @@ class ScheduleRunner
     }
 
     /**
-     * Jaring pengaman: kirim pengumuman libur yang sebelumnya gagal.
-     * Dibatasi 24 jam terakhir agar run lama tidak tiba-tiba diumumkan.
+     * Kirim ulang pengumuman libur yang gagal (maks 24 jam terakhir).
      */
     private function announcePending(CarbonImmutable $now): int
     {
         $maxAttempts = max(1, (int) config('notifications.schedules.max_attempts', 3));
 
-        $runs = ScheduledNotificationRun::query()
-            ->with(['schedule' => fn ($query) => $query->withTrashed()])
-            ->where('status', ScheduledNotificationRun::STATUS_CANCELLED)
-            ->whereNull('announced_at')
-            ->whereIn('cancel_source', ['webhook', 'web'])
+        $exceptions = ScheduledNotificationException::query()
             ->whereNotNull('cancelled_at')
+            ->whereNull('announced_at')
             ->where('cancelled_at', '>=', $now->subDay()->format('Y-m-d H:i:s'))
-            ->where('attempts', '<', $maxAttempts)
+            ->where('announce_attempts', '<', $maxAttempts)
             ->orderBy('cancelled_at')
             ->limit(20)
             ->get();
 
         $sent = 0;
 
-        foreach ($runs as $run) {
-            $result = $this->announcer->announce($run);
-
-            if ($result->success) {
+        foreach ($exceptions as $exception) {
+            if ($this->announcer->announceHoliday($exception)->success) {
                 $sent++;
-
-                continue;
             }
-
-            $run->increment('attempts');
-            $run->update(['last_error' => mb_substr((string) $result->error, 0, 1000)]);
         }
 
         return $sent;
+    }
+
+    private function timezone(): string
+    {
+        return (string) config('notifications.schedules.timezone', config('app.timezone', 'Asia/Jakarta'));
     }
 }

@@ -2,19 +2,17 @@
 
 namespace App\Http\Requests;
 
-use App\Models\ScheduledNotification;
 use App\Services\Notification\Schedule\MessageTemplate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 /**
- * Validasi form jadwal notifikasi (Fase 3).
- *
- * Kode tidak divalidasi di sini: kode dibuat otomatis saat membuat jadwal dan
- * tidak pernah diubah saat edit (K9).
+ * Validasi form jadwal latihan + pengingat.
  */
 class ScheduledNotificationRequest extends FormRequest
 {
+    public const UNITS = ['minute' => 1, 'hour' => 60, 'day' => 1440];
+
     public function authorize(): bool
     {
         return true;
@@ -27,30 +25,25 @@ class ScheduledNotificationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'chat_id' => ['nullable', 'string', 'max:100', 'regex:/@(g\.us|c\.us|s\.whatsapp\.net)$/'],
-            'chat_label' => ['nullable', 'string', 'max:120'],
+            'location' => ['nullable', 'string', 'max:500'],
+            'message' => ['required', 'string', 'max:4000'],
+            'holiday_message' => ['nullable', 'string', 'max:4000'],
+            'change_message' => ['nullable', 'string', 'max:4000'],
 
-            // Multi-chat: satu jadwal boleh dikirim ke banyak chat sekaligus.
-            // `chat_id` tunggal tetap diterima agar pemanggil lama tidak rusak.
+            'time' => ['required', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i'],
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'days_of_week' => ['array', 'max:7'],
+            'days_of_week.*' => ['integer', 'between:1,7'],
+
+            'reminders' => ['required', 'array', 'min:1', 'max:5'],
+            'reminders.*.value' => ['required', 'integer', 'min:1', 'max:60'],
+            'reminders.*.unit' => ['required', 'in:minute,hour,day'],
+
             'targets' => ['nullable', 'array', 'max:50'],
             'targets.*.chat_id' => ['nullable', 'string', 'max:100', 'regex:/@(g\.us|c\.us|s\.whatsapp\.net)$/'],
             'targets.*.label' => ['nullable', 'string', 'max:120'],
-            'message' => ['required', 'string', 'max:4000'],
-            'holiday_message' => ['nullable', 'string', 'max:4000'],
-            'frequency' => ['required', 'in:'.implode(',', ScheduledNotification::FREQUENCIES)],
-            'time' => ['required', 'date_format:H:i'],
-            'start_date' => ['required', 'date_format:Y-m-d'],
-            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-            'advance_days' => ['nullable', 'integer', 'min:0', 'max:'.ScheduledNotification::MAX_ADVANCE_DAYS],
-
-            'days_of_week' => ['required_if:frequency,weekly', 'array', 'max:7'],
-            'days_of_week.*' => ['integer', 'between:1,7'],
-
-            'monthly_mode' => ['nullable', 'in:'.implode(',', ScheduledNotification::MONTHLY_MODES)],
-
-            'dates_of_month' => ['array', 'max:31'],
-            'dates_of_month.*' => ['integer', 'between:1,31'],
-            'weeks_of_month' => ['array', 'max:5'],            'weeks_of_month.*' => ['integer', 'between:1,5'],
 
             'is_active' => ['nullable', 'boolean'],
         ];
@@ -62,45 +55,61 @@ class ScheduledNotificationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'chat_id.regex' => 'Chat ID harus diakhiri @g.us (grup) atau @c.us (pribadi).',
+            'name.required' => 'Nama latihan wajib diisi.',
+            'message.required' => 'Pesan pengingat wajib diisi.',
+            'time.date_format' => 'Jam latihan harus berformat HH:MM, contoh 19:30.',
+            'end_time.date_format' => 'Jam selesai harus berformat HH:MM, contoh 21:30.',
+            'reminders.required' => 'Isi minimal satu pengingat.',
+            'reminders.max' => 'Maksimal 5 pengingat per jadwal.',
+            'reminders.*.value.min' => 'Nilai pengingat minimal 1.',
+            'reminders.*.value.max' => 'Nilai pengingat maksimal 60.',
             'targets.*.chat_id.regex' => 'Chat ID harus diakhiri @g.us (grup) atau @c.us (pribadi).',
-            'days_of_week.required_if' => 'Pilih minimal satu hari untuk jadwal mingguan/bulanan.',
-            'dates_of_month.required_if' => 'Isi minimal satu tanggal untuk jadwal bulanan (mode tanggal).',
-            'time.date_format' => 'Jam harus berformat HH:MM, contoh 15:30.',
-            'advance_days.integer' => 'Jarak kirim harus berupa angka hari.',
-            'advance_days.max' => 'Jarak kirim maksimal '.ScheduledNotification::MAX_ADVANCE_DAYS.' hari sebelum kegiatan.',
         ];
     }
 
-    /**
-     * Normalisasi input sebelum divalidasi.
-     */
     protected function prepareForValidation(): void
     {
-        $days = $this->intList($this->input('days_of_week'));
-        $dates = $this->intList($this->input('dates_of_month'));
-        $weeks = $this->intList($this->input('weeks_of_month'));
-
-        // Form mengirim teks bebas ("H-1", "h-7", "1", "0"); yang diambil
-        // hanya angkanya. Kosong berarti hari H (perilaku lama).
-        $advance = trim((string) $this->input('advance_days', ''));
-
         $this->merge([
-            'days_of_week' => $days,
-            'dates_of_month' => $dates,
-            'weeks_of_month' => $weeks,
-            'monthly_mode' => $this->input('monthly_mode') ?: 'date',
-            'is_active' => $this->boolean('is_active'),
-            'chat_id' => trim((string) $this->input('chat_id')),
-            'advance_days' => $advance === '' ? 0 : (int) preg_replace('/\D+/', '', $advance),
+            'days_of_week' => $this->intList($this->input('days_of_week')),
             'targets' => $this->normalizeTargets(),
+            'reminders' => $this->normalizeReminders(),
+            'is_active' => $this->boolean('is_active'),
+            'location' => trim((string) $this->input('location')),
         ]);
     }
 
     /**
-     * Terima array `targets[]` (form baru) maupun teks multi-baris/berkoma
-     * (mis. "1203@g.us, 62812@c.us") dari pemanggil lama.
-     *
+     * @return array<int, array{value: int, unit: string}>
+     */
+    private function normalizeReminders(): array
+    {
+        $raw = $this->input('reminders');
+
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $rows = [];
+
+        foreach ($raw as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $value = (int) ($item['value'] ?? 0);
+            $unit = (string) ($item['unit'] ?? 'day');
+
+            if ($value <= 0 || ! isset(self::UNITS[$unit])) {
+                continue;
+            }
+
+            $rows[] = ['value' => $value, 'unit' => $unit];
+        }
+
+        return $rows;
+    }
+
+    /**
      * @return array<int, array{chat_id: string, label: string}>
      */
     private function normalizeTargets(): array
@@ -130,7 +139,6 @@ class ScheduledNotificationRequest extends FormRequest
             $chatId = trim((string) ($item['chat_id'] ?? ''));
             $label = trim((string) ($item['label'] ?? ''));
 
-            // Baris kosong ditambahkan di form; abaikan tanpa memicu error.
             if ($chatId === '' && $label === '') {
                 continue;
             }
@@ -138,19 +146,10 @@ class ScheduledNotificationRequest extends FormRequest
             $targets[] = ['chat_id' => $chatId, 'label' => $label];
         }
 
-        // Pemanggil lama yang hanya mengirim chat_id tunggal.
-        $single = trim((string) $this->input('chat_id'));
-
-        if ($targets === [] && $single !== '') {
-            $targets[] = ['chat_id' => $single, 'label' => trim((string) $this->input('chat_label'))];
-        }
-
         return $targets;
     }
 
     /**
-     * Terima array maupun teks "1,15" dari form.
-     *
      * @return array<int, int>
      */
     private function intList(mixed $value): array
@@ -167,28 +166,18 @@ class ScheduledNotificationRequest extends FormRequest
             return [];
         }
 
-        $numbers = array_values(array_unique(array_map(
-            fn ($item) => (int) trim((string) $item),
-            $value,
-        )));
-
+        $numbers = array_values(array_unique(array_map('intval', $value)));
         sort($numbers);
 
         return $numbers;
     }
 
-    /**
-     * Aturan lintas-field yang tidak bisa ditangani `rules()` sederhana.
-     */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }
-
-            $frequency = (string) $this->input('frequency');
-            $mode = (string) $this->input('monthly_mode');
 
             $targets = $this->normalizeTargets();
 
@@ -202,47 +191,60 @@ class ScheduledNotificationRequest extends FormRequest
                 $chatId = (string) $target['chat_id'];
 
                 if (isset($seen[$chatId])) {
-                    $validator->errors()->add(
-                        "targets.{$index}.chat_id",
-                        'Chat ID ini sudah ada di daftar tujuan.',
-                    );
+                    $validator->errors()->add("targets.{$index}.chat_id", 'Chat ID ini sudah ada di daftar tujuan.');
                 }
 
                 $seen[$chatId] = true;
             }
 
-            if ($frequency === 'weekly' && $this->intList($this->input('days_of_week')) === []) {
-                $validator->errors()->add('days_of_week', 'Pilih minimal satu hari.');
+            $start = (string) $this->input('start_date');
+            $end = (string) $this->input('end_date');
+            $singleDay = $end !== '' && $end === $start;
+
+            if (! $singleDay && $this->intList($this->input('days_of_week')) === []) {
+                $validator->errors()->add('days_of_week', 'Pilih minimal satu hari latihan.');
             }
 
-            if ($frequency === 'monthly' && $mode === 'date' && $this->intList($this->input('dates_of_month')) === []) {
-                $validator->errors()->add('dates_of_month', 'Isi minimal satu tanggal.');
+            $offsets = $this->reminderOffsets();
+
+            if (count($offsets) !== count(array_unique($offsets))) {
+                $validator->errors()->add('reminders', 'Ada pengingat dengan jarak yang sama.');
             }
 
-            if ($frequency === 'monthly' && $mode === 'week') {
-                if ($this->intList($this->input('weeks_of_month')) === []) {
-                    $validator->errors()->add('weeks_of_month', 'Pilih minimal satu minggu ke berapa.');
-                }
+            $endTime = (string) $this->input('end_time', '');
 
-                if ($this->intList($this->input('days_of_week')) === []) {
-                    $validator->errors()->add('days_of_week', 'Pilih minimal satu hari.');
-                }
+            if ($endTime !== '' && $endTime <= (string) $this->input('time', '')) {
+                $validator->errors()->add('end_time', 'Jam selesai harus setelah jam mulai.');
             }
 
             $template = new MessageTemplate;
 
-            foreach (['message' => 'Pesan latihan', 'holiday_message' => 'Pesan libur'] as $field => $label) {
+            foreach (['message', 'holiday_message', 'change_message'] as $field) {
                 $unknown = $template->unknownVariables((string) $this->input($field));
 
                 if ($unknown !== []) {
                     $validator->errors()->add(
                         $field,
-                        $label.' memakai variabel tidak dikenal: {'.implode('}, {', $unknown).'}. '.
+                        'Pesan memakai variabel tidak dikenal: {'.implode('}, {', $unknown).'}. '.
                         'Variabel yang tersedia: {'.implode('}, {', MessageTemplate::VARIABLES).'}.',
                     );
                 }
             }
         });
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function reminderOffsets(): array
+    {
+        $offsets = [];
+
+        foreach ($this->normalizeReminders() as $reminder) {
+            $offsets[] = $reminder['value'] * self::UNITS[$reminder['unit']];
+        }
+
+        return array_values(array_unique($offsets));
     }
 
     /**
@@ -254,26 +256,20 @@ class ScheduledNotificationRequest extends FormRequest
     {
         $data = $this->validated();
 
-        $targets = $this->normalizeTargets();
-        $primary = $targets[0] ?? ['chat_id' => '', 'label' => ''];
-
         return [
             'name' => $data['name'],
-            'chat_id' => $primary['chat_id'],
-            'chat_label' => $primary['label'] !== '' ? $primary['label'] : null,
-            'targets' => $targets,
+            'location' => ($data['location'] ?? '') !== '' ? $data['location'] : null,
             'message' => $data['message'],
             'holiday_message' => ($data['holiday_message'] ?? null) ?: null,
-            'frequency' => $data['frequency'],
+            'change_message' => ($data['change_message'] ?? null) ?: null,
             'time' => $data['time'],
+            'end_time' => ($data['end_time'] ?? null) ?: null,
             'start_date' => $data['start_date'],
             'end_date' => $data['end_date'] ?? null,
-            'advance_days' => (int) ($data['advance_days'] ?? 0),
             'days_of_week' => $data['days_of_week'] ?? [],
-            'monthly_mode' => $data['monthly_mode'] ?? 'date',
-            'dates_of_month' => $data['dates_of_month'] ?? null,
-            'weeks_of_month' => $data['weeks_of_month'] ?? null,
             'is_active' => (bool) ($data['is_active'] ?? false),
+            'targets' => $this->normalizeTargets(),
+            'reminders' => $this->reminderOffsets(),
         ];
     }
 }
