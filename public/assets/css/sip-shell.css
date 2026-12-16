@@ -1056,6 +1056,73 @@ th.bg-warning, td.bg-warning { background-color: #ffc107 !important; color: #212
     white-space: normal;
 }
 
+/* Gambar tanda terima: proporsional, tinggi dibatasi sehingga gambar
+   portrait panjang tidak memenuhi kartu. */
+.sip-receipt-img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 18rem;
+    object-fit: contain;
+    margin-inline: auto;
+}
+
+/* Saat diekspor (html2canvas), garis tabel dipertebal: 1px CSS terbaca tipis
+   pada PNG skala 2, sementara tampilan layar tidak perlu diubah. */
+.sip-exporting .sip-receipt-table > :not(caption) > * > * {
+    border-width: 3px;
+}
+
+.sip-exporting .sip-receipt-table > thead > tr > th {
+    border-bottom-width: 4px;
+}
+
+/* Tabel tanpa kotak (ringkasan Total per Week, kolom uang kontribusi) hanya
+   memakai garis bawah: cukup garis bawahnya yang ditebalkan saat ekspor agar
+   tidak memunculkan garis kolom yang tidak ada di layar. */
+.sip-exporting .table > :not(caption) > * > * {
+    border-bottom-width: 3px;
+}
+
+.sip-exporting .sip-receipt-total > :not(caption) > * > * {
+    border-bottom-width: 3px;
+}
+
+/* Kartu ekspor 1200px: batas tinggi gambar ikut dilonggarkan agar tidak
+   tampak kecil, tetap proporsional dan tidak memanjang. */
+.sip-exporting .sip-receipt-img {
+    max-height: 20rem;
+}
+
+/* Bingkai luar tabel ikut ditebalkan agar sepadan dengan garis dalam. */
+.sip-exporting .sip-receipt-table {
+    border-width: 3px;
+}
+
+/* Elemen tabel & baris kadang membawa bordernya sendiri (di luar sel):
+   samakan ketebalannya supaya tidak ada garis 1px yang tertinggal. */
+.sip-exporting .table {
+    border-width: 3px;
+}
+/* Sebagian baris membawa border sendiri (di luar sel): samakan ketebalannya
+   supaya tidak ada garis 1px yang tertinggal saat dirender html2canvas. */
+.sip-exporting .table tr {
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+}
+
+/* html2canvas merender border 1px hampir transparan. Saat ekspor, semua
+   border di dalam kartu disamakan ke abu tua agar hasil PNG tidak pucat. */
+.sip-exporting table,
+.sip-exporting thead,
+.sip-exporting tbody,
+.sip-exporting tfoot,
+.sip-exporting tr,
+.sip-exporting th,
+.sip-exporting td {
+    border-color: var(--bs-gray-700) !important;
+}
+
 /* Tabel rincian tanda terima: garis lebih tegas agar terbaca di layar maupun
    saat dicetak/diekspor (border bawaan #dee2e6 terlalu pucat). */
 .sip-receipt-table {

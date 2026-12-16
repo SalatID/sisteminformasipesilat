@@ -307,8 +307,7 @@
                                 <div class="mb-3">
                                     <strong>Tanda Terima Kontribusi:</strong><br>
                                     <img src="{{ asset($existingContribution->contribution_receipt_img) }}"
-                                        alt="Tanda Terima Kontribusi" class="img-fluid img-thumbnail mt-2 w-100"
-                                        style="max-width: 100%; height: auto;"
+                                        alt="Tanda Terima Kontribusi" class="img-thumbnail mt-2 sip-receipt-img"
                                         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
                                     <span class="text-muted small d-none">
                                         Berkas tanda terima tidak ditemukan di server.
@@ -322,7 +321,7 @@
                             </p>
                         </div>
                         <div class="col-md-6">
-                            <table class="table table-sm">
+                            <table class="table table-sm sip-receipt-total">
                                 <tr>
                                     <td><strong>Uang Kontribusi:</strong></td>
                                     <td class="text-end"><strong>Rp {{ number_format($contributionAmount, 0, ',', '.') }}</strong></td>
@@ -390,6 +389,7 @@
             const originalMaxWidth = element.style.maxWidth;
             element.style.width = '1200px';
             element.style.maxWidth = '1200px';
+            element.classList.add('sip-exporting');
             
             // Wait a bit for the layout to adjust
             setTimeout(() => {
@@ -405,7 +405,8 @@
                     // Restore original width
                     element.style.width = originalWidth;
                     element.style.maxWidth = originalMaxWidth;
-                    
+                    element.classList.remove('sip-exporting');
+
                     // Convert canvas to blob
                     canvas.toBlob(function(blob) {
                         // Create download link
@@ -428,6 +429,7 @@
                     // Restore original width on error
                     element.style.width = originalWidth;
                     element.style.maxWidth = originalMaxWidth;
+                    element.classList.remove('sip-exporting');
                     
                     console.error('Error exporting image:', error);
                     alert('Gagal mengexport gambar. Silakan coba lagi.');
