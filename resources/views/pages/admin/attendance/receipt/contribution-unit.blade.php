@@ -306,15 +306,13 @@
                             @if(isset($existingContribution) && $existingContribution && $existingContribution->contribution_receipt_img)
                                 <div class="mb-3">
                                     <strong>Tanda Terima Kontribusi:</strong><br>
-                                    @if (file_exists(public_path($existingContribution->contribution_receipt_img)))
-                                        <img src="{{ asset($existingContribution->contribution_receipt_img) }}"
-                                            alt="Tanda Terima Kontribusi" class="img-fluid img-thumbnail mt-2 w-100"
-                                            style="max-width: 100%; height: auto;">
-                                    @else
-                                        <span class="text-muted small d-inline-block mt-2">
-                                            Berkas tanda terima tidak ditemukan di server.
-                                        </span>
-                                    @endif
+                                    <img src="{{ asset($existingContribution->contribution_receipt_img) }}"
+                                        alt="Tanda Terima Kontribusi" class="img-fluid img-thumbnail mt-2 w-100"
+                                        style="max-width: 100%; height: auto;"
+                                        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
+                                    <span class="text-muted small d-none">
+                                        Berkas tanda terima tidak ditemukan di server.
+                                    </span>
                                 </div>
                             @endif
                             <p>
