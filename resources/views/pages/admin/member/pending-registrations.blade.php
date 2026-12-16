@@ -34,7 +34,7 @@
                             </button>
                         </div>
                         <div class="table-responsive">
-                            <table class="table table-striped table-hover">
+                            <table class="table table-striped table-hover sip-table-stack">
                             <thead>
                                 <tr>
                                     <th class="text-center" style="width: 50px;">
@@ -54,23 +54,23 @@
                                 @php($i = ($pending_members->currentPage() - 1) * $pending_members->perPage() + 1)
                                 @foreach ($pending_members as $member)
                                 <tr>
-                                    <td class="text-center">
+                                    <td data-label="" class="text-center">
                                         <input type="checkbox" name="member_ids[]" value="{{ $member->id }}" class="member-checkbox" style="cursor: pointer;">
                                     </td>
-                                    <td class="text-center">{{ $i++ }}</td>
-                                    <td>{{ $member->name }}</td>
-                                    <td class="text-center">
+                                    <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                    <td data-label="Nama">{{ $member->name }}</td>
+                                    <td data-label="ID Member" class="text-center">
                                         <span class="badge bg-secondary">{{ $member->member_id }}</span>
                                     </td>
-                                    <td class="text-center">
+                                    <td data-label="TS" class="text-center">
                                         <span class="badge bg-info">{{ $member->ts->name ?? '-' }}</span>
                                     </td>
-                                    <td class="text-center">{{ $member->unit->name ?? '-' }}</td>
-                                    <td class="text-center">{{ $member->school_level ?? '-' }}</td>
-                                    <td class="text-center">
+                                    <td data-label="Unit" class="text-center">{{ $member->unit->name ?? '-' }}</td>
+                                    <td data-label="Tingkat Pendidikan" class="text-center">{{ $member->school_level ?? '-' }}</td>
+                                    <td data-label="Tanggal Daftar" class="text-center">
                                         {{ $member->created_at->format('d-m-Y H:i') }}
                                     </td>
-                                    <td class="text-center">
+                                    <td data-label="Aksi" class="text-center">
                                         <button class="btn btn-sm btn-primary" data-bs-toggle="modal" 
                                                 data-bs-target="#viewModal{{ $member->id }}">
                                             <i class="fas fa-eye"></i> Lihat

@@ -327,7 +327,8 @@
 @section('script')
     <script>
         $('#attendancesTable').DataTable({
-            pageLength: 25
+            pageLength: 25,
+            responsive: true
         });
 
         // ── Tambah Absensi: mode satu tanggal / rentang ─────────────────────────

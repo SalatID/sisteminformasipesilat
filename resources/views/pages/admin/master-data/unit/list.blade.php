@@ -470,7 +470,7 @@
             'Sunday': 'Minggu'
         };
 
-        $('#unitsTable').DataTable();
+        $('#unitsTable').DataTable({ responsive: true });
         
         function toggleUnitStatus(encryptedId, status) {
             $.ajax({

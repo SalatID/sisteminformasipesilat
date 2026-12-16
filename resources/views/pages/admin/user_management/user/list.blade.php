@@ -183,7 +183,7 @@
 @endsection
 @section('script')
     <script>
-        $('#usersTable').DataTable();
+        $('#usersTable').DataTable({ responsive: true });
         function editData(e){
             console.log($(e).data('target'))
             $.get($(e).data('target'),function(data){

@@ -78,6 +78,6 @@
 @endsection
 @section('script')
     <script>
-        $('#rolesTable').DataTable();
+        $('#rolesTable').DataTable({ responsive: true });
     </script>
 @endsection

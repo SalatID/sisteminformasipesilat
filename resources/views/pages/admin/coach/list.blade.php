@@ -24,7 +24,7 @@
                         <i class="fas fa-info-circle"></i> Tidak ada data pelatih.
                     </div>
                 @else
-                    <table class="table table-striped table-hover">
+                    <table class="table table-striped table-hover sip-table-stack">
                         <thead>
                             <tr>
                                 <th class="text-center">#</th>
@@ -40,19 +40,19 @@
                             @php($i = ($coachs->currentPage() - 1) * $coachs->perPage() + 1)
                             @foreach ($coachs as $coach)
                             <tr>
-                                <td class="text-center">{{ $i++ }}</td>
-                                <td class="text-center">{{ $coach->name }}</td>
-                                <td class="text-center">
+                                <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                <td data-label="Nama Pelatih" class="text-center">{{ $coach->name }}</td>
+                                <td data-label="Nomor WhatsApp" class="text-center">
                                     @if($coach->nomor_whatsapp)
                                         <i class="fab fa-whatsapp text-success"></i> +{{ $coach->nomor_whatsapp }}
                                     @else
                                         <span class="text-muted">-</span>
                                     @endif
                                 </td>
-                                <td class="text-center">
+                                <td data-label="Tingkat Sabuk (TS)" class="text-center">
                                     <span class="badge bg-info">{{ $coach->ts->name ?? '-' }}</span>
                                 </td>
-                                <td class="text-center">
+                                <td data-label="Ujian Terakhir" class="text-center">
                                     @if($coach->exams && $coach->exams->count() > 0)
                                         @php ($latestExam = $coach->exams->first())
                                         <div class="small">
@@ -63,8 +63,8 @@
                                         <span class="text-muted">-</span>
                                     @endif
                                 </td>
-                                <td class="text-center">{{ $coach->created_at->format('d-m-Y H:i') }}</td>
-                                <td class="text-center">
+                                <td data-label="Tanggal Dibuat" class="text-center">{{ $coach->created_at->format('d-m-Y H:i') }}</td>
+                                <td data-label="Aksi" class="text-center">
                                     <div class="btn-group" role="group">
                                         <a href="{{ route('coach.show', $coach->id) }}" class="btn btn-info btn-sm" title="Detail">
                                             <i class="fas fa-eye"></i>

@@ -171,7 +171,7 @@
                             </div>
                         @else
                             <div class="table-responsive">
-                                <table class="table table-striped table-hover table-sm">
+                                <table class="table table-striped table-hover table-sm sip-table-stack">
                                     <thead>
                                         <tr>
                                             <th class="text-center">#</th>
@@ -185,10 +185,10 @@
                                         @php($i = 1)
                                         @foreach($attendanceHistory as $record)
                                         <tr>
-                                            <td class="text-center">{{ $i++ }}</td>
-                                            <td class="text-center">{{ $record->attendance->attendance_date->format('d-m-Y') }}</td>
-                                            <td class="text-center">{{ $record->attendance->unit->name ?? '-' }}</td>
-                                            <td class="text-center">
+                                            <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                            <td data-label="Tanggal" class="text-center">{{ $record->attendance->attendance_date->format('d-m-Y') }}</td>
+                                            <td data-label="Unit" class="text-center">{{ $record->attendance->unit->name ?? '-' }}</td>
+                                            <td data-label="Status Kehadiran" class="text-center">
                                                 <span class="badge bg-{{ 
                                                     $record->attendance->attendance_status == 'training' ? 'success' : 
                                                     ($record->attendance->attendance_status == 'cancelled' ? 'warning' : 'info')
@@ -196,7 +196,7 @@
                                                     {{ \App\Models\Attendance::$attendanceStatusMap[$record->attendance->attendance_status] ?? $record->attendance->attendance_status }}
                                                 </span>
                                             </td>
-                                            <td class="text-center">{{ $record->created_at->format('d-m-Y H:i') }}</td>
+                                            <td data-label="Tanggal Dicatat" class="text-center">{{ $record->created_at->format('d-m-Y H:i') }}</td>
                                         </tr>
                                         @endforeach
                                     </tbody>
@@ -272,7 +272,7 @@
                             </div>
                         @else
                             <div class="table-responsive">
-                                <table class="table table-striped table-hover table-sm">
+                                <table class="table table-striped table-hover table-sm sip-table-stack">
                                     <thead>
                                         <tr>
                                             <th class="text-center">#</th>
@@ -288,13 +288,13 @@
                                         @php($i = 1)
                                         @foreach($contributionHistory as $record)
                                         <tr>
-                                            <td class="text-center">{{ $i++ }}</td>
-                                            <td class="text-center">{{ $record->contribution->periode }}</td>
-                                            <td class="text-center">{{ $record->contribution->unit->name ?? '-' }}</td>
-                                            <td class="text-center">{{ $record->attendance }}</td>
-                                            <td class="text-center">{{ number_format($record->multiplier, 2) }}</td>
-                                            <td class="text-end">{{ number_format($record->total, 0, ',', '.') }}</td>
-                                            <td class="text-center">{{ $record->created_at->format('d-m-Y H:i') }}</td>
+                                            <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                            <td data-label="Periode" class="text-center">{{ $record->contribution->periode }}</td>
+                                            <td data-label="Unit" class="text-center">{{ $record->contribution->unit->name ?? '-' }}</td>
+                                            <td data-label="Jumlah Kehadiran" class="text-center">{{ $record->attendance }}</td>
+                                            <td data-label="Multiplier" class="text-center">{{ number_format($record->multiplier, 2) }}</td>
+                                            <td data-label="Nilai Total (Rp)" class="text-end">{{ number_format($record->total, 0, ',', '.') }}</td>
+                                            <td data-label="Tanggal Dicatat" class="text-center">{{ $record->created_at->format('d-m-Y H:i') }}</td>
                                         </tr>
                                         @endforeach
                                     </tbody>
@@ -324,7 +324,7 @@
                             </div>
                         @else
                             <div class="table-responsive">
-                                <table class="table table-striped table-hover table-sm">
+                                <table class="table table-striped table-hover table-sm sip-table-stack">
                                     <thead>
                                         <tr>
                                             <th class="text-center">#</th>
@@ -343,28 +343,28 @@
                                         @php($i = 1)
                                         @foreach($examHistory as $record)
                                         <tr>
-                                            <td class="text-center">{{ $i++ }}</td>
-                                            <td class="text-center">{{ $record->exam_date->format('d-m-Y') }}</td>
-                                            <td class="text-center">{{ $record->exam_end_date->format('d-m-Y') }}</td>
-                                            <td class="text-center">{{ $record->exam_location }}</td>
-                                            <td class="text-center">{{ $record->organizer ?? '-' }}</td>
-                                            <td class="text-center">
+                                            <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                            <td data-label="Tanggal Ujian (Mulai)" class="text-center">{{ $record->exam_date->format('d-m-Y') }}</td>
+                                            <td data-label="Tanggal Ujian (Selesai)" class="text-center">{{ $record->exam_end_date->format('d-m-Y') }}</td>
+                                            <td data-label="Lokasi Ujian" class="text-center">{{ $record->exam_location }}</td>
+                                            <td data-label="Penyelenggara" class="text-center">{{ $record->organizer ?? '-' }}</td>
+                                            <td data-label="TS Sebelum" class="text-center">
                                                 @if($record->tsBefore)
                                                     <span class="badge bg-info">{{ $record->tsBefore->name }}</span>
                                                 @else
                                                     <span class="text-muted">-</span>
                                                 @endif
                                             </td>
-                                            <td class="text-center">
+                                            <td data-label="TS Sesudah" class="text-center">
                                                 @if($record->tsAfter)
                                                     <span class="badge bg-success">{{ $record->tsAfter->name }}</span>
                                                 @else
                                                     <span class="text-muted">-</span>
                                                 @endif
                                             </td>
-                                            <td class="text-center">{{ Str::limit($record->notes, 30) ?? '-' }}</td>
-                                            <td class="text-center">{{ \Carbon\Carbon::parse($record->created_at)->format('d-m-Y H:i') }}</td>
-                                            <td class="text-center">
+                                            <td data-label="Catatan" class="text-center">{{ Str::limit($record->notes, 30) ?? '-' }}</td>
+                                            <td data-label="Tanggal Dicatat" class="text-center">{{ \Carbon\Carbon::parse($record->created_at)->format('d-m-Y H:i') }}</td>
+                                            <td data-label="Aksi" class="text-center">
                                                 <form action="{{ route('coach.exam.destroy', [$coach->id, $record->id]) }}" method="POST" style="display: inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus riwayat ujian ini?');">
                                                     @csrf
                                                     @method('DELETE')

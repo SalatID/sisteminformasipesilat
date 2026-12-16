@@ -23,7 +23,7 @@
             <div class="card-body">
                 @if ($reports->count() > 0)
                     <div class="table-responsive">
-                        <table class="table table-striped table-hover">
+                        <table class="table table-striped table-hover sip-table-stack">
                             <thead class="table-dark">
                                 <tr>
                                     <th class="text-center" style="width: 30px;">#</th>
@@ -41,30 +41,30 @@
                                 @foreach($reports->groupBy(function($record) { return $record->training_center_id . '|' . $record->training_date; }) as $groupKey => $groupRecords)
                                     @php($firstRecord = $groupRecords->first())
                                     <tr>
-                                        <td class="text-center">{{ $i++ }}</td>
-                                        <td>
+                                        <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                        <td data-label="Pusat Pelatihan">
                                             <strong>{{ $firstRecord->trainingCenter->name ?? '-' }}</strong>
                                         </td>
-                                        <td class="text-center">
+                                        <td data-label="Tanggal Latihan" class="text-center">
                                             {{ \Carbon\Carbon::parse($firstRecord->training_date)->format('d-m-Y') }}
                                         </td>
-                                        <td class="text-center">
+                                        <td data-label="Jenis Latihan" class="text-center">
                                             @if($firstRecord->training_type === 'online')
                                                 <span class="badge bg-info"><i class="fas fa-video"></i> Online</span>
                                             @else
                                                 <span class="badge bg-secondary"><i class="fas fa-map-marker-alt"></i> Offline</span>
                                             @endif
                                         </td>
-                                        <td class="text-center">
+                                        <td data-label="Pesilat" class="text-center">
                                             <span class="badge bg-primary">{{ $groupRecords->count() }} Pesilat</span>
                                         </td>
-                                        <td class="text-center">
+                                        <td data-label="Hadir" class="text-center">
                                             <span class="badge bg-success">{{ $groupRecords->where('attended', true)->count() }} Hadir</span>
                                         </td>
-                                        <td class="text-center">
+                                        <td data-label="Kas" class="text-center">
                                             <span class="badge bg-warning">{{ $groupRecords->where('kas', true)->count() }} Kas</span>
                                         </td>
-                                        <td class="text-center">
+                                        <td data-label="Aksi" class="text-center">
                                             <a href="{{ route('training-center-report.show', ['id' => $firstRecord->training_center_id, 'date' => $firstRecord->training_date, 'type' => $firstRecord->training_type]) }}" class="btn btn-sm btn-info">
                                                 <i class="fas fa-eye"></i> Detail
                                             </a>

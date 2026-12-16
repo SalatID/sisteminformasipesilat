@@ -24,7 +24,7 @@
                         <i class="fas fa-info-circle"></i> Tidak ada data training center.
                     </div>
                 @else
-                    <table class="table table-striped table-hover">
+                    <table class="table table-striped table-hover sip-table-stack">
                         <thead>
                             <tr>
                                 <th class="text-center">#</th>
@@ -53,10 +53,10 @@
                                         @endphp
                             @foreach ($centers as $center)
                             <tr>
-                                <td class="text-center">{{ $i++ }}</td>
-                                <td>{{ $center->name }}</td>
-                                <td>{{ Str::limit($center->address, 50) ?? '-' }}</td>
-                                <td class="text-center">
+                                <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                <td data-label="Nama Training Center">{{ $center->name }}</td>
+                                <td data-label="Alamat">{{ Str::limit($center->address, 50) ?? '-' }}</td>
+                                <td data-label="Hari Training" class="text-center">
                                     @if($center->training_days && count($center->training_days) > 0)
                                         
                                         <small>
@@ -68,19 +68,19 @@
                                         <span class="text-muted">-</span>
                                     @endif
                                 </td>
-                                <td class="text-center">
+                                <td data-label="Jam Training" class="text-center">
                                     @if($center->training_time)
                                         <span class="badge bg-primary">{{ $center->training_time }}</span>
                                     @else
                                         <span class="text-muted">-</span>
                                     @endif
                                 </td>
-                                <td class="text-center">{{ $center->contact_person ?? '-' }}</td>
-                                <td class="text-center">{{ $center->phone ?? '-' }}</td>
-                                <td class="text-center">
+                                <td data-label="Kontak Person" class="text-center">{{ $center->contact_person ?? '-' }}</td>
+                                <td data-label="Telepon" class="text-center">{{ $center->phone ?? '-' }}</td>
+                                <td data-label="Jumlah Member" class="text-center">
                                     <span class="badge bg-info">{{ $center->members_count }}</span>
                                 </td>
-                                <td class="text-center">
+                                <td data-label="Aksi" class="text-center">
                                     <div class="btn-group" role="group">
                                         <a href="{{ route('training-center.show', $center->id) }}" class="btn btn-info btn-sm" title="Detail">
                                             <i class="fas fa-eye"></i>

@@ -930,6 +930,78 @@ th.bg-warning, td.bg-warning { background-color: #ffc107 !important; color: #212
     .main-header { padding-inline: .25rem; }
 }
 
+/* ------------------------ 10c. Tabel daftar: kartu bertumpuk di layar sempit */
+/* Tabel 7-11 kolom tidak mungkin muat di 390px tanpa kolom terpotong. Di bawah
+   768px tiap baris menjadi kartu label/nilai; label diambil dari data-label. */
+@media (max-width: 767.98px) {
+    .sip-table-stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .sip-table-stack tbody tr {
+        display: block;
+        padding: .75rem .875rem;
+        border: 0;
+        border-bottom: 1px solid var(--sip-border-subtle);
+        background-color: transparent;
+    }
+
+    .sip-table-stack tbody tr:last-child { border-bottom: 0; }
+
+    .sip-table-stack tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: .75rem;
+        width: 100%;
+        padding: .3rem 0;
+        border: 0;
+        text-align: end;
+        overflow-wrap: anywhere;
+    }
+
+    .sip-table-stack tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 42%;
+        font-weight: 600;
+        color: var(--sip-muted-strong);
+        text-align: start;
+    }
+
+    .sip-table-stack tbody td:not([data-label])::before,
+    .sip-table-stack tbody td[data-label=""]::before { content: none; }
+
+    .sip-table-stack tbody td .btn-group {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .sip-table-stack tbody td .badge {
+        max-width: 60%;
+        white-space: normal;
+        text-align: start;
+    }
+
+    .sip-table-stack tbody td:last-child { margin-top: .4rem; }
+
+    /* Aksi baris jadi tombol terpisah 40px: nyaman disentuh, tidak salah tap. */
+    .sip-table-stack tbody td .btn-group { gap: .4rem; }
+
+    .sip-table-stack tbody td .btn {
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: var(--sip-radius) !important;
+    }
+}
+
 /* ---------------------------------------- 10b. Polish layar sangat sempit */
 /* Form filter sebaris (dashboard, laporan) menumpuk penuh; tombol tidak lagi
    menggantung di bawah satu kolom saja. */

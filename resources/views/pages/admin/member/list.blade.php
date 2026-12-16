@@ -85,7 +85,7 @@
                         <i class="fas fa-info-circle"></i> Tidak ada data pesilat.
                     </div>
                 @else
-                    <table class="table table-striped table-hover">
+                    <table class="table table-striped table-hover sip-table-stack">
                         <thead>
                             <tr>
                                 <th class="text-center">#</th>
@@ -102,17 +102,17 @@
                             @php($i = ($members->currentPage() - 1) * $members->perPage() + 1)
                             @foreach ($members as $member)
                             <tr>
-                                <td class="text-center">{{ $i++ }}</td>
-                                <td class="text-center">{{ $member->name }}</td>
-                                <td class="text-center">
+                                <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                <td data-label="Nama Pesilat" class="text-center">{{ $member->name }}</td>
+                                <td data-label="ID Member" class="text-center">
                                     <span class="badge bg-secondary">{{ $member->member_id }}</span>
                                 </td>
-                                <td class="text-center">
+                                <td data-label="Tingkat Sabuk (TS)" class="text-center">
                                     <span class="badge bg-info">{{ $member->ts->name ?? '-' }}</span>
                                 </td>
-                                <td class="text-center">{{ $member->unit->name ?? '-' }}</td>
-                                <td class="text-center">{{ $member->joined_date->format('d-m-Y') }}</td>
-                                <td class="text-center">
+                                <td data-label="Unit" class="text-center">{{ $member->unit->name ?? '-' }}</td>
+                                <td data-label="Tanggal Bergabung" class="text-center">{{ $member->joined_date->format('d-m-Y') }}</td>
+                                <td data-label="Ujian Terakhir" class="text-center">
                                     @if($member->exams && $member->exams->count() > 0)
                                         @php ($latestExam = $member->exams->first())
                                         <div class="small">
@@ -123,7 +123,7 @@
                                         <span class="text-muted">-</span>
                                     @endif
                                 </td>
-                                <td class="text-center">
+                                <td data-label="Aksi" class="text-center">
                                     <div class="btn-group" role="group">
                                         <a href="{{ route('member.show', $member->id) }}" class="btn btn-info btn-sm" title="Detail">
                                             <i class="fas fa-eye"></i>

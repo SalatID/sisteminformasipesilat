@@ -34,7 +34,7 @@
                     </div>
                 @else
                     <div class="table-responsive">
-                        <table class="table table-striped table-hover">
+                        <table class="table table-striped table-hover sip-table-stack">
                             <thead>
                                 <tr>
                                     <th class="text-center">#</th>
@@ -52,17 +52,17 @@
                                 @php $i = ($schedules->currentPage() - 1) * $schedules->perPage() + 1; @endphp
                                 @foreach ($schedules as $schedule)
                                 <tr>
-                                    <td class="text-center">{{ $i++ }}</td>
-                                    <td>
+                                    <td data-label="#" class="text-center">{{ $i++ }}</td>
+                                    <td data-label="Nama">
                                         <div>{{ $schedule->name }}</div>
                                         @if ($schedule->location)
                                             <small class="text-muted">{{ \Illuminate\Support\Str::limit($schedule->location, 60) }}</small>
                                         @endif
                                     </td>
-                                    <td class="text-center"><code>{{ $schedule->code }}</code></td>
-                                    <td>{{ $schedule->scheduleSummary() }}</td>
-                                    <td>{{ $schedule->remindersLabel() }}</td>
-                                    <td>
+                                    <td data-label="Kode" class="text-center"><code>{{ $schedule->code }}</code></td>
+                                    <td data-label="Jadwal">{{ $schedule->scheduleSummary() }}</td>
+                                    <td data-label="Pengingat">{{ $schedule->remindersLabel() }}</td>
+                                    <td data-label="Chat Tujuan">
                                         @foreach ($schedule->targetList() as $target)
                                             <div>{{ $target['label'] !== '' ? $target['label'] : $target['chat_id'] }}</div>
                                         @endforeach
@@ -70,7 +70,7 @@
                                             <span class="badge bg-info">{{ count($schedule->targetList()) }} chat</span>
                                         @endif
                                     </td>
-                                    <td>
+                                    <td data-label="Latihan Berikutnya">
                                         @if ($schedule->next_training_at)
                                             {{ $schedule->next_training_at->locale('id')->translatedFormat('D, d M Y') }}
                                             <small class="text-muted d-block">{{ $schedule->next_training_at->format('H:i') }}</small>
@@ -78,12 +78,12 @@
                                             <span class="text-muted">-</span>
                                         @endif
                                     </td>
-                                    <td class="text-center">
+                                    <td data-label="Status" class="text-center">
                                         <span class="badge bg-{{ $schedule->is_active ? 'success' : 'secondary' }}">
                                             {{ $schedule->is_active ? 'Aktif' : 'Nonaktif' }}
                                         </span>
                                     </td>
-                                    <td class="text-center">
+                                    <td data-label="Aksi" class="text-center">
                                         <div class="btn-group" role="group">
                                             <a href="{{ route('scheduled-notification.show', $schedule->id) }}" class="btn btn-info btn-sm" title="Detail">
                                                 <i class="fas fa-eye"></i>

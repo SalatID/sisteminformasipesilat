@@ -105,7 +105,7 @@
 @endsection
 @section('script')
     <script>
-        $('#permissionsTable').DataTable();
+        $('#permissionsTable').DataTable({ responsive: true });
         function editData(e){
             console.log($(e).data('target'))
             $.get($(e).data('target'),function(data){
