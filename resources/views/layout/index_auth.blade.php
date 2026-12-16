@@ -1,40 +1,36 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@yield('title') | {{config('services.webenv.app_name')}}</title>
 
-  <!-- Google Font: Source Sans Pro -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
-  <link href="https://fonts.cdnfonts.com/css/montserrat" rel="stylesheet">
+  <!-- Bootstrap 5.3.0 -->
+  <link rel="stylesheet" href="{{ asset('assets') }}/vendor/bootstrap/css/bootstrap.min.css">
   <!-- Font Awesome -->
-  <link rel="stylesheet" href="{{asset('assets')}}/plugins/fontawesome-free/css/all.min.css">
-  <!-- icheck bootstrap -->
-  <link rel="stylesheet" href="{{asset('assets')}}/plugins/icheck-bootstrap/icheck-bootstrap.min.css">
-  <!-- Theme style -->
-  <link rel="stylesheet" href="{{asset('assets')}}/dist/css/adminlte.min.css">
+  <link rel="stylesheet" href="{{ asset('assets') }}/plugins/fontawesome-free/css/all.min.css">
+  <!-- Shell (login-page, login-box, login-card-body) -->
+  <link rel="stylesheet" href="{{ asset('assets') }}/css/sip-shell.css?v={{ @filemtime(public_path('assets/css/sip-shell.css')) ?: '1' }}">
+  @include('partials.typography')
+  @yield('style')
 </head>
-<body class="hold-transition login-page">
-<div class="login-box">
-  <div class="login-logo">
+<body class="login-page">
+<a class="sip-skip-link" href="#main-content">Lewati ke konten</a>
+<main id="main-content" class="login-box" tabindex="-1">
+  <h1 class="login-logo">
     <a href="{{route('login')}}">{{config('services.webenv.app_name')}}</a>
-  </div>
+  </h1>
     @yield('content')
-</div>
+</main>
 <!-- /.login-box -->
 
-<!-- jQuery -->
-<script src="{{asset('assets')}}/plugins/jquery/jquery.min.js"></script>
-<!-- Bootstrap 4 -->
-<script src="{{asset('assets')}}/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-<!-- AdminLTE App -->
-<script src="{{asset('assets')}}/dist/js/adminlte.min.js"></script>
+<!-- Bootstrap 5.3.0 -->
+<script src="{{ asset('assets') }}/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script>
   function togglePassword(inputId, iconId) {
     const passwordInput = document.getElementById(inputId);
     const toggleIcon = document.getElementById(iconId);
-    
+
     if (passwordInput.type === 'password') {
       passwordInput.type = 'text';
       toggleIcon.classList.remove('fa-eye');

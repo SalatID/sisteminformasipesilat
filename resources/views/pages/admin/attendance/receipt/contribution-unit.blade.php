@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section('title', 'Tanda Terima Kontribusi Unit')
 @section('breadcrumb')
-    <ol class="breadcrumb float-sm-right">
+    <ol class="breadcrumb float-sm-end">
         <li class="breadcrumb-item active">Manajemen Absensi</li>
         <li class="breadcrumb-item active">Tanda Terima Kontribusi</li>
     </ol>
@@ -13,7 +13,7 @@
         <div class="row mb-4">
             <div class="col-12">
                 <div class="alert alert-danger alert-dismissible fade show">
-                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <button type="button" data-bs-dismiss="alert" class="btn-close" aria-label="Tutup"></button>
                     <h4 class="alert-heading"><i class="fas fa-exclamation-triangle"></i> Validasi Error</h4>
                     <ul class="mb-0">
                         @foreach($errors->all() as $error)
@@ -29,7 +29,7 @@
         <div class="row mb-4">
             <div class="col-12">
                 <div class="alert alert-{{ session('error') ? 'danger' : 'success' }} alert-dismissible fade show">
-                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                    <button type="button" data-bs-dismiss="alert" class="btn-close" aria-label="Tutup"></button>
                     <i class="fas fa-{{ session('error') ? 'times-circle' : 'check-circle' }}"></i> {{ session('message') }}
                 </div>
             </div>
@@ -46,7 +46,7 @@
                         <div class="row">
                             <div class="col-md-2 mb-3">
                                 <label for="unit_id" class="">Unit</label>
-                                <select class="form-control @error('unit_id') is-invalid @enderror" id="unit_id" name="unit_id" required>
+                                <select class="form-select @error('unit_id') is-invalid @enderror" id="unit_id" name="unit_id" required>
                                     <option value="">Pilih Unit</option>
                                     @foreach ($units as $unitItem)
                                         <option value="{{ $unitItem->id }}" {{ request('unit_id') == $unitItem->id ? 'selected' : '' }}>
@@ -64,7 +64,7 @@
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label for="month" class="">Bulan</label>
-                                        <select class="form-control @error('month') is-invalid @enderror" id="month" name="month" required>
+                                        <select class="form-select @error('month') is-invalid @enderror" id="month" name="month" required>
                                             @for ($m = 1; $m <= 12; $m++)
                                                 <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
                                                     {{ \Carbon\Carbon::create()->month($m)->format('F') }}
@@ -80,7 +80,7 @@
 
                                     <div class="col-md-6 mb-3">
                                         <label for="year" class="">Tahun</label>
-                                        <select class="form-control @error('year') is-invalid @enderror" id="year" name="year" required>
+                                        <select class="form-select @error('year') is-invalid @enderror" id="year" name="year" required>
                                             @for ($y = date('Y') - 2; $y <= date('Y') + 1; $y++)
                                                 <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>
                                                     {{ $y }}
@@ -134,10 +134,10 @@
                             
                             <!-- Filter Buttons -->
                             <div class="col-md-3 mb-3 d-flex align-items-end">
-                                <button type="submit" class="btn btn-sm btn-primary mr-2">
+                                <button type="submit" class="btn btn-sm btn-primary me-2">
                                     <i class="fas fa-search"></i> Hitung
                                 </button>
-                                <a href="{{ route('receipt.contribution.unit.index') }}" class="btn btn-sm btn-secondary  mr-2">
+                                <a href="{{ route('receipt.contribution.unit.index') }}" class="btn btn-sm btn-secondary me-2">
                                     <i class="fas fa-redo"></i> Reset
                                 </a>
                                 
@@ -163,14 +163,14 @@
                 <div class="card-body" >
                     <!-- Header -->
                     <div class="mb-4">
-                        <h3 class="text-center mb-0"><strong>Tanda Terima Kontribusi</strong></h3>
+                        <h2 class="text-center mb-0"><strong>Tanda Terima Kontribusi</strong></h2>
                         <div class="row">
 
                             <div class="col-md-6">
                                 <h4><strong>Bulan:</strong> {{ \Carbon\Carbon::create()->month($month)->locale('id')->translatedFormat('F') }} {{ $year }}</h4>
                                 <h4><strong>Unit:</strong> {{ $unit->name }}</h4>
                             </div>
-                            <div class="col-md-6 text-right">
+                            <div class="col-md-6 text-end">
                                 <h4><strong>Tanggal Hitung:</strong> {{ isset($existingContribution) && $existingContribution ? $existingContribution->created_at->locale('id')->translatedFormat('d F Y') : \Carbon\Carbon::now()->locale('id')->translatedFormat('d F Y') }}</h4>
                                 @if(isset($createdAtComparison) && $createdAtComparison)
                                     <p class="mb-0 mt-2">
@@ -185,7 +185,7 @@
 
                     <!-- Attendance Table -->
                     <div class="mb-4">
-                        <h5 class="mb-3"><strong>Absensi</strong></h5>
+                        <h3 class="h5 mb-3"><strong>Absensi</strong></h3>
                         <div class="table-responsive">
                             <table class="table table-bordered table-sm">
                                 <thead class="thead-light">
@@ -238,7 +238,7 @@
                                 </tbody>
                                 <tfoot class="thead-light">
                                     <tr class="text-center">
-                                        <th colspan="3" class="text-right">Total per Week:</th>
+                                        <th colspan="3" class="text-end">Total per Week:</th>
                                         @foreach ([1, 2, 3, 4, 5] as $weekNum)
                                             <th>{{ $weekTotals[$weekNum] }}</th>
                                         @endforeach
@@ -251,7 +251,7 @@
 
                     <!-- Contribution Table -->
                     <div class="mb-4">
-                        <h5 class="mb-3"><strong>Kontribusi</strong></h5>
+                        <h3 class="h5 mb-3"><strong>Kontribusi</strong></h3>
                         <div class="table-responsive">
                             <table class="table table-bordered table-sm">
                                 <thead class="thead-light">
@@ -278,20 +278,20 @@
                                             <td class="text-center">{{ number_format($data['multiplier'], 2) }}</td>
                                             <td class="text-center">{{ $data['is_pj']=="0" ? '' : $data['is_pj'] }}</td>
                                             <td class="text-center">{{ number_format($data['final_value'], 2) }}</td>
-                                            <td class="text-right">Rp {{ number_format($nominalPerMeeting, 0, ',', '.') }}</td>
-                                            <td class="text-right">Rp {{ number_format($data['total_amount'], 0, ',', '.') }}</td>
+                                            <td class="text-end">Rp {{ number_format($nominalPerMeeting, 0, ',', '.') }}</td>
+                                            <td class="text-end">Rp {{ number_format($data['total_amount'], 0, ',', '.') }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                                 <tfoot class="thead-light">
                                     <tr>
-                                        <th colspan="3" class="text-right">Total:</th>
+                                        <th colspan="3" class="text-end">Total:</th>
                                         <th class="text-center">{{ $totalAttendance }}</th>
                                         <th class="text-center"></th>
                                         <th class="text-center"></th>
                                         <th class="text-center">{{ number_format($totalFinalValue, 2) }}</th>
                                         <th></th>
-                                        <th class="text-right">
+                                        <th class="text-end">
                                             <strong>Rp {{ number_format($totalContribution, 0, ',', '.') }}</strong>
                                         </th>
                                     </tr>
@@ -321,31 +321,31 @@
                             <table class="table table-sm">
                                 <tr>
                                     <td><strong>Uang Kontribusi:</strong></td>
-                                    <td class="text-right"><strong>Rp {{ number_format($contributionAmount, 0, ',', '.') }}</strong></td>
+                                    <td class="text-end"><strong>Rp {{ number_format($contributionAmount, 0, ',', '.') }}</strong></td>
                                 </tr>
                                 <tr>
                                     <td>65% PJ:</td>
-                                    <td class="text-right">Rp {{ number_format($pjShare, 0, ',', '.') }}</td>
+                                    <td class="text-end">Rp {{ number_format($pjShare, 0, ',', '.') }}</td>
                                 </tr>
                                 <tr>
                                     <td>20% KAS:</td>
-                                    <td class="text-right">Rp {{ number_format($kasShare, 0, ',', '.') }}</td>
+                                    <td class="text-end">Rp {{ number_format($kasShare, 0, ',', '.') }}</td>
                                 </tr>
                                 <tr>
                                     <td>15% Tabungan:</td>
-                                    <td class="text-right">Rp {{ number_format($savingsShare, 0, ',', '.') }}</td>
+                                    <td class="text-end">Rp {{ number_format($savingsShare, 0, ',', '.') }}</td>
                                 </tr>
                                  <tr class="bg-success">
                                     <td><strong>Total Transfer Ke Komwil:</strong></td>
-                                    <td class="text-right"><strong>Rp {{ number_format($savingsShare + $kasShare, 0, ',', '.') }}</strong></td>
+                                    <td class="text-end"><strong>Rp {{ number_format($savingsShare + $kasShare, 0, ',', '.') }}</strong></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Nominal Pertemuan:</strong></td>
-                                    <td class="text-right"><strong>Rp {{ number_format($nominalPerMeeting, 0, ',', '.') }}</strong></td>
+                                    <td class="text-end"><strong>Rp {{ number_format($nominalPerMeeting, 0, ',', '.') }}</strong></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Selisih:</strong></td>
-                                    <td class="text-right"><strong>Rp {{ number_format($difference, 0, ',', '.') }}</strong></td>
+                                    <td class="text-end"><strong>Rp {{ number_format($difference, 0, ',', '.') }}</strong></td>
                                 </tr>
                             </table>
                         </div>

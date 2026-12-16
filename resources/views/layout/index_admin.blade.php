@@ -9,36 +9,28 @@
     @yield('style')
 </head>
 
-<body class="hold-transition sidebar-mini">
-    {{-- `sidebar-collapse` sengaja tidak dikunci: AdminLTE melipat sidebar otomatis <=992px
-         dan membukanya di desktop, sehingga label menu langsung terbaca. --}}
+{{-- Shell Bootstrap 5.3.0. `sidebar-collapse` = sidebar terlipat (ikon saja) sebagai
+     default desktop; pilihan pengguna diingat oleh assets/js/sip-shell.js.
+     Di <=991px sidebar menjadi off-canvas dan kelas `sidebar-open` menggesernya masuk. --}}
+<body class="sidebar-collapse">
+    <a class="sip-skip-link" href="#main-content">Lewati ke konten</a>
     <div class="wrapper">
 
-        <!-- Preloader -->
-        <div class="preloader flex-column justify-content-center align-items-center">
-            {{-- <img class="animation__shake" src="{{ asset('assets') }}/dist/img/logo.png" alt="DealDuluLogo"
-                height="60" width="60"> --}}
-        </div>
-
-        <!-- Navbar -->
-        @include('partials.navbar')
-        <!-- /.navbar -->
-
-        <!-- Main Sidebar Container -->
-        <aside class="main-sidebar sidebar-dark-primary elevation-4">
-            <!-- Brand Logo -->
+        <!-- Sidebar -->
+        <aside class="main-sidebar elevation-4">
             <a href="{{ route('dashboard') }}" class="brand-link" aria-label="SIP — ke Dashboard" title="SIP — ke Dashboard">
-                {{-- <img src="{{ asset('assets') }}/dist/img/logo.png" alt="SIP Logo" class="brand-image img-circle elevation-3" style="opacity: .8"> --}}
-                <span class="brand-text font-weight-light">SIP</span>
+                <span class="brand-text fw-light">SIP</span>
             </a>
-
-            <!-- Sidebar -->
             @include('partials.sidebar')
-            <!-- /.sidebar -->
         </aside>
+        <!-- /.sidebar -->
 
-        <!-- Content Wrapper. Contains page content -->
         <div class="content-wrapper">
+            <!-- Navbar -->
+            @include('partials.navbar')
+            <!-- /.navbar -->
+
+            <main id="main-content" tabindex="-1">
             <!-- Content Header (Page header) -->
             @include('partials.header_content')
             <!-- /.content-header -->
@@ -47,10 +39,10 @@
             <section class="content">
                 <div class="container-fluid">
                     @if (session()->has('error'))
-                        <div class="alert alert-{{ session()->get('error') ? 'danger' : 'success' }} alert-dismissible">
-                            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-                            <h5><i class="icon fas fa-{{ session()->get('error') ? 'ban' : 'check' }}"></i>
-                                {{ session()->get('error') ? 'Error' : 'Sucess' }}</h5>
+                        <div class="alert alert-{{ session()->get('error') ? 'danger' : 'success' }} alert-dismissible fade show" role="alert">
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                            <h3 class="h5 alert-heading"><i class="fas fa-{{ session()->get('error') ? 'ban' : 'check' }}"></i>
+                                {{ session()->get('error') ? 'Error' : 'Success' }}</h3>
                             {{ session()->get('message') }}
                         </div>
                     @endif
@@ -58,73 +50,39 @@
                 </div><!-- /.container-fluid -->
             </section>
             <!-- /.content -->
+            </main>
+
+            <footer class="main-footer">
+                <span><strong>Copyright &copy; 2023 <a href="#">Satria Muda Indonesia Komwil Jakarta Barat</a>.</strong>
+                    All rights reserved.</span>
+                <span class="d-none d-sm-inline-block"><b>Version</b> 1.1.0</span>
+            </footer>
         </div>
         <!-- /.content-wrapper -->
-        <footer class="main-footer">
-            <strong>Copyright &copy; 2023 <a href="#">Satria Muda Indonesia Komwil Jakarta Barat</a>.</strong>
-            All rights reserved.
-            <div class="float-right d-none d-sm-inline-block">
-                <b>Version</b> 1.1.0
-            </div>
-        </footer>
-
-        <!-- Control Sidebar -->
-        <aside class="control-sidebar control-sidebar-dark">
-            <!-- Control sidebar content goes here -->
-        </aside>
-        <!-- /.control-sidebar -->
     </div>
     <!-- ./wrapper -->
 
-    <!-- jQuery -->
+    <!-- jQuery (dipakai plugin: DataTables, Select2, Agora) -->
     <script src="{{ asset('assets') }}/plugins/jquery/jquery.min.js"></script>
-    <!-- jQuery UI 1.11.4 -->
-    <script src="{{ asset('assets') }}/plugins/jquery-ui/jquery-ui.min.js"></script>
-    <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
-    <script>
-        $.widget.bridge('uibutton', $.ui.button)
-    </script>
-    <!-- Bootstrap 4 -->
-    <script src="{{ asset('assets') }}/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <!-- ChartJS -->
-    <script src="{{ asset('assets') }}/plugins/chart.js/Chart.min.js"></script>
-    <!-- Sparkline -->
-    <script src="{{ asset('assets') }}/plugins/sparklines/sparkline.js"></script>
-    <!-- JQVMap -->
-    <script src="{{ asset('assets') }}/plugins/jqvmap/jquery.vmap.min.js"></script>
-    {{-- <script src="{{ asset('assets') }}/plugins/jqvmap/maps/jquery.vmap.usa.js"></script> --}}
-    <!-- jQuery Knob Chart -->
-    <script src="{{ asset('assets') }}/plugins/jquery-knob/jquery.knob.min.js"></script>
-    <!-- daterangepicker -->
-    <script src="{{ asset('assets') }}/plugins/moment/moment.min.js"></script>
-    <script src="{{ asset('assets') }}/plugins/daterangepicker/daterangepicker.js"></script>
-    <!-- Tempusdominus Bootstrap 4 -->
-    <script src="{{ asset('assets') }}/plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
-    <!-- Summernote -->
-    <script src="{{ asset('assets') }}/plugins/summernote/summernote-bs4.min.js"></script>
-    <!-- overlayScrollbars -->
-    <script src="{{ asset('assets') }}/plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js"></script>
-    <!-- AdminLTE App -->
-    <script src="{{ asset('assets') }}/dist/js/adminlte.js"></script>
-    <!-- AdminLTE for demo purposes -->
-    {{-- <script src="{{asset("assets")}}/dist/js/demo.js"></script>     --}}
-    <!-- AdminLTE dashboard demo (This is only for demo purposes) -->
-    <script src="{{ asset('assets') }}/dist/js/pages/dashboard.js"></script>
+    <!-- Bootstrap 5.3.0 -->
+    <script src="{{ asset('assets') }}/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- DataTables + integrasi Bootstrap 5 -->
     <script src="{{ asset('assets') }}/plugins/datatables/jquery.dataTables.min.js"></script>
-    <script src="{{ asset('assets') }}/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+    <script src="{{ asset('assets') }}/plugins/datatables-bs5/js/dataTables.bootstrap5.min.js"></script>
     <script src="{{ asset('assets') }}/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
-    <script src="{{ asset('assets') }}/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+    <script src="{{ asset('assets') }}/plugins/datatables-responsive/js/responsive.bootstrap5.min.js"></script>
     <script src="{{ asset('assets') }}/plugins/datatables-buttons/js/dataTables.buttons.min.js"></script>
-    <script src="{{ asset('assets') }}/plugins/datatables-buttons/js/buttons.bootstrap4.min.js"></script>
+    <script src="{{ asset('assets') }}/plugins/datatables-buttons/js/buttons.bootstrap5.min.js"></script>
     <!-- SweetAlert2 -->
     <script src="{{ asset('assets') }}/plugins/sweetalert2/sweetalert2.min.js"></script>
     <!-- Select2 -->
     <script src="{{ asset('assets') }}/plugins/select2/js/select2.full.min.js"></script>
-    <script src="{{ asset('assets') }}/agora/agora.js"></script>
-    <script src="{{ asset('assets') }}/agora/index.js"></script>
-    <script src="https://cdn.ckeditor.com/ckeditor5/29.2.0/classic/ckeditor.js"></script>
+    <!-- Shell admin (toggle sidebar, treeview, pencarian menu) -->
+    <script src="{{ asset('assets') }}/js/sip-shell.js?v={{ @filemtime(public_path('assets/js/sip-shell.js')) ?: '1' }}"></script>
     <script>
-        $('.select2').select2()
+        $('.select2').select2({
+            theme: 'bootstrap-5'
+        })
 
         function delete_confirmation(e, event) {
             event.preventDefault()
@@ -133,8 +91,8 @@
                 text: "Delete this!",
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#3085d6',
-                cancelButtonColor: '#d33',
+                confirmButtonColor: '#0069d9',
+                cancelButtonColor: '#bd2130',
                 confirmButtonText: 'Yes, delete it!'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -221,6 +179,7 @@
             appendParams("per_page", value)
         }
     </script>
+    @stack('scripts')
     @yield('script')
 </body>
 

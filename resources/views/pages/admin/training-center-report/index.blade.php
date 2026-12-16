@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Laporan TC")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item"><a href="{{ route('member.index') }}">Manajemen Pesilat</a></li>
     <li class="breadcrumb-item active">Buat Laporan TC</li>
 </ol>
@@ -11,9 +11,9 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-chart-line"></i> Daftar Laporan TC
-                </h3>
+                </h2>
                 <div class="card-tools">
                     <a href="{{ route('training-center-report.create') }}" class="btn btn-sm btn-success">
                         <i class="fas fa-plus"></i> Tambah Laporan

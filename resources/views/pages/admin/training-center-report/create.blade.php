@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Buat Laporan TC")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item"><a href="{{ route('member.index') }}">Manajemen Pesilat</a></li>
     <li class="breadcrumb-item"><a href="{{ route('training-center-report.index') }}">Buat Laporan TC</a></li>
     <li class="breadcrumb-item active">Buat Baru</li>
@@ -12,9 +12,9 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-chart-bar"></i> Laporan Performa Pelatihan
-                </h3>
+                </h2>
                 <div class="card-tools">
                     <a href="{{ route('training-center-report.index') }}" class="btn btn-sm btn-secondary">
                         <i class="fas fa-arrow-left"></i> Kembali
@@ -40,17 +40,17 @@
                     <!-- Selection Section -->
                     <div class="card card-info mb-4">
                         <div class="card-header">
-                            <h3 class="card-title">
+                            <h2 class="card-title">
                                 <i class="fas fa-search"></i> Pilih Pusat Pelatihan & Tanggal
-                            </h3>
+                            </h2>
                         </div>
                         <div class="card-body">
                             <div class="row">
                                 <!-- Training Center -->
                                 <div class="col-md-4">
-                                    <div class="form-group">
+                                    <div class="mb-3">
                                         <label for="training_center_id" class="">Pusat Pelatihan <span class="text-danger">*</span></label>
-                                        <select class="form-control @error('training_center_id') is-invalid @enderror" 
+                                        <select class="form-select @error('training_center_id') is-invalid @enderror" 
                                                 id="training_center_id"
                                                 name="training_center_id" 
                                                 required>
@@ -69,7 +69,7 @@
 
                                 <!-- Training Date -->
                                 <div class="col-md-4">
-                                    <div class="form-group">
+                                    <div class="mb-3">
                                         <label for="training_date" class="">Tanggal Pelatihan <span class="text-danger">*</span></label>
                                         <input type="date" class="form-control @error('training_date') is-invalid @enderror" 
                                                id="training_date" 
@@ -84,9 +84,9 @@
 
                                 <!-- Training Type -->
                                 <div class="col-md-4">
-                                    <div class="form-group">
+                                    <div class="mb-3">
                                         <label for="training_type" class="">Jenis Pelatihan <span class="text-danger">*</span></label>
-                                        <select class="form-control @error('training_type') is-invalid @enderror" 
+                                        <select class="form-select @error('training_type') is-invalid @enderror" 
                                                 id="training_type"
                                                 name="training_type" 
                                                 required>
@@ -112,7 +112,7 @@
                     <!-- Loading Indicator -->
                     <div id="loadingIndicator" class="text-center mb-4" style="display: none;">
                         <div class="spinner-border text-primary" role="status">
-                            <span class="sr-only">Loading...</span>
+                            <span class="visually-hidden">Loading...</span>
                         </div>
                         <p class="mt-2">Memuat data anggota...</p>
                     </div>
@@ -160,9 +160,9 @@
                     <div id="membersTableContainer" style="display: none;">
                         <div class="card card-primary mb-4">
                             <div class="card-header">
-                                <h3 class="card-title">
+                                <h2 class="card-title">
                                     <i class="fas fa-edit"></i> Input Performa Anggota
-                                </h3>
+                                </h2>
                             </div>
                             <div class="card-body">
                                 <div id="noMembersAlert" class="alert alert-warning" style="display: none;">

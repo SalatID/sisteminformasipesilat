@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title", isset($coach) ? "Edit Pelatih" : "Tambah Pelatih")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item"><a href="{{ route('coach.index') }}">Manajemen Pelatih</a></li>
     <li class="breadcrumb-item active">{{ isset($coach) ? "Edit Pelatih" : "Tambah Pelatih" }}</li>
 </ol>
@@ -12,7 +12,7 @@
         <!-- Coach Data Form Card -->
         <div class="card mb-3">
             <div class="card-header">
-                <h3 class="card-title">{{ isset($coach) ? "Edit Data Pelatih" : "Tambah Data Pelatih Baru" }}</h3>
+                <h2 class="card-title">{{ isset($coach) ? "Edit Data Pelatih" : "Tambah Data Pelatih Baru" }}</h2>
             </div>
             <div class="card-body">
                 @if ($errors->any())
@@ -33,7 +33,7 @@
                         @method('PUT')
                     @endif
 
-                    <div class="form-group mb-3">
+                    <div class="mb-3 mb-3">
                         <label for="name" class="">Nama Pelatih <span class="text-danger">*</span></label>
                         <input type="text" class="form-control @error('name') is-invalid @enderror" 
                                id="name" 
@@ -46,9 +46,9 @@
                         @enderror
                     </div>
 
-                    <div class="form-group mb-3">
+                    <div class="mb-3 mb-3">
                         <label for="ts_id" class="">Tingkat Sabuk (TS) <span class="text-danger">*</span></label>
-                        <select class="form-control @error('ts_id') is-invalid @enderror" 
+                        <select class="form-select @error('ts_id') is-invalid @enderror" 
                                 id="ts_id" 
                                 name="ts_id" 
                                 required>
@@ -66,9 +66,9 @@
                     </div>
 
                     {{-- Level tarif: hanya muncul bila jenjang punya >1 varian (ST A / ST B). --}}
-                    <div class="form-group mb-3" id="tsVariantWrapper" style="display:none;">
+                    <div class="mb-3 mb-3" id="tsVariantWrapper" style="display:none;">
                         <label for="ts_variant_id" class="">Level <span class="text-danger">*</span></label>
-                        <select class="form-control @error('ts_variant_id') is-invalid @enderror"
+                        <select class="form-select @error('ts_variant_id') is-invalid @enderror"
                                 id="ts_variant_id"
                                 name="ts_variant_id">
                             <option value="">-- Pilih Level --</option>
@@ -80,14 +80,14 @@
                     </div>
 
                     {{-- Jenjang dengan satu varian: nilainya dikirim otomatis (tanpa pilihan). --}}
-                    <div class="form-group mb-3" id="tsVariantSingle" style="display:none;">
+                    <div class="mb-3 mb-3" id="tsVariantSingle" style="display:none;">
                         <label class="">Level</label>
                         <input type="text" class="form-control" id="tsVariantSingleLabel" value="" readonly disabled>
                         <input type="hidden" name="ts_variant_id" id="tsVariantSingleValue" value="" disabled>
                         <small class="form-text text-muted">Jenjang ini hanya punya satu tarif.</small>
                     </div>
 
-                    <div class="form-group mb-3">
+                    <div class="mb-3 mb-3">
                         <label for="nomor_whatsapp" class="">Nomor WhatsApp</label>
                         <input type="text" class="form-control @error('nomor_whatsapp') is-invalid @enderror"
                                id="nomor_whatsapp"
@@ -100,7 +100,7 @@
                         @enderror
                     </div>
 
-                    <div class="form-group">
+                    <div class="mb-3">
                         <button type="submit" class="btn btn-primary me-2">
                             <i class="fas fa-save"></i> {{ isset($coach) ? 'Perbarui' : 'Simpan' }}
                         </button>
@@ -116,22 +116,22 @@
         @if(isset($coach))
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-certificate"></i> Manajemen Riwayat Ujian
-                </h3>
+                </h2>
             </div>
             <div class="card-body">
                 <!-- Add Exam Form -->
                 <div class="card card-primary card-outline mb-3">
                     <div class="card-header">
-                        <h5 class="card-title"><i class="fas fa-plus"></i> Tambah Riwayat Ujian</h5>
+                        <h3 class="h5 card-title"><i class="fas fa-plus"></i> Tambah Riwayat Ujian</h3>
                     </div>
                     <div class="card-body">
                         <form action="{{ route('coach.exam.store', $coach->id) }}" method="POST">
                             @csrf
                             <div class="row">
                                 <div class="col-md-6">
-                                    <div class="form-group mb-3">
+                                    <div class="mb-3 mb-3">
                                         <label for="exam_date" class="">Tanggal Ujian (Mulai) <span class="text-danger">*</span></label>
                                         <input type="date" class="form-control @error('exam_date') is-invalid @enderror" 
                                                id="exam_date" 
@@ -144,7 +144,7 @@
                                     </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <div class="form-group mb-3">
+                                    <div class="mb-3 mb-3">
                                         <label for="exam_end_date" class="">Tanggal Ujian (Selesai) <span class="text-danger">*</span></label>
                                         <input type="date" class="form-control @error('exam_end_date') is-invalid @enderror" 
                                                id="exam_end_date" 
@@ -159,7 +159,7 @@
                             </div>
                             <div class="row">
                                 <div class="col-md-6">
-                                    <div class="form-group mb-3">
+                                    <div class="mb-3 mb-3">
                                         <label for="exam_location" class="">Lokasi Ujian <span class="text-danger">*</span></label>
                                         <input type="text" class="form-control @error('exam_location') is-invalid @enderror" 
                                                id="exam_location" 
@@ -173,7 +173,7 @@
                                     </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <div class="form-group mb-3">
+                                    <div class="mb-3 mb-3">
                                         <label for="organizer" class="">Penyelenggara Ujian</label>
                                         <input type="text" class="form-control @error('organizer') is-invalid @enderror" 
                                                id="organizer" 
@@ -188,9 +188,9 @@
                             </div>
                             <div class="row">
                                 <div class="col-md-6">
-                                    <div class="form-group mb-3">
+                                    <div class="mb-3 mb-3">
                                         <label for="ts_before" class="">Tingkat Sabuk Sebelum Ujian</label>
-                                        <select class="form-control @error('ts_before') is-invalid @enderror" 
+                                        <select class="form-select @error('ts_before') is-invalid @enderror" 
                                                 id="ts_before" 
                                                 name="ts_before">
                                             <option value="">-- Pilih Tingkat Sabuk --</option>
@@ -207,9 +207,9 @@
                                     </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <div class="form-group mb-3">
+                                    <div class="mb-3 mb-3">
                                         <label for="ts_after" class="">Tingkat Sabuk Sesudah Ujian</label>
-                                        <select class="form-control @error('ts_after') is-invalid @enderror" 
+                                        <select class="form-select @error('ts_after') is-invalid @enderror" 
                                                 id="ts_after" 
                                                 name="ts_after">
                                             <option value="">-- Pilih Tingkat Sabuk --</option>
@@ -228,7 +228,7 @@
                             </div>
                             <div class="row">
                                 <div class="col-md-12">
-                                    <div class="form-group mb-3">
+                                    <div class="mb-3 mb-3">
                                         <label for="notes" class="">Catatan</label>
                                         <textarea class="form-control @error('notes') is-invalid @enderror" 
                                                   id="notes" 

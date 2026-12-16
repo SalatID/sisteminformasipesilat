@@ -13,11 +13,11 @@
 </head>
 
 <body>
-   
-    
+    <a class="sip-skip-link" href="#main-content">Lewati ke konten</a>
+    <main id="main-content" tabindex="-1">
     @yield('content')
+    </main>
 
-   
     @yield('script')
 </body>
 

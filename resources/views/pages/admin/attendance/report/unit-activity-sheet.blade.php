@@ -185,7 +185,7 @@
 
                     <div class="act-mid">
                         @if ($row['is_training'])
-                            <h3>Latihan Rutin</h3>
+                            <h2>Latihan Rutin</h2>
                             <div class="act-meta">
                                 Pelatih: <b>{{ $row['coaches']->isNotEmpty() ? $row['coaches']->implode(', ') : '-' }}</b>
                                 &nbsp;·&nbsp; Total hadir <b>{{ $row['new_member'] + $row['old_member'] }}</b> pesilat
@@ -195,7 +195,7 @@
                                 <span class="act-chip">Anggota lama {{ $row['old_member'] }}</span>
                             </div>
                         @else
-                            <h3>Tidak ada latihan</h3>
+                            <h2>Tidak ada latihan</h2>
                             <div class="act-meta">Jadwal latihan pada tanggal ini ditiadakan.</div>
                         @endif
                     </div>

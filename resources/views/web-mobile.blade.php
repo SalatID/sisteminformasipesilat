@@ -9,7 +9,7 @@
                     <div class="mb-4">
                         <img src="{{ asset('assets/dist/img/logo-smi.png') }}" alt="Logo SMI" class="img-fluid mb-3" style="max-width: 150px; opacity: 0.95;">
                     </div>
-                    <h1 class="h2 font-weight-bold mb-3">{{config('services.webenv.app_name')}}</h1>
+                    <h1 class="h2 fw-bold mb-3">{{config('services.webenv.app_name')}}</h1>
                     <p class="mb-3" style="font-size: 1rem;">Sistem Manajemen Informasi Pesilat yang Modern dan Terintegrasi</p>
                     <p class="small mb-4" style="font-size: .875rem;">Platform digital untuk mengelola data pesilat, absensi, dan pelaporan di PPS Satria Muda Indonesia Komwil Jakarta Barat</p>
                     <div class="d-flex flex-column  mx-auto" style="max-width: 300px;">
@@ -27,7 +27,7 @@
         <div class="container px-3">
             <div class="row mb-3">
                 <div class="col-12 text-center">
-                    <h2 class="h3 font-weight-bold mb-2">Fitur Unggulan</h2>
+                    <h2 class="h3 fw-bold mb-2">Fitur Unggulan</h2>
                     <p class="text-muted small">Kelola data pesilat dengan mudah</p>
                 </div>
             </div>
@@ -42,7 +42,7 @@
                                     <i class="fas fa-user-ninja"></i>
                                 </div>
                                 <div>
-                                    <h5 class="font-weight-bold mb-2" style="font-size: 1rem;">Manajemen Data Pesilat</h5>
+                                    <h3 class="h5 fw-bold mb-2" style="font-size: 1rem;">Manajemen Data Pesilat</h3>
                                     <p class="text-muted mb-0 small">Kelola informasi lengkap pesilat termasuk profil, riwayat latihan, dan prestasi</p>
                                 </div>
                             </div>
@@ -59,7 +59,7 @@
                                     <i class="fas fa-clipboard-check"></i>
                                 </div>
                                 <div>
-                                    <h5 class="font-weight-bold mb-2" style="font-size: 1rem;">Sistem Absensi Digital</h5>
+                                    <h3 class="h5 fw-bold mb-2" style="font-size: 1rem;">Sistem Absensi Digital</h3>
                                     <p class="text-muted mb-0 small">Catat kehadiran pesilat secara real-time dengan sistem yang akurat</p>
                                 </div>
                             </div>
@@ -76,7 +76,7 @@
                                     <i class="fas fa-chart-bar"></i>
                                 </div>
                                 <div>
-                                    <h5 class="font-weight-bold mb-2" style="font-size: 1rem;">Laporan Kehadiran</h5>
+                                    <h3 class="h5 fw-bold mb-2" style="font-size: 1rem;">Laporan Kehadiran</h3>
                                     <p class="text-muted mb-0 small">Generate laporan kehadiran lengkap dengan statistik dan analisis</p>
                                 </div>
                             </div>
@@ -93,7 +93,7 @@
                                     <i class="fas fa-shield-alt"></i>
                                 </div>
                                 <div>
-                                    <h5 class="font-weight-bold mb-2" style="font-size: 1rem;">Keamanan Data</h5>
+                                    <h3 class="h5 fw-bold mb-2" style="font-size: 1rem;">Keamanan Data</h3>
                                     <p class="text-muted mb-0 small">Data pesilat tersimpan aman dengan enkripsi dan sistem keamanan berlapis</p>
                                 </div>
                             </div>
@@ -110,7 +110,7 @@
                                     <i class="fas fa-mobile-alt"></i>
                                 </div>
                                 <div>
-                                    <h5 class="font-weight-bold mb-2" style="font-size: 1rem;">Mobile Friendly</h5>
+                                    <h3 class="h5 fw-bold mb-2" style="font-size: 1rem;">Mobile Friendly</h3>
                                     <p class="text-muted mb-0 small">Akses sistem dari smartphone dengan tampilan yang optimal</p>
                                 </div>
                             </div>
@@ -127,7 +127,7 @@
                                     <i class="fas fa-users"></i>
                                 </div>
                                 <div>
-                                    <h5 class="font-weight-bold mb-2" style="font-size: 1rem;">Multi User Management</h5>
+                                    <h3 class="h5 fw-bold mb-2" style="font-size: 1rem;">Multi User Management</h3>
                                     <p class="text-muted mb-0 small">Kelola hak akses untuk pelatih, admin, dan pesilat dengan fleksibel</p>
                                 </div>
                             </div>
@@ -144,13 +144,13 @@
             <div class="row">
                 <div class="col-12 text-center mb-4">
                     <img src="{{ asset('assets/dist/img/logo-smi.png') }}" alt="Logo SMI" class="img-fluid mb-3" style="max-width: 120px;">
-                    <h5 class="font-weight-bold mb-2">PPS Satria Muda Indonesia</h5>
+                    <h3 class="h5 fw-bold mb-2">PPS Satria Muda Indonesia</h3>
                     <p class="text-muted small">Komwil Jakarta Barat</p>
                 </div>
                 <div class="col-12">
-                    <h2 class="h4 font-weight-bold mb-3">Tentang Sistem Kami</h2>
+                    <h2 class="h4 fw-bold mb-3">Tentang Sistem Kami</h2>
                     <p class="mb-3 small">Sistem Informasi Pesilat adalah platform digital yang dirancang khusus untuk memudahkan pengelolaan informasi dan administrasi pesilat di PPS Satria Muda Indonesia Komwil Jakarta Barat</p>
-                    <p class="mb-3 small font-weight-bold">Sistem ini membantu dalam:</p>
+                    <p class="mb-3 small fw-bold">Sistem ini membantu dalam:</p>
                     <ul class="list-unstyled small">
                         <li class="mb-2">
                             <i class="fas fa-check-circle text-success me-2"></i>

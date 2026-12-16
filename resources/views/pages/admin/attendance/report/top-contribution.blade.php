@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section('title', $pageTitle)
 @section('breadcrumb')
-    <ol class="breadcrumb float-sm-right">
+    <ol class="breadcrumb float-sm-end">
         <li class="breadcrumb-item active">Manajemen Absensi</li>
         <li class="breadcrumb-item active">{{ $pageTitle }}</li>
     </ol>
@@ -24,13 +24,13 @@
                         </div>
                         <div class="col-md-3 mb-3">
                             <label for="type" class="">Tipe Laporan</label>
-                            <select class="form-control" id="type" name="type">
+                            <select class="form-select" id="type" name="type">
                                 <option value="greatest" {{ $type === 'greatest' ? 'selected' : '' }}>10 Teratas</option>
                                 <option value="lowest" {{ $type === 'lowest' ? 'selected' : '' }}>10 Terendah</option>
                             </select>
                         </div>
                         <div class="col-md-5 mb-3 d-flex align-items-end">
-                            <button type="submit" class="btn btn-sm btn-primary mr-2">
+                            <button type="submit" class="btn btn-sm btn-primary me-2">
                                 <i class="fas fa-search"></i> Cari
                             </button>
                             <a href="{{ route('report.contribution.top') }}" class="btn btn-sm btn-secondary">
@@ -48,7 +48,7 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">{{ $pageTitle }} ({{ \Carbon\Carbon::parse($startPeriod)->locale('id')->translatedFormat('F Y') }} - {{ \Carbon\Carbon::parse($endPeriod)->locale('id')->translatedFormat('F Y') }})</h3>
+                <h2 class="card-title">{{ $pageTitle }} ({{ \Carbon\Carbon::parse($startPeriod)->locale('id')->translatedFormat('F Y') }} - {{ \Carbon\Carbon::parse($endPeriod)->locale('id')->translatedFormat('F Y') }})</h2>
             </div>
             <div class="card-body table-responsive">
                 <table class="table table-bordered table-striped table-hover">
@@ -58,9 +58,9 @@
                             <th>Nama Pelatih</th>
                             <th>TS</th>
                             @foreach ($months as $month)
-                                <th class="text-right" style="min-width: 100px;">{{ \Carbon\Carbon::parse($month . '-01')->locale('id')->translatedFormat('M Y') }}</th>
+                                <th class="text-end" style="min-width: 100px;">{{ \Carbon\Carbon::parse($month . '-01')->locale('id')->translatedFormat('M Y') }}</th>
                             @endforeach
-                            <th class="text-right bg-success">Total</th>
+                            <th class="text-end bg-success">Total</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -71,9 +71,9 @@
                                 <td>{{ $coach['tingkatan_sabuk'] }}</td>
                                 @foreach ($months as $month)
                                     @php $val = $coach['months'][$month] ?? 0; @endphp
-                                    <td class="text-right">{{ $val ? number_format($val, 0, ',', '.') : '-' }}</td>
+                                    <td class="text-end">{{ $val ? number_format($val, 0, ',', '.') : '-' }}</td>
                                 @endforeach
-                                <td class="text-right bg-success">
+                                <td class="text-end bg-success">
                                     <strong>{{ $coach['total_contribution'] ? number_format($coach['total_contribution'], 0, ',', '.') : '-' }}</strong>
                                 </td>
                             </tr>

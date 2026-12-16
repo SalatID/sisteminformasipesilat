@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Permission List")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     {{-- <li class="breadcrumb-item"><a href="#">User Management</a></li> --}}
     <li class="breadcrumb-item active">User Management</li>
     <li class="breadcrumb-item active">Permission List</li>
@@ -11,7 +11,7 @@
 <div class="row">
     @can('permission_create')
     <div class="col-12 d-flex justify-content-end mb-3">
-        <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addPermissionModal"> <i class="fas fa-plus"></i> Add Permission</button>
+        <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addPermissionModal"> <i class="fas fa-plus"></i> Add Permission</button>
     </div>
     @endcan
     <div class="col-md-12">
@@ -29,7 +29,7 @@
                 @foreach ($permissions as $item)
                 <tr>
                     <td class="text-center">{{$i++}}</td>
-                    <td class="text-left">{{$item->name}}</td>
+                    <td class="text-start">{{$item->name}}</td>
                     <td class="text-center">{{$item->created_at}}</td>
                     <td class="text-center">
                         @include('partials.button_action',["permision"=>"permission","params"=>$item->id,"target"=>"permissions"])
@@ -48,16 +48,14 @@
               @csrf
         <div class="modal-header">
           <h5 class="modal-title" id="addPermissionModalLabel">Add Permission</h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
+          <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
         </div>
         <div class="modal-body">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="all">
                     <label class="form-check-label">All</label>
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="name">Name</label>
                     <input class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}" type="text" name="name" id="name" placeholder="Permission Name" required>
                     @if($errors->has('name'))
@@ -67,7 +65,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
         </form>
@@ -84,12 +82,10 @@
             <input type="hidden" name="id">
             <div class="modal-header">
                 <h5 class="modal-title" id="editPermissionModalLabel">Edit Permission</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="name">Name</label>
                     <input class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}" type="text" name="name" id="name" placeholder="Permission Name" required>
                     @if($errors->has('name'))
@@ -99,7 +95,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
         </form>
@@ -117,7 +113,7 @@
                 $('input[name="name"]',$('#editPermissionModal')).val(data.name)
                 action = $('#editPermissionForm').attr('action')
                 $('#editPermissionForm').attr('action',action.substring(0, (action.length-1))+id)
-                $('#editPermissionModal').modal('show')
+                bootstrap.Modal.getOrCreateInstance($('#editPermissionModal')[0]).show()
             })
         }
     </script>

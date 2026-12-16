@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section('title', 'Absensi Pelatih')
 @section('breadcrumb')
-    <ol class="breadcrumb float-sm-right">
+    <ol class="breadcrumb float-sm-end">
         {{-- <li class="breadcrumb-item"><a href="#">User Management</a></li> --}}
         <li class="breadcrumb-item active">Manajemen Absensi</li>
         <li class="breadcrumb-item active">Absensi Pelatih</li>
@@ -35,7 +35,7 @@
                             <!-- Status Latihan -->
                             <div class="col-md-4 mb-3">
                                 <label for="attendance_status_filter" class="">Status Latihan</label>
-                                <select class="form-control" id="attendance_status_filter" name="attendance_status">
+                                <select class="form-select" id="attendance_status_filter" name="attendance_status">
                                     <option value="">Semua Status</option>
                                     @foreach (App\Models\Attendance::$attendanceStatusMap as $key => $value)
                                         <option value="{{ $key }}" {{ request('attendance_status') == $key ? 'selected' : '' }}>
@@ -48,7 +48,7 @@
                             <!-- Nama Unit -->
                             <div class="col-md-4 mb-3">
                                 <label for="unit_id_filter" class="">Nama Unit</label>
-                                <select class="form-control" id="unit_id_filter" name="unit_id">
+                                <select class="form-select" id="unit_id_filter" name="unit_id">
                                     <option value="">Semua Unit</option>
                                     @foreach (App\Models\Unit::all() as $unit)
                                         <option value="{{ $unit->id }}" {{ request('unit_id') == $unit->id ? 'selected' : '' }}>
@@ -60,10 +60,10 @@
 
                             <!-- Filter Buttons -->
                             <div class="col-md-8 mb-3 d-flex align-items-end">
-                                <button type="submit" name="filter" value="filter" class="btn btn-sm btn-primary mr-2">
+                                <button type="submit" name="filter" value="filter" class="btn btn-sm btn-primary me-2">
                                     <i class="fas fa-search"></i> Cari
                                 </button>
-                                <button type="submit" name="export" value="json" class="btn btn-sm btn-success mr-2">
+                                <button type="submit" name="export" value="json" class="btn btn-sm btn-success me-2">
                                     <i class="fas fa-file-export"></i> Export JSON
                                 </button>
                                 <a href="{{ route('attendance.coach.index') }}" class="btn btn-sm btn-secondary">
@@ -80,12 +80,12 @@
     <div class="row">
         @can('attendance-coach_create')
             <div class="col-12 d-flex justify-content-end mb-3">
-                <a class="btn btn-primary btn-sm mr-2" href="{{ route('attendance.coach.sync') }}"> <i class="fas fa-plus"></i> Sync Data</a>
+                <a class="btn btn-primary btn-sm me-2" href="{{ route('attendance.coach.sync') }}"> <i class="fas fa-plus"></i> Sync Data</a>
                 @can('attendance-coach_delete')
-                <button class="btn btn-outline-danger btn-sm mr-2" data-toggle="modal" data-target="#deleteRangeModal">
+                <button class="btn btn-outline-danger btn-sm me-2" data-bs-toggle="modal" data-bs-target="#deleteRangeModal">
                     <i class="fas fa-calendar-times"></i> Hapus Libur (Rentang)</button>
                 @endcan
-                <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addAttendanceModal"> <i class="fas fa-plus"></i> Tambah Absensi</button>
+                <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addAttendanceModal"> <i class="fas fa-plus"></i> Tambah Absensi</button>
             </div>
         @endcan
         <div class="col-md-12 table-responsive">
@@ -109,7 +109,7 @@
                     @foreach ($attendances as $item)
                         <tr>
                             <td class="text-center">{{ $i++ }}</td>
-                            <td class="text-left">{{ $item->unit->name }}</td>
+                            <td class="text-start">{{ $item->unit->name }}</td>
                             <td class="text-center">{{ date('Y-m-d', strtotime($item->attendance_date)) }}</td>
                             <td class="text-center">
                                 <span style="font-size:100%" class="badge {{ App\Models\Attendance::mapAttendanceStatusToClass($item->attendance_status) }}">
@@ -140,7 +140,7 @@
                                     'src' => 'attendance.coach',
                                 ])
                                 @can('attendance-coach_notify')
-                                <a href="{{route('attendance.coach.resend.notif', $item->id)}}"><i class="fab fa-telegram"></i></a>
+                                <a href="{{route('attendance.coach.resend.notif', $item->id)}}" aria-label="Kirim ulang notifikasi" title="Kirim ulang notifikasi"><i class="fab fa-telegram" aria-hidden="true"></i></a>
                                 @endcan
                             </td>
                         </tr>
@@ -158,14 +158,12 @@
                     @csrf
                     <div class="modal-header">
                         <h5 class="modal-title" id="addAttendanceModalLabel">Tambah Absensi</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
+                        <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label class="d-block">Mode Input</label>
-                            <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                            <div class="btn-group">
                                 <label class="btn btn-sm btn-outline-primary active">
                                     <input type="radio" name="attendance_mode" value="single" id="mode_single" autocomplete="off" checked>
                                     <i class="fas fa-calendar-day"></i> Satu tanggal
@@ -177,9 +175,9 @@
                             </div>
                         </div>
 
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label class="required" for="unit_id">Nama Unit</label>
-                            <select class="form-control" name="unit_id" id="unit_id" required>
+                            <select class="form-select" name="unit_id" id="unit_id" required>
                                 <option value="">Pilih Nama Unit</option>
                                 @foreach (App\Models\Unit::all() as $unit)
                                     <option value="{{ $unit->id }}"
@@ -193,7 +191,7 @@
                             {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                         </div>
 
-                        <div class="form-group" id="singleDateGroup">
+                        <div class="mb-3" id="singleDateGroup">
                             <label class="required" for="attendance_date">Tanggal Latihan</label>
                             <input class="form-control" type="date" name="attendance_date" id="attendance_date" required>
                             @if ($errors->has('attendance_date'))
@@ -204,7 +202,7 @@
                         <div id="rangeGroup" style="display: none;">
                             <div class="row">
                                 <div class="col-md-6">
-                                    <div class="form-group">
+                                    <div class="mb-3">
                                         <label class="required" for="range_start_date">Tanggal Mulai</label>
                                         <input class="form-control" type="date" name="start_date" id="range_start_date" disabled>
                                         @if ($errors->has('start_date'))
@@ -213,7 +211,7 @@
                                     </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <div class="form-group">
+                                    <div class="mb-3">
                                         <label class="required" for="range_end_date">Tanggal Akhir</label>
                                         <input class="form-control" type="date" name="end_date" id="range_end_date" disabled>
                                         @if ($errors->has('end_date'))
@@ -223,12 +221,12 @@
                                 </div>
                             </div>
 
-                            <div class="form-group">
+                            <div class="mb-3">
                                 <input type="hidden" name="only_training_days" value="0" id="only_training_days_off" disabled>
-                                <div class="custom-control custom-checkbox">
-                                    <input type="checkbox" class="custom-control-input" name="only_training_days"
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" name="only_training_days"
                                         id="only_training_days" value="1" checked disabled>
-                                    <label class="custom-control-label" for="only_training_days">
+                                    <label class="form-check-label" for="only_training_days">
                                         Hanya hari jadwal latihan
                                         <span id="trainingDayLabel" class="text-muted"></span>
                                     </label>
@@ -238,9 +236,9 @@
                             <div class="alert alert-light border" id="rangePreview" style="display: none;"></div>
                         </div>
 
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label class="required" for="attendance_status">Status Latihan</label>
-                            <select class="form-control" name="attendance_status" id="attendance_status" required>
+                            <select class="form-select" name="attendance_status" id="attendance_status" required>
                                 <option value="">Pilih Status Latihan</option>
                                 @foreach (App\Models\Attendance::$attendanceStatusMap as $key => $value)
                                     <option value="{{ $key }}" data-holiday="{{ $key === 'training' ? '0' : '1' }}">{{ $value }}</option>
@@ -258,7 +256,7 @@
                             satu tanggal karena kehadiran pelatih memengaruhi nominal kontribusi.
                         </div>
 
-                        <div class="form-group" id="reasonFormGroup" style="display: none;">
+                        <div class="mb-3" id="reasonFormGroup" style="display: none;">
                             <label for="reason">Alasan</label>
                             <input class="form-control" type="text" name="reason" id="reason" placeholder="Masukkan alasan">
                             @if ($errors->has('reason'))
@@ -267,7 +265,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                         <button type="submit" class="btn btn-primary" id="attendanceSubmitBtn">Save changes</button>
                     </div>
                 </form>
@@ -285,18 +283,16 @@
                     @csrf
                     <div class="modal-header">
                         <h5 class="modal-title" id="deleteRangeModalLabel">Hapus Libur (Rentang)</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
+                        <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
                         <p class="text-muted">
                             Menghapus <strong>hanya baris libur</strong> pada rentang ini. Baris latihan
                             tidak pernah dihapus lewat form ini.
                         </p>
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label class="required" for="delete_unit_id">Nama Unit</label>
-                            <select class="form-control" name="unit_id" id="delete_unit_id" required>
+                            <select class="form-select" name="unit_id" id="delete_unit_id" required>
                                 <option value="">Pilih Nama Unit</option>
                                 @foreach (App\Models\Unit::all() as $unit)
                                     <option value="{{ $unit->id }}">{{ $unit->name }}</option>
@@ -305,13 +301,13 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6">
-                                <div class="form-group">
+                                <div class="mb-3">
                                     <label class="required" for="delete_start_date">Tanggal Mulai</label>
                                     <input class="form-control" type="date" name="start_date" id="delete_start_date" required>
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <div class="form-group">
+                                <div class="mb-3">
                                     <label class="required" for="delete_end_date">Tanggal Akhir</label>
                                     <input class="form-control" type="date" name="end_date" id="delete_end_date" required>
                                 </div>
@@ -319,7 +315,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                         <button type="submit" class="btn btn-danger">Hapus Libur</button>
                     </div>
                 </form>
@@ -531,7 +527,7 @@
                 $('input[name="name"]', $('#editPermissionModal')).val(data.name)
                 action = $('#editPermissionForm').attr('action')
                 $('#editPermissionForm').attr('action', action.substring(0, (action.length - 1)) + id)
-                $('#editPermissionModal').modal('show')
+                bootstrap.Modal.getOrCreateInstance($('#editPermissionModal')[0]).show()
             })
         }
 

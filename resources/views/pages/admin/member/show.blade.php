@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title", "Detail Pesilat - " . $member->name)
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item"><a href="{{ route('member.index') }}">Manajemen Pesilat</a></li>
     <li class="breadcrumb-item active">{{ $member->name }}</li>
 </ol>
@@ -12,9 +12,9 @@
         <!-- Member Information Card -->
         <div class="card card-primary card-outline mb-3">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-user-shield"></i> Informasi Pesilat
-                </h3>
+                </h2>
                 <div class="card-tools">
                     <a href="{{ route('member.edit', $member->id) }}" class="btn btn-small btn-warning">
                         <i class="fas fa-edit"></i> Edit
@@ -105,9 +105,9 @@
         @if($member->is_self_registered)
         <div class="card mb-3 @if($member->isPending()) border-warning @elseif($member->isApproved()) border-success @else border-danger @endif">
             <div class="card-header @if($member->isPending()) bg-warning @elseif($member->isApproved()) bg-success @else bg-danger @endif text-white">
-                <h3 class="card-title m-0">
+                <h2 class="card-title m-0">
                     <i class="fas fa-clipboard-list"></i> Status Pendaftaran
-                </h3>
+                </h2>
             </div>
             <div class="card-body">
                 <div class="row mb-3">
@@ -176,9 +176,9 @@
         <!-- Identification Documents Card -->
         <div class="card card-outline mb-3">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-passport"></i> Data Identitas
-                </h3>
+                </h2>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -186,11 +186,11 @@
                     <div class="col-md-4 mb-3">
                         <div class="card border-primary">
                             <div class="card-header bg-primary">
-                                <h5 class="card-title mb-0">KTP (Kartu Tanda Penduduk)</h5>
+                                <h3 class="h5 card-title mb-0">KTP (Kartu Tanda Penduduk)</h3>
                             </div>
                             <div class="card-body">
                                 <p><strong>Nomor KTP:</strong></p>
-                                <p class="text-monospace">{{ $member->citizen_number ?? '-' }}</p>
+                                <p class="font-monospace">{{ $member->citizen_number ?? '-' }}</p>
                                 @if($member->citizen_img)
                                     <p class="mt-2"><strong>Dokumen:</strong></p>
                                     <img src="{{ asset($member->citizen_img) }}" 
@@ -207,11 +207,11 @@
                     <div class="col-md-4 mb-3">
                         <div class="card border-success">
                             <div class="card-header bg-success">
-                                <h5 class="card-title mb-0">Kartu Keluarga</h5>
+                                <h3 class="h5 card-title mb-0">Kartu Keluarga</h3>
                             </div>
                             <div class="card-body">
                                 <p><strong>Nomor Kartu Keluarga:</strong></p>
-                                <p class="text-monospace">{{ $member->family_card_number ?? '-' }}</p>
+                                <p class="font-monospace">{{ $member->family_card_number ?? '-' }}</p>
                                 @if($member->family_card_img)
                                     <p class="mt-2"><strong>Dokumen:</strong></p>
                                     <img src="{{ asset($member->family_card_img) }}" 
@@ -228,11 +228,11 @@
                     <div class="col-md-4 mb-3">
                         <div class="card border-warning">
                             <div class="card-header bg-warning">
-                                <h5 class="card-title mb-0">BPJS Kesehatan</h5>
+                                <h3 class="h5 card-title mb-0">BPJS Kesehatan</h3>
                             </div>
                             <div class="card-body">
                                 <p><strong>Nomor BPJS:</strong></p>
-                                <p class="text-monospace">{{ $member->bpjs_number ?? '-' }}</p>
+                                <p class="font-monospace">{{ $member->bpjs_number ?? '-' }}</p>
                                 @if($member->bpjs_img)
                                     <p class="mt-2"><strong>Dokumen:</strong></p>
                                     <img src="{{ asset($member->bpjs_img) }}" 
@@ -272,9 +272,9 @@
             <div class="col-md-4">
                 <div class="card">
                     <div class="card-header">
-                        <h5 class="card-title m-0">
+                        <h3 class="h5 card-title m-0">
                             <i class="fas fa-home"></i> Kehadiran per Unit
-                        </h5>
+                        </h3>
                     </div>
                     <div class="card-body p-2">
                         @if(isset($attendance_summary['by_unit']) && !empty($attendance_summary['by_unit']))
@@ -295,9 +295,9 @@
             <div class="col-md-4">
                 <div class="card">
                     <div class="card-header">
-                        <h5 class="card-title m-0">
+                        <h3 class="h5 card-title m-0">
                             <i class="fas fa-chart-bar"></i> Rerata Performa
-                        </h5>
+                        </h3>
                     </div>
                     <div class="card-body p-2">
                         @if(isset($performance_average) && $performance_average['total_records'] > 0)
@@ -336,12 +336,12 @@
             <div class="card-header p-0 pt-3">
                 <ul class="nav nav-tabs" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active" id="attendance-tab" data-toggle="tab" href="#attendance" role="tab">
+                        <a class="nav-link active" id="attendance-tab" data-bs-toggle="tab" href="#attendance" role="tab">
                             <i class="fas fa-calendar-alt"></i> Riwayat Kehadiran
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="exam-tab" data-toggle="tab" href="#exam" role="tab">
+                        <a class="nav-link" id="exam-tab" data-bs-toggle="tab" href="#exam" role="tab">
                             <i class="fas fa-certificate"></i> Riwayat Ujian
                         </a>
                     </li>
@@ -499,7 +499,7 @@
                 <div class="modal-body">
                     <p>Anda akan menolak pendaftaran <strong>{{ $member->name }}</strong></p>
                     <p class="text-muted small">Silakan berikan alasan penolakan untuk memberikan feedback kepada pendaftar.</p>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="rejection_reason" class="">Alasan Penolakan <span class="text-danger">*</span></label>
                         <textarea class="form-control @error('rejection_reason') is-invalid @enderror" 
                                   id="rejection_reason" 

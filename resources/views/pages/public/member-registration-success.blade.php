@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pendaftaran Berhasil - Sistem Informasi Pesilat</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ asset("assets") }}/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         body {
@@ -121,7 +121,7 @@
 <body>
     
 
-    <div class="success-container">
+    <main id="main-content" class="success-container">
         <div class="success-icon">
             <i class="fas fa-check-circle"></i>
         </div>
@@ -148,8 +148,8 @@
         <a href="{{ route('member.registration.create') }}" class="btn-home">
             <i class="fas fa-arrow-left"></i> Kembali ke Form Pendaftaran
         </a>
-    </div>
+    </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset("assets") }}/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

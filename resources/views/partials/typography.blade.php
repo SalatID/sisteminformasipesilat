@@ -41,4 +41,11 @@
 
     /* Angka identitas (NIK/KK/BPJS, kode pendaftaran): tabular, bukan font kedua */
     .sip-numeric { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+    /* Layar sempit: judul halaman turun ke langkah h2 pada skala yang sama
+       (2.5rem pada 390px memakan 1/6 tinggi viewport). */
+    @media (max-width: 575.98px) {
+        .content-header h1,
+        .login-logo { font-size: var(--type-h2); }
+    }
 </style>

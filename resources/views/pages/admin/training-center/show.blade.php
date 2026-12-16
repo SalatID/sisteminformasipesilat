@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title", "Detail Training Center - " . $center->name)
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item"><a href="{{ route('training-center.index') }}">Training Center</a></li>
     <li class="breadcrumb-item active">{{ $center->name }}</li>
 </ol>
@@ -11,9 +11,9 @@
     <div class="col-md-12">
         <div class="card card-primary card-outline mb-3">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-dumbbell"></i> Detail Training Center
-                </h3>
+                </h2>
                 <div class="card-tools">
                     <a href="{{ route('training-center.edit', $center->id) }}" class="btn btn-small btn-warning">
                         <i class="fas fa-edit"></i> Edit
@@ -107,9 +107,9 @@
         <!-- Members List -->
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-users"></i> Daftar Pesilat ({{ $center->members->count() }})
-                </h3>
+                </h2>
             </div>
             <div class="card-body">
                 @if($center->members->isEmpty())

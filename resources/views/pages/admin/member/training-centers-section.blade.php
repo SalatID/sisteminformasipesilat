@@ -1,9 +1,9 @@
 <!-- Training Centers Section -->
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title">
+        <h2 class="card-title">
             <i class="fas fa-dumbbell"></i> Training Centers
-        </h3>
+        </h2>
     </div>
     <div class="card-body">
         <!-- Training Centers List -->

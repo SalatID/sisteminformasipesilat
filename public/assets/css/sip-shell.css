@@ -1,0 +1,990 @@
+/* ============================================================================
+   SIP Admin Shell — Bootstrap 5.3.0
+   ----------------------------------------------------------------------------
+   Menggantikan AdminLTE 3.2.0 (Bootstrap 4.6.1) tanpa mengubah bahasa visual:
+   kanvas #f4f6f9, sidebar gelap #343a40, header putih, kartu putih ber-shadow 1px.
+
+   Isi file ini hanya dua hal:
+   1. Pemetaan palet incumbent (DESIGN.md) ke variabel CSS Bootstrap 5.
+   2. Komponen shell yang dulu disediakan AdminLTE (wrapper, sidebar, navbar,
+      content-header, small-box, info-box, card-tools, login-box) — agar markup
+      halaman yang sudah ada tetap valid.
+
+   Tipografi tetap dimiliki partials/typography.blade.php (dimuat paling akhir).
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- 1. Tokens */
+:root {
+    /* Palet incumbent (DESIGN.md) + varian aksi yang lolos WCAG AA */
+    --sip-primary: #007bff;
+    --sip-action: #0069d9;
+    --sip-action-hover: #005cbf;
+    --sip-action-active: #0056b3;
+    --sip-success-strong: #1e7e34;
+    --sip-action-success: #1e7e34; /* alias lama (dipakai dashboard) */
+    --sip-success-hover: #19692c;
+    --sip-info-strong: #117a8b;
+    --sip-danger-strong: #bd2130;
+    --sip-ink: #212529;
+    --sip-ink-muted: #6c757d;
+    --sip-muted-strong: #5a6268;
+    --sip-surface: #ffffff;
+    --sip-canvas: #f4f6f9;
+    --sip-border: #ced4da;
+    --sip-border-subtle: #dee2e6;
+    --sip-sidebar: #343a40;
+    --sip-sidebar-text: #c2c7d0;
+    --sip-nav-active: #0069d9;
+    --sip-brand-red: #d3222a;
+    --sip-focus-ring: #80bdff;
+    --sip-shadow: 0 0 1px rgba(0, 0, 0, .125), 0 1px 3px rgba(0, 0, 0, .2);
+    --sip-radius: 4px;
+
+    /* Shell metrics */
+    --sip-sidebar-w: 250px;
+    --sip-header-h: 57px;
+
+    /* Bootstrap 5 remap: biru aksi tetap #007bff/#0069d9, bukan #0d6efd */
+    --bs-primary: #007bff;
+    --bs-primary-rgb: 0, 123, 255;
+    --bs-link-color: #0069d9;
+    --bs-link-color-rgb: 0, 105, 217;
+    --bs-link-hover-color: #0056b3;
+    --bs-link-hover-color-rgb: 0, 86, 179;
+    --bs-body-color: #212529;
+    --bs-body-bg: #ffffff;
+    --bs-border-color: #ced4da;
+    --bs-border-color-translucent: rgba(0, 0, 0, .125);
+}
+
+/* Tombol & tautan memakai shade yang lolos AA — aturan incumbent
+   (.btn-primary #007bff hanya 3.98:1 dengan teks putih). */
+.btn-primary {
+    --bs-btn-bg: var(--sip-action);
+    --bs-btn-border-color: var(--sip-action);
+    --bs-btn-hover-bg: var(--sip-action-hover);
+    --bs-btn-hover-border-color: var(--sip-action-active);
+    --bs-btn-active-bg: var(--sip-action-active);
+    --bs-btn-active-border-color: var(--sip-action-active);
+    --bs-btn-disabled-bg: var(--sip-action);
+    --bs-btn-disabled-border-color: var(--sip-action);
+}
+
+.btn-success {
+    --bs-btn-bg: var(--sip-success-strong);
+    --bs-btn-border-color: var(--sip-success-strong);
+    --bs-btn-hover-bg: var(--sip-success-hover);
+    --bs-btn-hover-border-color: var(--sip-success-hover);
+    --bs-btn-active-bg: var(--sip-success-hover);
+    --bs-btn-active-border-color: var(--sip-success-hover);
+    --bs-btn-disabled-bg: var(--sip-success-strong);
+    --bs-btn-disabled-border-color: var(--sip-success-strong);
+}
+
+.btn-info {
+    --bs-btn-bg: var(--sip-info-strong);
+    --bs-btn-border-color: var(--sip-info-strong);
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-color: #fff;
+    --bs-btn-hover-bg: #0e6a79;
+    --bs-btn-hover-border-color: #0e6a79;
+}
+
+.btn-danger {
+    --bs-btn-bg: var(--sip-danger-strong);
+    --bs-btn-border-color: var(--sip-danger-strong);
+    --bs-btn-hover-bg: #a71d2a;
+    --bs-btn-hover-border-color: #a71d2a;
+}
+
+.btn-outline-secondary {
+    --bs-btn-color: var(--sip-muted-strong);
+    --bs-btn-border-color: #6c757d;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #6c757d;
+    --bs-btn-hover-border-color: #6c757d;
+}
+
+.text-primary { color: rgba(var(--bs-primary-rgb), var(--bs-text-opacity, 1)) !important; }
+.bg-primary { background-color: rgba(var(--bs-primary-rgb), var(--bs-bg-opacity, 1)) !important; }
+.link-primary { color: rgba(var(--bs-primary-rgb), 1) !important; }
+
+.breadcrumb-item.active { color: var(--sip-muted-strong); }
+
+/* ------------------------------------------------------------- 2. Kerangka  */
+.wrapper {
+    min-height: 100vh;
+    background-color: var(--sip-canvas);
+}
+
+@media (min-width: 992px) {
+    .wrapper { padding-inline-start: var(--sip-sidebar-w); }
+}
+
+.main-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 1038;
+    width: var(--sip-sidebar-w);
+    display: flex;
+    flex-direction: column;
+    background-color: var(--sip-sidebar);
+    color: var(--sip-sidebar-text);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, .25), 0 10px 10px rgba(0, 0, 0, .22);
+    transition: width .2s ease-in-out, transform .2s ease-in-out;
+}
+
+.main-sidebar .sidebar {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 .5rem 1rem;
+    scrollbar-width: thin;
+    scrollbar-color: #6c757d transparent;
+}
+
+.main-sidebar .sidebar::-webkit-scrollbar { width: 6px; }
+.main-sidebar .sidebar::-webkit-scrollbar-thumb { background: #6c757d; border-radius: var(--sip-radius); }
+
+.content-wrapper {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-color: var(--sip-canvas);
+}
+
+.content {
+    flex: 1 0 auto;
+    padding: 0 .5rem 1rem;
+}
+
+/* --------------------------------------------------------------- 3. Sidebar */
+.main-sidebar .brand-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--sip-header-h);
+    padding: 0 .75rem;
+    font-size: var(--type-h5, 1.25rem);
+    line-height: 1.5;
+    color: #fff;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, .1);
+    white-space: nowrap;
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+
+.main-sidebar .brand-link:hover,
+.main-sidebar .brand-link:focus { color: #fff; }
+
+.main-sidebar .brand-text { transition: font-size .2s ease; }
+
+.sidebar-collapse .brand-text { font-size: 1rem; }
+
+.sidebar .user-panel {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+}
+
+.sidebar .user-panel .info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sidebar .sip-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: var(--sip-brand-red);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: .02em;
+    line-height: 1;
+    flex: 0 0 auto;
+}
+
+.sidebar .sip-user-name,
+.sidebar .sip-user-role {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sidebar .sip-user-name { color: #fff; }
+.sidebar .sip-user-role { color: var(--sip-sidebar-text); }
+
+/* Pencarian menu */
+.sidebar .sidebar-search { margin-bottom: .5rem; }
+
+.sidebar .form-control-sidebar {
+    background-color: #3f474e;
+    border: 1px solid #56606a;
+    color: #fff;
+    font-size: .875rem;
+}
+
+.sidebar .form-control-sidebar::placeholder { color: #adb5bd; opacity: 1; }
+
+.sidebar .form-control-sidebar:focus {
+    background-color: #3f474e;
+    color: #fff;
+    border-color: var(--sip-focus-ring);
+    box-shadow: 0 0 0 .2rem rgba(0, 105, 217, .25);
+}
+
+.sidebar .btn-sidebar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 .75rem;
+    color: var(--sip-sidebar-text);
+    background-color: #3f474e;
+    border: 1px solid #56606a;
+    border-inline-start: 0;
+}
+
+.sidebar .btn-sidebar:hover { color: #fff; background-color: #4a545c; }
+
+/* Navigasi */
+.nav-sidebar {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 2px;
+}
+
+.nav-sidebar .nav-item { position: relative; }
+
+.nav-sidebar > .nav-item > .nav-link,
+.nav-sidebar .nav-treeview > .nav-item > .nav-link {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .55rem .75rem;
+    border-radius: var(--sip-radius);
+    color: var(--sip-sidebar-text);
+    text-decoration: none;
+    font-size: .875rem;
+    line-height: 1.4;
+}
+
+.nav-sidebar .nav-icon {
+    flex: 0 0 auto;
+    width: 1.6rem;
+    text-align: center;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.nav-sidebar .nav-link > p {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.nav-sidebar .nav-link .right {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    padding-inline-start: .25rem;
+    transition: transform .2s ease;
+}
+
+.nav-sidebar .nav-item.menu-open > .nav-link > p > .right { transform: rotate(-90deg); }
+
+.nav-sidebar .nav-link:hover,
+.nav-sidebar .nav-link:focus-visible {
+    color: #fff;
+    background-color: rgba(255, 255, 255, .08);
+}
+
+.nav-sidebar > .nav-item > .nav-link.active {
+    background-color: var(--sip-nav-active);
+    color: #fff;
+}
+
+.nav-sidebar .nav-treeview {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 2px 0 2px 1.6rem;
+    gap: 2px;
+    flex-direction: column;
+}
+
+.nav-item.menu-open > .nav-treeview { display: flex; }
+
+.nav-sidebar .nav-treeview > .nav-item > .nav-link.active {
+    background-color: rgba(255, 255, 255, .12);
+    color: #fff;
+    font-weight: 600;
+}
+
+.nav-sidebar .sip-nav-label {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: .875rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nav-sidebar .nav-link:focus-visible,
+.sidebar .btn-sidebar:focus-visible,
+.main-header .nav-link:focus-visible {
+    outline: 2px solid var(--sip-focus-ring);
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+/* Akun */
+.sidebar .sip-sidebar-account {
+    margin-top: .75rem;
+    padding-top: .75rem;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+.sidebar .sip-logout { color: var(--sip-sidebar-text); }
+
+.sidebar .sip-logout:hover,
+.sidebar .sip-logout:focus-visible {
+    color: #fff;
+    background-color: rgba(255, 255, 255, .1);
+}
+
+/* Sidebar terlipat (desktop): ikon saja */
+@media (min-width: 992px) {
+    .sidebar-collapse { --sip-sidebar-w: 74px; }
+
+    .sidebar-collapse .sidebar { padding-inline: .5rem; }
+
+    .sidebar-collapse .sidebar .sip-nav-label,
+    .sidebar-collapse .sidebar .user-panel .info,
+    .sidebar-collapse .sidebar .nav-link > p,
+    .sidebar-collapse .sidebar .nav-treeview,
+    .sidebar-collapse .sidebar .form-control-sidebar { display: none; }
+
+    .sidebar-collapse .sidebar .nav-sidebar > .nav-item > .nav-link {
+        justify-content: center;
+        padding: .65rem .25rem;
+    }
+
+    .sidebar-collapse .sidebar .nav-icon {
+        width: auto;
+        margin: 0;
+        font-size: 1.1rem;
+    }
+
+    .sidebar-collapse .sidebar .user-panel { justify-content: center; }
+
+    .sidebar-collapse .sidebar .sidebar-search { display: none; }
+
+    .sidebar-collapse .main-sidebar .brand-link { font-size: 1rem; }
+}
+
+/* Sidebar off-canvas (mobile) */
+@media (max-width: 991.98px) {
+    .main-sidebar { transform: translateX(-100%); }
+    .sidebar-open .main-sidebar { transform: none; }
+    .sidebar-open { overflow: hidden; }
+}
+
+.sip-sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1037;
+    background-color: rgba(0, 0, 0, .45);
+    display: none;
+}
+
+.sidebar-open .sip-sidebar-overlay { display: block; }
+
+/* ---------------------------------------------------------------- 4. Header */
+.main-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    display: flex;
+    align-items: center;
+    min-height: var(--sip-header-h);
+    padding: 0 .5rem;
+    background-color: var(--sip-surface);
+    border-bottom: 1px solid var(--sip-border-subtle);
+}
+
+.main-header .navbar-nav {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: .15rem;
+}
+
+.main-header .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    min-height: 38px;
+    padding: .45rem .6rem;
+    border-radius: var(--sip-radius);
+    color: #212529;
+    font-size: 1rem;
+}
+
+.main-header .nav-link:hover,
+.main-header .nav-link:focus-visible {
+    background-color: var(--sip-canvas);
+    color: var(--sip-ink);
+}
+
+.main-header .sip-empty-note {
+    white-space: normal;
+    max-width: 300px;
+}
+
+.main-header .dropdown-menu-lg { min-width: 20rem; }
+
+.main-header .navbar-badge {
+    position: absolute;
+    top: 2px;
+    inset-inline-end: 2px;
+    padding: .1rem .25rem;
+    font-size: .75rem;
+    line-height: 1;
+}
+
+.main-header .dropdown-item-title {
+    font-size: 1rem;
+    margin: 0;
+}
+
+/* ------------------------------------------------------- 5. Content header  */
+.content-header {
+    padding: 1rem .5rem .5rem;
+}
+
+.content-header h1 {
+    line-height: 1.2;
+    margin: 0;
+}
+
+/* ------------------------------------------------------------ 6. Komponen   */
+.card {
+    border: 0;
+    border-radius: var(--sip-radius);
+    box-shadow: var(--sip-shadow);
+    /* <div class="card"> adalah flex container di Bootstrap 5: tanpa min-width:0
+       tabel lebar di dalam .table-responsive merambat jadi scroll horizontal
+       seluruh halaman (terukur 3640px pada /report/attendance-percentage). */
+    min-width: 0;
+}
+
+.card-body,
+.card-header,
+.card-footer {
+    min-width: 0;
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background-color: var(--sip-surface);
+    border-bottom: 1px solid var(--sip-border-subtle);
+}
+
+.card-header .card-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 400;
+}
+
+.card-tools {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    margin-inline-start: auto;
+}
+
+.card-tools .btn-group > .btn { border-radius: var(--sip-radius); }
+
+/* Small box — KPI dashboard */
+.small-box {
+    position: relative;
+    display: block;
+    margin-bottom: 1.25rem;
+    padding: .625rem;
+    border-radius: var(--sip-radius);
+    box-shadow: var(--sip-shadow);
+    overflow: hidden;
+}
+
+.small-box > .inner { padding: .625rem; }
+
+.small-box h3 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0 0 .625rem;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.small-box p {
+    font-size: 1rem;
+    margin-bottom: .25rem;
+}
+
+.small-box .icon {
+    position: absolute;
+    top: -10px;
+    inset-inline-end: 10px;
+    font-size: 4.5rem;
+    line-height: 1;
+    color: rgba(0, 0, 0, .15);
+    transition: font-size .2s ease;
+}
+
+.small-box:hover .icon { font-size: 4.75rem; }
+
+/* Info box — ringkasan di halaman laporan */
+.info-box {
+    display: flex;
+    align-items: stretch;
+    min-height: 80px;
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: .625rem;
+    background-color: var(--sip-surface);
+    border-radius: var(--sip-radius);
+    box-shadow: var(--sip-shadow);
+}
+
+.info-box-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 70px;
+    width: 70px;
+    border-radius: var(--sip-radius);
+    font-size: 1.75rem;
+    color: #fff;
+}
+
+.info-box-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 .625rem;
+}
+
+.info-box-text {
+    display: block;
+    text-transform: uppercase;
+    font-size: .75rem;
+    letter-spacing: .02em;
+    color: var(--sip-ink-muted);
+}
+
+.info-box-number {
+    display: block;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--sip-ink);
+}
+
+/* Footer */
+.main-footer {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    font-size: .875rem;
+    color: var(--sip-ink-muted);
+    background-color: var(--sip-surface);
+    border-top: 1px solid var(--sip-border-subtle);
+}
+
+.main-footer a { color: var(--sip-ink); text-decoration: none; }
+.main-footer a:hover { text-decoration: underline; }
+
+/* Utilitas warisan AdminLTE yang masih dipakai markup halaman */
+.img-circle { border-radius: 50%; }
+.elevation-0 { box-shadow: none !important; }
+.elevation-1 { box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .24) !important; }
+.elevation-2 { box-shadow: 0 3px 6px rgba(0, 0, 0, .16), 0 3px 6px rgba(0, 0, 0, .23) !important; }
+.elevation-3 { box-shadow: 0 10px 20px rgba(0, 0, 0, .19), 0 6px 6px rgba(0, 0, 0, .23) !important; }
+.elevation-4 { box-shadow: 0 14px 28px rgba(0, 0, 0, .25), 0 10px 10px rgba(0, 0, 0, .22) !important; }
+
+.sip-hint { color: var(--sip-muted-strong); }
+.sip-preset {
+    color: var(--sip-action);
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding-inline: .25rem;
+}
+.sip-preset.is-active { font-weight: 700; text-decoration: underline; }
+
+/* Judul kartu berwarna: teks putih 16px butuh latar >=4.5:1 */
+.card-header.bg-primary { background-color: var(--sip-action) !important; }
+.card-header.bg-success { background-color: var(--sip-success-strong) !important; }
+.card-header.bg-info { background-color: var(--sip-info-strong) !important; }
+
+/* ------------------------------------------------------------ 7. Halaman login */
+.login-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1.5rem 1rem;
+    background-color: #e9ecef;
+}
+
+.login-box {
+    width: 100%;
+    max-width: 380px;
+}
+
+.login-logo {
+    margin-bottom: 1.25rem;
+    font-size: var(--type-h2, 2rem);
+    font-weight: 300;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.login-logo a {
+    color: var(--sip-ink);
+    text-decoration: none;
+}
+
+.login-card-body { padding: 1.5rem; }
+
+.login-box-msg {
+    margin: 0 0 1rem;
+    padding: 0;
+    text-align: center;
+    font-size: .875rem;
+    color: var(--sip-ink-muted);
+}
+
+/* --------------------------------------------------------------- 8. Form    */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--sip-focus-ring);
+    box-shadow: 0 0 0 .2rem rgba(0, 105, 217, .25);
+}
+
+.form-check-input:checked {
+    background-color: var(--sip-action);
+    border-color: var(--sip-action);
+}
+
+.form-check-input:focus {
+    border-color: var(--sip-focus-ring);
+    box-shadow: 0 0 0 .2rem rgba(0, 105, 217, .25);
+}
+
+/* Select2: ukuran mengikuti form-control BS5 (38px) */
+.select2-container--bootstrap-5 .select2-selection--single {
+    min-height: 38px;
+    padding: .375rem .75rem;
+}
+
+.select2-container--bootstrap-5 .select2-selection--multiple .select2-selection__choice {
+    color: var(--sip-ink);
+}
+
+/* -------------------------------------------- 9. Kompatibilitas BS4/AdminLTE */
+/* Bootstrap 5 menghapus varian .badge-*; tanpa ini badge tampil putih di atas
+   latar transparan (teks tak terbaca). Warna memakai shade yang lolos AA. */
+.badge-primary { color: #fff; background-color: var(--sip-action); }
+.badge-secondary { color: #fff; background-color: #6c757d; }
+.badge-success { color: #fff; background-color: var(--sip-success-strong); }
+.badge-info { color: #fff; background-color: var(--sip-info-strong); }
+.badge-warning { color: #212529; background-color: #ffc107; }
+.badge-danger { color: #fff; background-color: var(--sip-danger-strong); }
+.badge-light { color: #212529; background-color: #f8f9fa; }
+.badge-dark { color: #fff; background-color: #343a40; }
+
+/* Modal tinggi (form panjang) tidak boleh mendorong tombol aksi keluar layar:
+   AdminLTE hanya memberi .modal-body{overflow-y:auto} tanpa batas tinggi. */
+.modal-body {
+    max-height: calc(100vh - 12rem);
+    overflow-y: auto;
+}
+
+/* AdminLTE: tombol ekstra kecil */
+.btn-xs {
+    --bs-btn-padding-y: .15rem;
+    --bs-btn-padding-x: .4rem;
+    --bs-btn-font-size: .75rem;
+    --bs-btn-line-height: 1.4;
+    --bs-btn-border-radius: var(--sip-radius);
+}
+
+/* AdminLTE: kartu bergaris atas berwarna */
+.card-outline.card-primary { border-top: 3px solid var(--sip-primary); }
+.card-outline.card-secondary { border-top: 3px solid #6c757d; }
+.card-outline.card-success { border-top: 3px solid var(--sip-success-strong); }
+.card-outline.card-info { border-top: 3px solid var(--sip-info-strong); }
+.card-outline.card-warning { border-top: 3px solid #ffc107; }
+.card-outline.card-danger { border-top: 3px solid var(--sip-danger-strong); }
+
+/* AdminLTE: tautan penutup di dropdown */
+.dropdown-footer {
+    display: block;
+    padding: .5rem 1rem;
+    font-size: .875rem;
+    text-align: center;
+    color: var(--sip-ink);
+    text-decoration: none;
+}
+
+.dropdown-footer:hover { background-color: var(--sip-canvas); color: var(--sip-ink); }
+
+/* ----------------------------------------- 10. A11y & sentuhan (audit pass) */
+/* Skip link: tampil hanya saat difokus keyboard. */
+.sip-skip-link {
+    position: absolute;
+    inset-inline-start: 0;
+    top: -100px;
+    z-index: 2000;
+    padding: .6rem 1rem;
+    background-color: var(--sip-surface);
+    color: var(--sip-action);
+    font-weight: 700;
+    border-radius: 0 0 var(--sip-radius) 0;
+    box-shadow: var(--sip-shadow);
+    transition: top .15s ease;
+}
+
+.sip-skip-link:focus {
+    top: 0;
+    outline: 2px solid var(--sip-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Landmark utama mengisi kolom konten. */
+.content-wrapper > main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+}
+
+main:focus { outline: none; }
+
+/* Badge berlatar status: shade yang lolos 4.5:1 dengan teks putih. */
+.badge.bg-primary { background-color: var(--sip-action) !important; }
+.badge.bg-info { background-color: var(--sip-info-strong) !important; }
+.badge.bg-success { background-color: var(--sip-success-strong) !important; }
+.badge.bg-danger { background-color: var(--sip-danger-strong) !important; }
+.badge.bg-secondary { background-color: #5a6268 !important; }
+.badge.bg-warning { background-color: #ffc107 !important; color: #212529 !important; }
+
+/* Tombol outline: warna teks harus >=4.5:1 di atas putih. */
+.btn-outline-primary {
+    --bs-btn-color: var(--sip-action);
+    --bs-btn-border-color: var(--sip-action);
+    --bs-btn-hover-bg: var(--sip-action);
+    --bs-btn-hover-border-color: var(--sip-action);
+    --bs-btn-active-bg: var(--sip-action-active);
+    --bs-btn-active-border-color: var(--sip-action-active);
+}
+
+.btn-outline-success {
+    --bs-btn-color: var(--sip-success-strong);
+    --bs-btn-border-color: var(--sip-success-strong);
+    --bs-btn-hover-bg: var(--sip-success-strong);
+    --bs-btn-hover-border-color: var(--sip-success-strong);
+    --bs-btn-active-bg: var(--sip-success-hover);
+    --bs-btn-active-border-color: var(--sip-success-hover);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--sip-danger-strong);
+    --bs-btn-border-color: var(--sip-danger-strong);
+    --bs-btn-hover-bg: var(--sip-danger-strong);
+    --bs-btn-hover-border-color: var(--sip-danger-strong);
+    --bs-btn-active-bg: var(--sip-danger-strong);
+    --bs-btn-active-border-color: var(--sip-danger-strong);
+}
+
+.btn-outline-info {
+    --bs-btn-color: var(--sip-info-strong);
+    --bs-btn-border-color: var(--sip-info-strong);
+    --bs-btn-hover-bg: var(--sip-info-strong);
+    --bs-btn-hover-border-color: var(--sip-info-strong);
+    --bs-btn-hover-color: #fff;
+}
+
+.btn-outline-warning {
+    --bs-btn-color: #856404;
+    --bs-btn-border-color: #d39e00;
+    --bs-btn-hover-bg: #856404;
+    --bs-btn-hover-border-color: #856404;
+}
+
+/* Tab tidak aktif: abu yang lolos AA, bukan biru aksi. */
+.nav-tabs .nav-link { color: var(--sip-muted-strong); }
+.nav-tabs .nav-link:hover { color: var(--sip-ink); }
+.nav-tabs .nav-link.active { color: var(--sip-ink); }
+
+/* Wadah gulir tabel jadi containing block: teks .visually-hidden di dalam <th>
+   tidak lagi lolos ke kanan dan melebarkan dokumen (temuan audit: docW 3640px). */
+.table-responsive {
+    position: relative;
+}
+
+/* Header tabel berwarna: teks putih butuh latar >=4.5:1. */
+th.bg-primary, td.bg-primary { background-color: var(--sip-action) !important; color: #fff !important; }
+th.bg-success, td.bg-success { background-color: var(--sip-success-strong) !important; color: #fff !important; }
+th.bg-info, td.bg-info { background-color: var(--sip-info-strong) !important; color: #fff !important; }
+th.bg-danger, td.bg-danger { background-color: var(--sip-danger-strong) !important; color: #fff !important; }
+th.bg-warning, td.bg-warning { background-color: #ffc107 !important; color: #212529 !important; }
+
+/* Wadah gulir yang bisa difokus keyboard (SC 2.1.1). */
+.table-responsive[tabindex]:focus-visible,
+.dt-scroll[tabindex]:focus-visible {
+    outline: 2px solid var(--sip-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Target sentuh minimum 24x24 (SC 2.5.8); 32px di layar sempit. */
+.table td > a,
+.table td > button,
+.table .link,
+.table a.btn,
+.table button.btn,
+.link-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
+    padding: .15rem .25rem;
+    border-radius: var(--sip-radius);
+}
+
+.table .link:hover,
+.table .link:focus-visible { background-color: rgba(0, 0, 0, .06); }
+
+.btn-xs { --bs-btn-padding-y: .25rem; --bs-btn-padding-x: .45rem; }
+
+@media (max-width: 767.98px) {
+    .table td > a,
+    .table td > button,
+    .table .link,
+    .table a.btn,
+    .table button.btn,
+    .btn-xs {
+        min-width: 32px;
+        min-height: 32px;
+    }
+
+    .pagination .page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px;
+        min-height: 32px;
+    }
+
+    .main-header .nav-link { min-width: 40px; min-height: 40px; }
+
+    .btn-close { min-width: 28px; min-height: 28px; }
+}
+
+/* Ruang bernapas di layar sempit: kanvas, kartu, dan tabel diringkas. */
+@media (max-width: 575.98px) {
+    .content { padding: 0 .25rem 1rem; }
+    .content-header { padding: .75rem .25rem .25rem; }
+    .card-body { padding: .875rem; }
+    .card-header { padding: .6rem .875rem; }
+    .main-footer { font-size: .8125rem; }
+    .table { font-size: .875rem; }
+    .main-header { padding-inline: .25rem; }
+}
+
+/* ---------------------------------------- 10b. Polish layar sangat sempit */
+/* Form filter sebaris (dashboard, laporan) menumpuk penuh; tombol tidak lagi
+   menggantung di bawah satu kolom saja. */
+@media (max-width: 575.98px) {
+    /* Baris kepala halaman (sapaan + form filter) menumpuk penuh; tanpa ini
+       form menyusut selebar isinya (terukur 139px di 390px). */
+    .content .container-fluid > div.d-flex.flex-wrap,
+    .content #dashboardContent > div.d-flex.flex-wrap {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: .5rem;
+    }
+
+    .content form.d-flex {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .5rem;
+        width: 100%;
+    }
+
+    .content form.d-flex > div {
+        width: 100%;
+        margin-inline-end: 0 !important;
+    }
+
+    .content form.d-flex .form-control,
+    .content form.d-flex .form-select,
+    .content form.d-flex .btn {
+        width: 100%;
+    }
+
+    .content form.d-flex .btn + .btn { margin-top: .25rem; }
+}
+
+/* Kartu KPI dua kolom di layar <420px: angka turun satu langkah skala,
+   label dan tautan mengecil, ikon air menyusut agar teks bernapas. */
+@media (max-width: 420px) {
+    .small-box { padding: .5rem; }
+    .small-box > .inner { padding: .5rem; }
+    .small-box h3 { font-size: var(--type-h4); margin-bottom: .35rem; }
+    .small-box p { font-size: .875rem; margin-bottom: .15rem; }
+    .small-box .icon { font-size: 2.75rem; top: 0; opacity: .8; }
+    .small-box .sip-kpi-link { font-size: .75rem; margin-top: .25rem; }
+    .small-box .sip-kpi-unit { font-size: .75rem; }
+}
+
+/* ------------------------------------------- 11. Gerak & cetak           */
+
+@media (prefers-reduced-motion: reduce) {
+    .main-sidebar,
+    .main-sidebar .brand-text,
+    .nav-sidebar .nav-link,
+    .nav-sidebar .nav-link .right,
+    .small-box .icon,
+    .main-header .nav-link {
+        transition: none !important;
+    }
+}

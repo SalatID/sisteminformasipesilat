@@ -20,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Paginator::useBootstrapFour();
+        // Satu-satunya paginator yang berlaku: markup Bootstrap 5.
         Paginator::useBootstrapFive();
     }
 }

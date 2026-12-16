@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section('title', 'Presentase Kehadiran')
 @section('breadcrumb')
-    <ol class="breadcrumb float-sm-right">
+    <ol class="breadcrumb float-sm-end">
         <li class="breadcrumb-item active">Manajemen Absensi</li>
         <li class="breadcrumb-item active">Presentase Kehadiran</li>
     </ol>
@@ -27,7 +27,7 @@
 
                             <div class="col-md-3 mb-3">
                                 <label for="ts_id" class="">Tingkatan Sabuk</label>
-                                <select class="form-control" id="ts_id" name="ts_id">
+                                <select class="form-select" id="ts_id" name="ts_id">
                                     <option value="">Semua Sabuk</option>
                                     @foreach ($tsList as $ts)
                                         <option value="{{ $ts->id }}" {{ $tsFilter == $ts->id ? 'selected' : '' }}>
@@ -39,10 +39,10 @@
 
                             <!-- Filter Buttons -->
                             <div class="col-md-3 mb-3 d-flex align-items-end">
-                                <button type="submit" class="btn btn-sm btn-primary mr-2">
+                                <button type="submit" class="btn btn-sm btn-primary me-2">
                                     <i class="fas fa-search"></i> Cari
                                 </button>
-                                <a href="{{ route('report.attendance.percentage.index') }}" class="btn btn-sm btn-secondary mr-2">
+                                <a href="{{ route('report.attendance.percentage.index') }}" class="btn btn-sm btn-secondary me-2">
                                     <i class="fas fa-redo"></i> Reset
                                 </a>
                                 <button type="button" class="btn btn-success btn-sm" id="exportToImage">
@@ -61,22 +61,22 @@
         <div class="col-md-12">
             <div class="card" id="container-img-export">
                 <div class="card-header">
-                    <h3 class="card-title">Data Presentase Kehadiran Pelatih ({{ \Carbon\Carbon::parse($startPeriod)->locale('id')->translatedFormat('F Y') }} - {{ \Carbon\Carbon::parse($endPeriod)->locale('id')->translatedFormat('F Y') }})</h3>
+                    <h2 class="card-title">Data Presentase Kehadiran Pelatih ({{ \Carbon\Carbon::parse($startPeriod)->locale('id')->translatedFormat('F Y') }} - {{ \Carbon\Carbon::parse($endPeriod)->locale('id')->translatedFormat('F Y') }})</h2>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped table-hover" id="attendancePercentageTable">
                             <thead>
                                 <tr class="text-center bg-primary text-white">
-                                    <th style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 40px;"></th>
-                                    <th style="border-top: none; border-bottom: none; vertical-align: middle; width: 200px;"></th>
-                                    <th style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 80px;"></th>
+                                    <th style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 40px;"><span class="visually-hidden">Kolom</span></th>
+                                    <th style="border-top: none; border-bottom: none; vertical-align: middle; width: 200px;"><span class="visually-hidden">Kolom</span></th>
+                                    <th style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 80px;"><span class="visually-hidden">Kolom</span></th>
                                     @foreach ($months as $month)
                                         <th colspan="3" style="min-width: 240px;">{{ \Carbon\Carbon::parse($month . '-01')->locale('id')->translatedFormat('F Y') }}</th>
                                     @endforeach
-                                    <th class="text-white" style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 80px;"></th>
-                                    <th class="text-white" style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 80px;"></th>
-                                    <th class="bg-success text-white" style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 80px;"></th>
+                                    <th class="text-white" style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 80px;"><span class="visually-hidden">Kolom</span></th>
+                                    <th class="text-white" style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 80px;"><span class="visually-hidden">Kolom</span></th>
+                                    <th class="bg-success text-white" style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 80px;"><span class="visually-hidden">Kolom</span></th>
                                 </tr>
                                 <tr class="text-center bg-light">
                                     <th class="bg-primary" style="border-top:none; border-bottom: none;">#</th>
@@ -217,8 +217,8 @@
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap4.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.2.2/css/buttons.bootstrap4.min.css">
+<link rel="stylesheet" href="{{ asset('assets') }}/plugins/datatables-bs5/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" href="{{ asset('assets') }}/plugins/datatables-buttons/css/buttons.bootstrap5.min.css">
 <style>
     .table th, .table td {
         vertical-align: middle;

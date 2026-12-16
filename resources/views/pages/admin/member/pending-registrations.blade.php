@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Verifikasi Pendaftaran Pesilat")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item"><a href="{{ route('member.index') }}">Manajemen Pesilat</a></li>
     <li class="breadcrumb-item active">Verifikasi Pendaftaran</li>
 </ol>
@@ -11,9 +11,9 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-clipboard-check"></i> Pendaftaran Pesilat Menunggu Verifikasi
-                </h3>
+                </h2>
                 <div class="card-tools">
                     <a href="{{ route('member.index') }}" class="btn btn-sm btn-secondary">
                         <i class="fas fa-arrow-left"></i> Kembali
@@ -71,8 +71,8 @@
                                         {{ $member->created_at->format('d-m-Y H:i') }}
                                     </td>
                                     <td class="text-center">
-                                        <button class="btn btn-sm btn-primary" data-toggle="modal" 
-                                                data-target="#viewModal{{ $member->id }}">
+                                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" 
+                                                data-bs-target="#viewModal{{ $member->id }}">
                                             <i class="fas fa-eye"></i> Lihat
                                         </button>
                                     </td>
@@ -84,7 +84,7 @@
                                         <div class="modal-content">
                                             <div class="modal-header">
                                                 <h5 class="modal-title">Detail Pendaftaran - {{ $member->name }}</h5>
-                                                <button type="button" class="btn-close" data-dismiss="modal"></button>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                             </div>
                                             <div class="modal-body">
                                                 <div class="row mb-3">
@@ -232,12 +232,12 @@
                                                 </form>
 
                                                 <!-- Reject Button -->
-                                                <button type="button" class="btn btn-danger" data-toggle="modal" 
-                                                        data-target="#rejectModal{{ $member->id }}">
+                                                <button type="button" class="btn btn-danger" data-bs-toggle="modal" 
+                                                        data-bs-target="#rejectModal{{ $member->id }}">
                                                     <i class="fas fa-times"></i> Tolak
                                                 </button>
 
-                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                                     Tutup
                                                 </button>
                                             </div>
@@ -251,13 +251,13 @@
                                         <div class="modal-content">
                                             <div class="modal-header">
                                                 <h5 class="modal-title">Tolak Pendaftaran</h5>
-                                                <button type="button" class="btn-close" data-dismiss="modal"></button>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                             </div>
                                             <form action="{{ route('member.registration.reject', $member->id) }}" method="POST">
                                                 @csrf
                                                 <div class="modal-body">
                                                     <p>Anda akan menolak pendaftaran <strong>{{ $member->name }}</strong></p>
-                                                    <div class="form-group">
+                                                    <div class="mb-3">
                                                         <label for="rejection_reason{{ $member->id }}" class="">Alasan Penolakan <span class="text-danger">*</span></label>
                                                         <textarea class="form-control @error('rejection_reason') is-invalid @enderror" 
                                                                   id="rejection_reason{{ $member->id }}" 
@@ -271,7 +271,7 @@
                                                     </div>
                                                 </div>
                                                 <div class="modal-footer">
-                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                                         Batal
                                                     </button>
                                                     <button type="submit" class="btn btn-danger">

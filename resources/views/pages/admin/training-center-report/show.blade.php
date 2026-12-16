@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title", $training_center->name . " - Laporan TC")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item"><a href="{{ route('member.index') }}">Manajemen Pesilat</a></li>
     <li class="breadcrumb-item"><a href="{{ route('training-center-report.index') }}">Buat Laporan TC</a></li>
     <li class="breadcrumb-item active">{{ $training_center->name }}</li>
@@ -12,9 +12,9 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
+                <h2 class="card-title">
                     <i class="fas fa-chart-bar"></i> Laporan Performa {{ $training_center->name }}
-                </h3>
+                </h2>
                 <div class="card-tools">
                     <a href="{{ route('training-center-report.index') }}" class="btn btn-sm btn-secondary">
                         <i class="fas fa-arrow-left"></i> Kembali
@@ -81,10 +81,10 @@
                 @forelse($grouped as $date => $typeGroup)
                     <div class="card card-primary mb-4">
                         <div class="card-header">
-                            <h5 class="card-title mb-0">
+                            <h3 class="h5 card-title mb-0">
                                 <i class="fas fa-calendar"></i> 
                                 {{ \Carbon\Carbon::parse($date)->locale('id')->translatedFormat('d MMMM Y') }}
-                            </h5>
+                            </h3>
                         </div>
                         <div class="card-body">
                             @foreach($typeGroup as $type => $records)

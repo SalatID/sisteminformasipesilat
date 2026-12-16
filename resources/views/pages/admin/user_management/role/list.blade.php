@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Role List")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     {{-- <li class="breadcrumb-item"><a href="#">User Management</a></li> --}}
     <li class="breadcrumb-item active">User Management</li>
     <li class="breadcrumb-item active">Role List</li>
@@ -11,7 +11,7 @@
 <div class="row">
     @can('role_create')
     <div class="col-12 d-flex justify-content-end mb-3">
-        <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addRoleModal"> <i class="fas fa-plus"></i> Add Role</button>
+        <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addRoleModal"> <i class="fas fa-plus"></i> Add Role</button>
     </div>
     @endcan
     <div class="col-md-12">
@@ -30,8 +30,8 @@
                 @foreach ($roles as $item)
                 <tr>
                     <td class="text-center">{{$i++}}</td>
-                    <td class="text-left">{{$item->name}}</td>
-                    <td class="text-left">
+                    <td class="text-start">{{$item->name}}</td>
+                    <td class="text-start">
                         @foreach($item->permissions as $itm)
                         @php($explode = explode("_",$itm->name))
                             <span class="badge badge-{{\App\Http\Controllers\Controller::label_color($explode[1])}}">{{ $itm->name }}</span>
@@ -55,12 +55,10 @@
               @csrf
         <div class="modal-header">
           <h5 class="modal-title" id="addRoleModalLabel">Add Role</h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
+          <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
         </div>
         <div class="modal-body">
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="name">Name</label>
                     <input class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}" type="text" name="name" id="name" placeholder="Role Name" required>
                     @if($errors->has('name'))
@@ -70,7 +68,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
         </form>

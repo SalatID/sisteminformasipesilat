@@ -102,8 +102,8 @@
         {{-- Summary Page --}}
         <div class="header">
             <h2>RINGKASAN DATA PESILAT</h2>
-            <h3>Berdasarkan Tingkat Sabuk (TS) dan Unit</h3>
-            <h3>Tanggal: {{ date('d-m-Y') }}</h3>
+            <h2>Berdasarkan Tingkat Sabuk (TS) dan Unit</h2>
+            <h2>Tanggal: {{ date('d-m-Y') }}</h2>
         </div>
 
         <table class="summary-table">
@@ -157,8 +157,8 @@
     @foreach($membersByUnit as $unit_name => $unit_members)
         <div class="header">
             <h2>DAFTAR PESILAT</h2>
-            <h3>Unit: {{ strtoupper($unit_name) }}</h3>
-            <h3>Tanggal: {{ date('d-m-Y') }}</h3>
+            <h2>Unit: {{ strtoupper($unit_name) }}</h2>
+            <h2>Tanggal: {{ date('d-m-Y') }}</h2>
         </div>
 
         <table>
@@ -192,7 +192,7 @@
                     </tr>
                 @endforeach
                 <tr>
-                    <th colspan="5" class="text-right">Total Pesilat:</th>
+                    <th colspan="5" class="text-end">Total Pesilat:</th>
                     <th class="text-center">{{ count($unit_members) }}</th>
                 </tr>
             </tbody>

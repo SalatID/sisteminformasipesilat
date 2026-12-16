@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Unit List")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item active">Master Data</li>
     <li class="breadcrumb-item active">Unit List</li>
   </ol>
@@ -10,7 +10,7 @@
 <div class="row">
     @can('unit_create')
         <div class="col-12 d-flex justify-content-end my-3">
-            <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addUnitModal"> <i class="fas fa-plus"></i> Add Unit</button>
+            <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addUnitModal"> <i class="fas fa-plus"></i> Add Unit</button>
         </div>
     @endcan
     <div class="col-md-12">
@@ -60,11 +60,11 @@
                         "permision"=>"unit",
                         "params" => $item->id,
                         "target"=>"unit"])
-                       <a href="#" class="link mx-1" onclick="toggleUnitStatus('{{Illuminate\Support\Facades\Crypt::encryptString($item->id)}}', {{$item->is_active ? 'false' : 'true'}}); return false;">
+                       <a href="#" class="link mx-1" aria-label="Ubah status aktif" title="Ubah status aktif" onclick="toggleUnitStatus('{{Illuminate\Support\Facades\Crypt::encryptString($item->id)}}', {{$item->is_active ? 'false' : 'true'}}); return false;">
                             @if($item->is_active)
-                                <i class="fas fa-toggle-on text-success" title="Click untuk non-aktifkan"></i>
+                                <i class="fas fa-toggle-on text-success" aria-hidden="true" title="Nonaktifkan"></i>
                             @else
-                                <i class="fas fa-toggle-off text-secondary" title="Click untuk aktifkan"></i>
+                                <i class="fas fa-toggle-off text-secondary" aria-hidden="true" title="Aktifkan"></i>
                             @endif
                        </a>
                     </td>
@@ -83,21 +83,19 @@
             @csrf
             <div class="modal-header">
                 <h5 class="modal-title" id="addUnitModalLabel">Add Unit</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="name">Nama Unit</label>
                     <input class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}" type="text" name="name" id="name" placeholder="Nama Unit" required>
                     @if($errors->has('name'))
                         <span class="text-danger">{{ $errors->first('name') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="training_day">Hari Training</label>
-                    <select class="form-control {{ $errors->has('training_day') ? 'is-invalid' : '' }}" name="training_day" id="training_day" required>
+                    <select class="form-select {{ $errors->has('training_day') ? 'is-invalid' : '' }}" name="training_day" id="training_day" required>
                         <option value="">Pilih Hari Training</option>
                         <option value="Monday">Senin</option>
                         <option value="Tuesday">Selasa</option>
@@ -113,7 +111,7 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label class="required" for="training_hours_start">Jam Training Mulai</label>
                             <input class="form-control {{ $errors->has('training_hours_start') ? 'is-invalid' : '' }}" type="time" name="training_hours_start" id="training_hours_start" required>
                             @if($errors->has('training_hours_start'))
@@ -122,7 +120,7 @@
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label class="required" for="training_hours_end">Jam Training Selesai</label>
                             <input class="form-control {{ $errors->has('training_hours_end') ? 'is-invalid' : '' }}" type="time" name="training_hours_end" id="training_hours_end" required>
                             @if($errors->has('training_hours_end'))
@@ -131,9 +129,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="pj_id">PJ Unit</label>
-                    <select class="form-control {{ $errors->has('pj_id') ? 'is-invalid' : '' }}" name="pj_id" id="pj_id" required>
+                    <select class="form-select {{ $errors->has('pj_id') ? 'is-invalid' : '' }}" name="pj_id" id="pj_id" required>
                         <option value="">Pilih PJ Unit</option>
                         @foreach($coaches as $coach)
                             <option value="{{ $coach->id }}">{{ $coach->name }}</option>
@@ -143,37 +141,37 @@
                         <span class="text-danger">{{ $errors->first('pj_id') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="paid_fee_type">Tipe Pembayaran</label>
                     <input class="form-control {{ $errors->has('paid_fee_type') ? 'is-invalid' : '' }}" type="text" name="paid_fee_type" id="paid_fee_type" placeholder="Tipe Pembayaran" required>
                     @if($errors->has('paid_fee_type'))
                         <span class="text-danger">{{ $errors->first('paid_fee_type') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="paid_periode">Periode Pembayaran</label>
                     <input class="form-control {{ $errors->has('paid_periode') ? 'is-invalid' : '' }}" type="text" name="paid_periode" id="paid_periode" placeholder="Periode Pembayaran" required>
                     @if($errors->has('paid_periode'))
                         <span class="text-danger">{{ $errors->first('paid_periode') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="school_pic_name">Nama Penanggung Jawab Sekolah</label>
                     <input class="form-control {{ $errors->has('school_pic_name') ? 'is-invalid' : '' }}" type="text" name="school_pic_name" id="school_pic_name" placeholder="Nama PIC" required>
                     @if($errors->has('school_pic_name'))
                         <span class="text-danger">{{ $errors->first('school_pic_name') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="school_pic_number">No. Telepon PIC</label>
                     <input class="form-control {{ $errors->has('school_pic_number') ? 'is-invalid' : '' }}" type="text" name="school_pic_number" id="school_pic_number" placeholder="No. Telepon" required>
                     @if($errors->has('school_pic_number'))
                         <span class="text-danger">{{ $errors->first('school_pic_number') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="school_level">Tingkat Sekolah</label>
-                    <select class="form-control {{ $errors->has('school_level') ? 'is-invalid' : '' }}" name="school_level" id="school_level" required>
+                    <select class="form-select {{ $errors->has('school_level') ? 'is-invalid' : '' }}" name="school_level" id="school_level" required>
                         <option value="">Pilih Tingkat Sekolah</option>
                         <option value="TK">TK</option>
                         <option value="SD">SD</option>
@@ -186,29 +184,29 @@
                         <span class="text-danger">{{ $errors->first('school_level') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="school_pic_occupation">Jabatan PIC</label>
                     <input class="form-control {{ $errors->has('school_pic_occupation') ? 'is-invalid' : '' }}" type="text" name="school_pic_occupation" id="school_pic_occupation" placeholder="Jabatan" required>
                     @if($errors->has('school_pic_occupation'))
                         <span class="text-danger">{{ $errors->first('school_pic_occupation') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="joined_date">Tanggal Bergabung</label>
                     <input class="form-control {{ $errors->has('joined_date') ? 'is-invalid' : '' }}" type="date" name="joined_date" id="joined_date" required>
                     @if($errors->has('joined_date'))
                         <span class="text-danger">{{ $errors->first('joined_date') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
-                    <div class="custom-control custom-checkbox">
-                        <input type="checkbox" class="custom-control-input" name="is_active" id="is_active" value="1" checked>
-                        <label class="custom-control-label" for="is_active">Unit Aktif</label>
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="is_active" id="is_active" value="1" checked>
+                        <label class="form-check-label" for="is_active">Unit Aktif</label>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 @include('partials.button_save')
             </div>
         </form>
@@ -226,21 +224,19 @@
             <input type="hidden" name="id">
             <div class="modal-header">
                 <h5 class="modal-title" id="editUnitModalLabel">Edit Unit</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="name">Nama Unit</label>
                     <input class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}" type="text" name="name" id="name" placeholder="Nama Unit" required>
                     @if($errors->has('name'))
                         <span class="text-danger">{{ $errors->first('name') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="training_day">Hari Training</label>
-                    <select class="form-control {{ $errors->has('training_day') ? 'is-invalid' : '' }}" name="training_day" id="training_day" required>
+                    <select class="form-select {{ $errors->has('training_day') ? 'is-invalid' : '' }}" name="training_day" id="training_day" required>
                         <option value="">Pilih Hari Training</option>
                         <option value="Monday">Senin</option>
                         <option value="Tuesday">Selasa</option>
@@ -256,7 +252,7 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label class="required" for="training_hours_start">Jam Training Mulai</label>
                             <input class="form-control {{ $errors->has('training_hours_start') ? 'is-invalid' : '' }}" type="time" name="training_hours_start" id="training_hours_start" required>
                             @if($errors->has('training_hours_start'))
@@ -265,7 +261,7 @@
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label class="required" for="training_hours_end">Jam Training Selesai</label>
                             <input class="form-control {{ $errors->has('training_hours_end') ? 'is-invalid' : '' }}" type="time" name="training_hours_end" id="training_hours_end" required>
                             @if($errors->has('training_hours_end'))
@@ -274,9 +270,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="pj_id">PJ Unit</label>
-                    <select class="form-control {{ $errors->has('pj_id') ? 'is-invalid' : '' }}" name="pj_id" id="pj_id" required>
+                    <select class="form-select {{ $errors->has('pj_id') ? 'is-invalid' : '' }}" name="pj_id" id="pj_id" required>
                         <option value="">Pilih PJ Unit</option>
                         @foreach($coaches as $coach)
                             <option value="{{ $coach->id }}">{{ $coach->name }}</option>
@@ -286,37 +282,37 @@
                         <span class="text-danger">{{ $errors->first('pj_id') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="paid_fee_type">Tipe Pembayaran</label>
                     <input class="form-control {{ $errors->has('paid_fee_type') ? 'is-invalid' : '' }}" type="text" name="paid_fee_type" id="paid_fee_type" placeholder="Tipe Pembayaran" required>
                     @if($errors->has('paid_fee_type'))
                         <span class="text-danger">{{ $errors->first('paid_fee_type') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="paid_periode">Periode Pembayaran</label>
                     <input class="form-control {{ $errors->has('paid_periode') ? 'is-invalid' : '' }}" type="text" name="paid_periode" id="paid_periode" placeholder="Periode Pembayaran" required>
                     @if($errors->has('paid_periode'))
                         <span class="text-danger">{{ $errors->first('paid_periode') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="school_pic_name">Nama Penanggung Jawab Sekolah</label>
                     <input class="form-control {{ $errors->has('school_pic_name') ? 'is-invalid' : '' }}" type="text" name="school_pic_name" id="school_pic_name" placeholder="Nama PIC" required>
                     @if($errors->has('school_pic_name'))
                         <span class="text-danger">{{ $errors->first('school_pic_name') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="school_pic_number">No. Telepon PIC</label>
                     <input class="form-control {{ $errors->has('school_pic_number') ? 'is-invalid' : '' }}" type="text" name="school_pic_number" id="school_pic_number" placeholder="No. Telepon" required>
                     @if($errors->has('school_pic_number'))
                         <span class="text-danger">{{ $errors->first('school_pic_number') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="school_level">Tingkat Sekolah</label>
-                    <select class="form-control {{ $errors->has('school_level') ? 'is-invalid' : '' }}" name="school_level" id="school_level" required>
+                    <select class="form-select {{ $errors->has('school_level') ? 'is-invalid' : '' }}" name="school_level" id="school_level" required>
                         <option value="">Pilih Tingkat Sekolah</option>
                         <option value="TK">TK</option>
                         <option value="SD">SD</option>
@@ -329,29 +325,29 @@
                         <span class="text-danger">{{ $errors->first('school_level') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="school_pic_occupation">Jabatan PIC</label>
                     <input class="form-control {{ $errors->has('school_pic_occupation') ? 'is-invalid' : '' }}" type="text" name="school_pic_occupation" id="school_pic_occupation" placeholder="Jabatan" required>
                     @if($errors->has('school_pic_occupation'))
                         <span class="text-danger">{{ $errors->first('school_pic_occupation') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="joined_date">Tanggal Bergabung</label>
                     <input class="form-control {{ $errors->has('joined_date') ? 'is-invalid' : '' }}" type="date" name="joined_date" id="joined_date" required>
                     @if($errors->has('joined_date'))
                         <span class="text-danger">{{ $errors->first('joined_date') }}</span>
                     @endif
                 </div>
-                <div class="form-group">
-                    <div class="custom-control custom-checkbox">
-                        <input type="checkbox" class="custom-control-input" name="is_active" id="is_active_edit" value="1">
-                        <label class="custom-control-label" for="is_active_edit">Unit Aktif</label>
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="is_active" id="is_active_edit" value="1">
+                        <label class="form-check-label" for="is_active_edit">Unit Aktif</label>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
         </form>
@@ -365,20 +361,18 @@
       <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="detailUnitModalLabel">Detail Unit</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Nama Unit:</strong></label>
                             <p id="detail_name"></p>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Hari Training:</strong></label>
                             <p id="detail_training_day"></p>
                         </div>
@@ -386,13 +380,13 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Jam Training Mulai:</strong></label>
                             <p id="detail_training_hours_start"></p>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Jam Training Selesai:</strong></label>
                             <p id="detail_training_hours_end"></p>
                         </div>
@@ -400,13 +394,13 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>PJ Unit:</strong></label>
                             <p id="detail_pj_name"></p>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Tipe Pembayaran:</strong></label>
                             <p id="detail_paid_fee_type"></p>
                         </div>
@@ -414,13 +408,13 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Periode Pembayaran:</strong></label>
                             <p id="detail_paid_periode"></p>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Tanggal Bergabung:</strong></label>
                             <p id="detail_joined_date"></p>
                         </div>
@@ -428,13 +422,13 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Nama PIC Sekolah:</strong></label>
                             <p id="detail_school_pic_name"></p>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>No. Telepon PIC:</strong></label>
                             <p id="detail_school_pic_number"></p>
                         </div>
@@ -442,13 +436,13 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Tingkat Sekolah:</strong></label>
                             <p id="detail_school_level"></p>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="mb-3">
                             <label><strong>Jabatan PIC:</strong></label>
                             <p id="detail_school_pic_occupation"></p>
                         </div>
@@ -456,7 +450,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
       </div>
     </div>
@@ -518,7 +512,7 @@
                 $('input[name="is_active"]',$('#editUnitModal')).prop('checked', data.is_active)
                 action = $('#editUnitForm').attr('action')
                 $('#editUnitForm').attr('action',action.substring(0, (action.length-1))+id)
-                $('#editUnitModal').modal('show')
+                bootstrap.Modal.getOrCreateInstance($('#editUnitModal')[0]).show()
             })
         }
 
@@ -536,7 +530,7 @@
                 $('#detail_school_pic_number').text(data.school_pic_number)
                 $('#detail_school_level').text(data.school_level)
                 $('#detail_school_pic_occupation').text(data.school_pic_occupation)
-                $('#detailUnitModal').modal('show')
+                bootstrap.Modal.getOrCreateInstance($('#detailUnitModal')[0]).show()
             })
         }
     </script>

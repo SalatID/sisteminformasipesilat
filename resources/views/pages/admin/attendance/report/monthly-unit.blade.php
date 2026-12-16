@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section('title', 'Rekap Kehadiran Unit Bulanan')
 @section('breadcrumb')
-    <ol class="breadcrumb float-sm-right">
+    <ol class="breadcrumb float-sm-end">
         {{-- <li class="breadcrumb-item"><a href="#">User Management</a></li> --}}
         <li class="breadcrumb-item active">Manajemen Absensi</li>
         <li class="breadcrumb-item active">Rekap Kehadiran Unit Bulanan</li>
@@ -18,7 +18,7 @@
                         <div class="row">
                             <div class="col-md-4 mb-3">
                                 <label for="month" class="">Bulan</label>
-                                <select class="form-control" id="month" name="month">
+                                <select class="form-select" id="month" name="month">
                                     @for ($m = 1; $m <= 12; $m++)
                                         <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
                                             {{ \Carbon\Carbon::create()->month($m)->format('F') }}
@@ -29,7 +29,7 @@
 
                             <div class="col-md-4 mb-3">
                                 <label for="year" class="">Tahun</label>
-                                <select class="form-control" id="year" name="year">
+                                <select class="form-select" id="year" name="year">
                                     @for ($y = date('Y') - 2; $y <= date('Y') + 1; $y++)
                                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>
                                             {{ $y }}
@@ -40,10 +40,10 @@
 
                             <!-- Filter Buttons -->
                             <div class="col-md-4 mb-3 d-flex align-items-end">
-                                <button type="submit" class="btn btn-sm btn-primary mr-2">
+                                <button type="submit" class="btn btn-sm btn-primary me-2">
                                     <i class="fas fa-search"></i> Cari
                                 </button>
-                                <a href="{{ route('report.unit.attendance.index') }}" class="btn btn-sm btn-secondary mr-2">
+                                <a href="{{ route('report.unit.attendance.index') }}" class="btn btn-sm btn-secondary me-2">
                                     <i class="fas fa-redo"></i> Reset
                                 </a>
                                 <button class="btn btn-success btn-sm" type="button" id="exportToImageBtn">
@@ -60,7 +60,7 @@
     <div class="row">
         <div class="col-md-12 table-responsive" id="tableContainer">
             <div class="col-md-12 mb-3">
-                <h4>Rekap Kehadiran Bulan {{ \Carbon\Carbon::create()->month($month)->locale('id')->translatedFormat('F') }} {{ $year }}</h4>
+                <h2 class="h4">Rekap Kehadiran Bulan {{ \Carbon\Carbon::create()->month($month)->locale('id')->translatedFormat('F') }} {{ $year }}</h2>
             </div>
             <table class="table table-striped table-bordered" id="attendanceReportTable">
                 <thead>
@@ -79,7 +79,7 @@
                     @forelse ($report as $index => $row)
                         <tr>
                             <td class="text-center">{{ $loop->iteration }}</td>
-                            <td class="text-left">{{ $row['unit_name'] }}</td>
+                            <td class="text-start">{{ $row['unit_name'] }}</td>
                             @foreach ($row['weeks'] as $weekNum => $weekData)
                                 @php
                                     $isEmpty = empty($weekData);
@@ -149,9 +149,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Export Activity — <span id="activityExportTitle"></span></h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" data-bs-dismiss="modal" aria-label="Tutup" class="btn-close" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
                     <div id="activityExportStatus" class="text-muted mb-2">Menyiapkan laporan…</div>
@@ -161,7 +159,7 @@
                     <a href="#" id="activityExportPrint" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
                         <i class="fas fa-external-link-alt"></i> Buka versi cetak
                     </a>
-                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Tutup</button>
                     <button type="button" class="btn btn-sm btn-success" id="activityExportDownload" disabled>
                         <i class="fas fa-download"></i> Download PNG
                     </button>
@@ -364,7 +362,7 @@
                 $download.prop('disabled', true);
                 $stage.empty();
                 $status.removeClass('text-danger').addClass('text-muted').text('Menyiapkan laporan…');
-                $modal.modal('show');
+                bootstrap.Modal.getOrCreateInstance($modal[0]).show();
 
                 fetch(url, {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },

@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section('title', 'Riwayat Kontribusi')
 @section('breadcrumb')
-    <ol class="breadcrumb float-sm-right">
+    <ol class="breadcrumb float-sm-end">
         <li class="breadcrumb-item active">Manajemen Absensi</li>
         <li class="breadcrumb-item active">Riwayat Kontribusi</li>
     </ol>
@@ -17,7 +17,7 @@
                         <div class="row">
                             <div class="col-md-4 mb-3">
                                 <label for="unit_id" class="">Unit</label>
-                                <select class="form-control" id="unit_id" name="unit_id">
+                                <select class="form-select" id="unit_id" name="unit_id">
                                     <option value="">Semua Unit</option>
                                     @foreach ($units as $unitItem)
                                         <option value="{{ $unitItem->id }}" {{ request('unit_id') == $unitItem->id ? 'selected' : '' }}>
@@ -35,7 +35,7 @@
                             
                             <!-- Filter Buttons -->
                             <div class="col-md-4 mb-3 d-flex align-items-end">
-                                <button type="submit" class="btn btn-primary mr-2">
+                                <button type="submit" class="btn btn-primary me-2">
                                     <i class="fas fa-search"></i> Cari
                                 </button>
                                 <a href="{{ route('receipt.contribution.history') }}" class="btn btn-secondary">
@@ -54,7 +54,7 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title">Riwayat Kontribusi</h3>
+                    <h2 class="card-title">Riwayat Kontribusi</h2>
                     <div class="card-tools">
                         <a href="{{ route('receipt.contribution.unit.index') }}" class="btn btn-sm btn-primary">
                             <i class="fas fa-plus"></i> Buat Kontribusi Baru
@@ -69,11 +69,11 @@
                                 <th>Unit</th>
                                 <th class="text-center" width="120">Periode</th>
                                 <th class="text-center" width="130">Tanggal Hitung</th>
-                                <th class="text-right" width="150">Uang Kontribusi</th>
-                                <th class="text-right" width="150">65% PJ</th>
-                                <th class="text-right" width="150">20% Kas</th>
-                                <th class="text-right" width="150">15% Tabungan</th>
-                                <th class="text-right" width="160">Total Transfer</th>
+                                <th class="text-end" width="150">Uang Kontribusi</th>
+                                <th class="text-end" width="150">65% PJ</th>
+                                <th class="text-end" width="150">20% Kas</th>
+                                <th class="text-end" width="150">15% Tabungan</th>
+                                <th class="text-end" width="160">Total Transfer</th>
                                 <th class="text-center" width="100">Revisi</th>
                                 <th class="text-center" width="100">Bukti</th>
                                 <th class="text-center" width="150">Action</th>
@@ -93,11 +93,11 @@
                                     <td class="text-center">
                                         {{ $contribution->created_at ? $contribution->created_at->locale('id')->translatedFormat('d F Y') : '-' }}
                                     </td>
-                                    <td class="text-right">Rp {{ number_format($contribution->contribution_amount, 0, ',', '.') }}</td>
-                                    <td class="text-right">Rp {{ number_format($contribution->pj_share, 0, ',', '.') }}</td>
-                                    <td class="text-right">Rp {{ number_format($contribution->kas_share, 0, ',', '.') }}</td>
-                                    <td class="text-right">Rp {{ number_format($contribution->saving_share, 0, ',', '.') }}</td>
-                                    <td class="text-right">
+                                    <td class="text-end">Rp {{ number_format($contribution->contribution_amount, 0, ',', '.') }}</td>
+                                    <td class="text-end">Rp {{ number_format($contribution->pj_share, 0, ',', '.') }}</td>
+                                    <td class="text-end">Rp {{ number_format($contribution->kas_share, 0, ',', '.') }}</td>
+                                    <td class="text-end">Rp {{ number_format($contribution->saving_share, 0, ',', '.') }}</td>
+                                    <td class="text-end">
                                         <strong>Rp {{ number_format(($contribution->kas_share ?? 0) + ($contribution->saving_share ?? 0), 0, ',', '.') }}</strong>
                                     </td>
                                     <td class="text-center">
@@ -109,7 +109,7 @@
                                     </td>
                                     <td class="text-center">
                                         @if($contribution->contribution_receipt_img)
-                                            <a href="{{ asset( $contribution->contribution_receipt_img) }}" target="_blank" class="btn btn-xs btn-info">
+                                            <a href="{{ asset( $contribution->contribution_receipt_img) }}" target="_blank" class="btn btn-xs btn-info" aria-label="Lihat bukti pembayaran" title="Lihat bukti pembayaran">
                                                 <i class="fas fa-image"></i>
                                             </a>
                                         @else
@@ -126,19 +126,19 @@
                                             'month' => $month,
                                             'year' => $year,
                                             'contribution_amount' => $contribution->contribution_amount
-                                        ]) }}" title="Lihat Detail">
-                                            <i class="fas fa-search text-success"></i>
+                                        ]) }}" aria-label="Lihat detail" title="Lihat detail">
+                                            <i class="fas fa-search text-success" aria-hidden="true"></i>
                                         </a>
                                         @endcan
                                         @can("receipt-contribution-unit_delete")
-                                        <a href="#" data-id="{{ $contribution->id }}" onclick="deleteContribution(this)" title="Hapus Kontribusi">
-                                            <i class="fas fa-trash text-danger"></i>
+                                        <a href="#" data-id="{{ $contribution->id }}" onclick="deleteContribution(this)" aria-label="Hapus kontribusi" title="Hapus kontribusi">
+                                            <i class="fas fa-trash text-danger" aria-hidden="true"></i>
                                         </a>
                                         @endcan
                                         @can("receipt-contribution-unit_approve")
                                             @if(!$contribution->is_transfer)
-                                            <a href="{{ route('receipt.contribution.unit.approve', $contribution->id) }}">
-                                                <i class="fas fa-check text-primary"></i>
+                                            <a href="{{ route('receipt.contribution.unit.approve', $contribution->id) }}" aria-label="Setujui kontribusi" title="Setujui kontribusi">
+                                                <i class="fas fa-check text-primary" aria-hidden="true"></i>
                                             </a>
                                             @endif
                                         @endcan

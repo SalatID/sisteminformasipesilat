@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","User List")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     {{-- <li class="breadcrumb-item"><a href="#">User Management</a></li> --}}
     <li class="breadcrumb-item active">User Management</li>
     <li class="breadcrumb-item active">Users List</li>
@@ -11,7 +11,7 @@
 <div class="row">
     @can('user_create')
         <div class="col-12 d-flex justify-content-end my-3">
-            <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#addUserModal"> <i class="fas fa-plus"></i> Add User</button>
+            <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal"> <i class="fas fa-plus"></i> Add User</button>
         </div>
     @endcan
     <div class="col-md-12">
@@ -64,12 +64,10 @@
             @csrf
             <div class="modal-header">
                 <h5 class="modal-title" id="addUserModalLabel">Add User</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="fullname">Fullname</label>
                     <input class="form-control {{ $errors->has('fullname') ? 'is-invalid' : '' }}" type="text" name="fullname" id="fullname" placeholder="Fullname" required>
                     @if($errors->has('fullname'))
@@ -77,7 +75,7 @@
                     @endif
                     {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="email">Email</label>
                     <input class="form-control {{ $errors->has('email') ? 'is-invalid' : '' }}" type="email" name="email" id="email" placeholder="Email" required>
                     @if($errors->has('email'))
@@ -85,9 +83,9 @@
                     @endif
                     {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="role">Role</label>
-                    <select class="form-control {{ $errors->has('role') ? 'is-invalid' : '' }}" name="role" id="role" required>
+                    <select class="form-select {{ $errors->has('role') ? 'is-invalid' : '' }}" name="role" id="role" required>
                         <option value="">Choose Role</option>
                         @foreach($roles as  $item)
                             <option value="{{ $item->name }}">{{ $item->name }}</option>
@@ -98,9 +96,9 @@
                     @endif
                     {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label for="coach_id">Coach</label>
-                    <select class="form-control {{ $errors->has('coach_id') ? 'is-invalid' : '' }}" name="coach_id" id="coach_id">
+                    <select class="form-select {{ $errors->has('coach_id') ? 'is-invalid' : '' }}" name="coach_id" id="coach_id">
                         <option value="">Choose Coach</option>
                         @foreach(App\Models\Coach::orderBy('name')->get() as $coach)
                             <option value="{{ $coach->id }}">{{ $coach->name }}</option>
@@ -112,7 +110,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 @include('partials.button_save')
             </div>
         </form>
@@ -129,12 +127,10 @@
             <input type="hidden" name="id">
             <div class="modal-header">
                 <h5 class="modal-title" id="editUserModalLabel">Edit User</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="fullname">Fullname</label>
                     <input class="form-control {{ $errors->has('fullname') ? 'is-invalid' : '' }}" type="text" name="fullname" id="fullname" placeholder="Fullname" required>
                     @if($errors->has('fullname'))
@@ -142,7 +138,7 @@
                     @endif
                     {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="email">Email</label>
                     <input class="form-control {{ $errors->has('email') ? 'is-invalid' : '' }}" type="email" name="email" id="email" placeholder="Email" required>
                     @if($errors->has('email'))
@@ -150,9 +146,9 @@
                     @endif
                     {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label class="required" for="role">Role</label>
-                    <select class="form-control {{ $errors->has('role') ? 'is-invalid' : '' }}" name="role" id="role" required>
+                    <select class="form-select {{ $errors->has('role') ? 'is-invalid' : '' }}" name="role" id="role" required>
                         <option value="">Choose Role</option>
                         @foreach($roles as  $item)
                             <option value="{{ $item->name }}">{{ $item->name }}</option>
@@ -163,9 +159,9 @@
                     @endif
                     {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <label for="coach_id">Coach</label>
-                    <select class="form-control {{ $errors->has('coach_id') ? 'is-invalid' : '' }}" name="coach_id" id="coach_id">
+                    <select class="form-select {{ $errors->has('coach_id') ? 'is-invalid' : '' }}" name="coach_id" id="coach_id">
                         <option value="">Choose Coach</option>
                         @foreach(App\Models\Coach::orderBy('name')->get() as $coach)
                             <option value="{{ $coach->id }}">{{ $coach->name }}</option>
@@ -177,7 +173,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
         </form>
@@ -198,7 +194,7 @@
                 action = $('#editUserForm').attr('action')
                 $('#editUserForm').attr('action',action.substring(0, (action.length-1))+id)
                 $('select[name="coach_id"]',$('#editUserModal')).val(data.coach_id)
-                $('#editUserModal').modal('show')
+                bootstrap.Modal.getOrCreateInstance($('#editUserModal')[0]).show()
             })
         }
     </script>

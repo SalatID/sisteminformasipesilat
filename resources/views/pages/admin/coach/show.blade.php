@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Detail Pelatih")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item"><a href="{{ route('coach.index') }}">Manajemen Pelatih</a></li>
     <li class="breadcrumb-item active">Detail Pelatih</li>
 </ol>
@@ -12,9 +12,9 @@
         <!-- Coach Information Card -->
         <div class="card mb-3">
             <div class="card-header bg-primary">
-                <h3 class="card-title text-white">
+                <h2 class="card-title text-white">
                     <i class="fas fa-info-circle"></i> Informasi Pelatih
-                </h3>
+                </h2>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -72,17 +72,17 @@
             <div class="card-header p-0 pt-1 border-bottom-0">
                 <ul class="nav nav-tabs" id="coachTabs" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active" id="attendance-tab" data-toggle="tab" href="#attendance" role="tab" aria-controls="attendance" aria-selected="true">
+                        <a class="nav-link active" id="attendance-tab" data-bs-toggle="tab" href="#attendance" role="tab" aria-controls="attendance" aria-selected="true">
                             <i class="fas fa-calendar-check"></i> Riwayat Kehadiran
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="contribution-tab" data-toggle="tab" href="#contribution" role="tab" aria-controls="contribution" aria-selected="false">
+                        <a class="nav-link" id="contribution-tab" data-bs-toggle="tab" href="#contribution" role="tab" aria-controls="contribution" aria-selected="false">
                             <i class="fas fa-file-invoice-dollar"></i> Riwayat Kontribusi
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="exam-tab" data-toggle="tab" href="#exam" role="tab" aria-controls="exam" aria-selected="false">
+                        <a class="nav-link" id="exam-tab" data-bs-toggle="tab" href="#exam" role="tab" aria-controls="exam" aria-selected="false">
                             <i class="fas fa-certificate"></i> Riwayat Ujian
                         </a>
                     </li>
@@ -95,7 +95,7 @@
                         <!-- Attendance Date Filter -->
                         <div class="card card-outline card-primary mb-3">
                             <div class="card-header">
-                                <h5 class="card-title"><i class="fas fa-filter"></i> Filter Tanggal</h5>
+                                <h3 class="h5 card-title"><i class="fas fa-filter"></i> Filter Tanggal</h3>
                             </div>
                             <div class="card-body">
                                 <form method="GET" action="{{ route('coach.show', $coach->id) }}#attendance" class="row">
@@ -128,9 +128,9 @@
                             <div class="col-sm-12 col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-success">
-                                        <h5 class="card-title text-white mb-0">
+                                        <h3 class="h5 card-title text-white mb-0">
                                             <i class="fas fa-calendar-check"></i> Total Kehadiran
-                                        </h5>
+                                        </h3>
                                     </div>
                                     <div class="card-body" style="height: 150px; overflow-y: auto;">
                                         <div class="text-center">
@@ -145,9 +145,9 @@
                             <div class="col-sm-12 col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-info">
-                                        <h5 class="card-title text-white mb-0">
+                                        <h3 class="h5 card-title text-white mb-0">
                                             <i class="fas fa-sitemap"></i> Kehadiran per Unit
-                                        </h5>
+                                        </h3>
                                     </div>
                                     <div class="card-body" style="height: 150px; overflow-y: auto;">
                                         @if(empty($attendanceByUnit))
@@ -215,13 +215,13 @@
                         <!-- Contribution Periode Filter -->
                         <div class="card card-outline card-primary mb-3">
                             <div class="card-header">
-                                <h5 class="card-title"><i class="fas fa-filter"></i> Filter Periode</h5>
+                                <h3 class="h5 card-title"><i class="fas fa-filter"></i> Filter Periode</h3>
                             </div>
                             <div class="card-body">
                                 <form method="GET" action="{{ route('coach.show', $coach->id) }}#contribution" class="row">
                                     <div class="col-md-4">
                                         <label for="contribution_periode" class="">Periode (YYYY-MM)</label>
-                                        <select class="form-control" id="contribution_periode" name="contribution_periode">
+                                        <select class="form-select" id="contribution_periode" name="contribution_periode">
                                             @foreach($availablePeriodes as $periode)
                                                 <option value="{{ $periode }}" {{ $filterData['contribution_periode'] == $periode ? 'selected' : '' }}>
                                                     {{ \Carbon\Carbon::parse($periode . '-01')->format('F Y') }}
@@ -252,13 +252,13 @@
                             <div class="col-md-4">
                                 <div class="card">
                                     <div class="card-header bg-warning">
-                                        <h5 class="card-title text-white mb-0">
+                                        <h3 class="h5 card-title text-white mb-0">
                                             <i class="fas fa-file-invoice-dollar"></i> Total Kontribusi
-                                        </h5>
+                                        </h3>
                                     </div>
                                     <div class="card-body" style="height: 150px; overflow-y: auto;">
                                         <div class="text-center">
-                                            <h3 class="text-warning mb-2">Rp {{ number_format($totalContribution, 0, ',', '.') }}</h3>
+                                            <h2 class="text-warning mb-2">Rp {{ number_format($totalContribution, 0, ',', '.') }}</h2>
                                             <small class="text-muted">Periode: {{ $filterData['contribution_periode'] }}</small>
                                         </div>
                                     </div>
@@ -280,7 +280,7 @@
                                             <th class="text-center">Unit</th>
                                             <th class="text-center">Jumlah Kehadiran</th>
                                             <th class="text-center">Multiplier</th>
-                                            <th class="text-right">Nilai Total (Rp)</th>
+                                            <th class="text-end">Nilai Total (Rp)</th>
                                             <th class="text-center">Tanggal Dicatat</th>
                                         </tr>
                                     </thead>
@@ -293,7 +293,7 @@
                                             <td class="text-center">{{ $record->contribution->unit->name ?? '-' }}</td>
                                             <td class="text-center">{{ $record->attendance }}</td>
                                             <td class="text-center">{{ number_format($record->multiplier, 2) }}</td>
-                                            <td class="text-right">{{ number_format($record->total, 0, ',', '.') }}</td>
+                                            <td class="text-end">{{ number_format($record->total, 0, ',', '.') }}</td>
                                             <td class="text-center">{{ $record->created_at->format('d-m-Y H:i') }}</td>
                                         </tr>
                                         @endforeach

@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section('title', 'Absensi Pelatih')
 @section('breadcrumb')
-    <ol class="breadcrumb float-sm-right">
+    <ol class="breadcrumb float-sm-end">
         {{-- <li class="breadcrumb-item"><a href="#">User Management</a></li> --}}
         <li class="breadcrumb-item active">Manajemen Absensi</li>
         <li class="breadcrumb-item active">Absensi Pelatih</li>
@@ -17,14 +17,12 @@
                         @method('PUT')
                         <div class="modal-header">
                             <h5 class="modal-title" id="addAttendanceModalLabel">Edit Absensi</h5>
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
+                            <button type="button" data-bs-dismiss="modal" class="btn-close" aria-label="Tutup"></button>
                         </div>
                         <div class="modal-body">
-                            <div class="form-group">
+                            <div class="mb-3">
                                 <label class="required" for="unit_id">Nama Unit</label>
-                                <select class="form-control" name="unit_id" id="unit_id" required>
+                                <select class="form-select" name="unit_id" id="unit_id" required>
                                     <option value="">Pilih Nama Unit</option>
                                     @foreach (App\Models\Unit::all() as $unit)
                                         <option value="{{ $unit->id }}"
@@ -37,7 +35,7 @@
                                 @endif
                                 {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                             </div>
-                            <div class="form-group">
+                            <div class="mb-3">
                                 <label class="required" for="attendance_date">Tanggal Latihan</label>
                                 <input class="form-control" type="date" name="attendance_date" id="attendance_date"
                                     required value="{{ $attendance->attendance_date->format('Y-m-d') }}">
@@ -45,9 +43,9 @@
                                     <span class="text-danger">{{ $errors->first('attendance_date') }}</span>
                                 @endif
                             </div>
-                            <div class="form-group">
+                            <div class="mb-3">
                                 <label class="required" for="attendance_status">Status Latihan</label>
-                                <select class="form-control" name="attendance_status" id="attendance_status" required>
+                                <select class="form-select" name="attendance_status" id="attendance_status" required>
                                     <option value="">Pilih Status Latihan</option>
                                     @foreach (App\Models\Attendance::$attendanceStatusMap as $key => $value)
                                         <option value="{{ $key }}"
@@ -61,7 +59,7 @@
                                 {{-- <span class="help-block">{{ trans('cruds.role.fields.title_helper') }}</span> --}}
                             </div>
 
-                            <div class="form-group" id="reasonFormGroup"
+                            <div class="mb-3" id="reasonFormGroup"
                                 style="display: {{ $attendance->attendance_status != 'training' ? 'block' : 'none' }};">
                                 <label for="reason">Alasan</label>
                                 <input class="form-control" type="text" name="reason" id="reason"
@@ -75,7 +73,7 @@
                         </div>
                         <div class="modal-footer">
                             <a href="{{ route('attendance.coach.index') }}" class="btn btn-secondary"
-                                data-dismiss="modal">Kembali</a>
+                                data-bs-dismiss="modal">Kembali</a>
                             <button type="submit" class="btn btn-primary">Simpan</button>
                         </div>
                     </form>

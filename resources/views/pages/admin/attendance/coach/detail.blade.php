@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section('title', 'Detail Absensi')
 @section('breadcrumb')
-    <ol class="breadcrumb float-sm-right">
+    <ol class="breadcrumb float-sm-end">
         <li class="breadcrumb-item active">Manajemen Absensi</li>
         <li class="breadcrumb-item active">Detail Absensi</li>
     </ol>
@@ -12,7 +12,7 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title">Detail Absensi</h3>
+                    <h2 class="card-title">Detail Absensi</h2>
                     <div class="card-tools">
                         <a href="javascript:history.back()" class="btn btn-sm btn-secondary">
                             <i class="fas fa-arrow-left"></i> Kembali
@@ -63,7 +63,7 @@
                     <!-- Pelatih yang Hadir -->
                     <div class="row mb-4">
                         <div class="col-12">
-                            <h5><strong>Pelatih yang Hadir</strong></h5>
+                            <h3 class="h5"><strong>Pelatih yang Hadir</strong></h3>
                             <div class="table-responsive">
                                 <table class="table table-bordered table-sm">
                                     <thead class="thead-light">
@@ -98,7 +98,7 @@
                         @endphp
                         <div class="row">
                             <div class="col-12">
-                                <h5><strong>Foto Absensi</strong></h5>
+                                <h3 class="h5"><strong>Foto Absensi</strong></h3>
                                 <div class="list-group">
                                     @foreach($images as $index => $imageUrl)
                                         @php
@@ -106,7 +106,7 @@
                                         @endphp
                                         <a href="{{ $imageUrl }}" target="_blank" class="list-group-item list-group-item-action">
                                             <i class="fas fa-image"></i> Foto Absensi {{ $index + 1 }}
-                                            <i class="fas fa-external-link-alt float-right mt-1"></i>
+                                            <i class="fas fa-external-link-alt float-end mt-1"></i>
                                         </a>
                                     @endforeach
                                 </div>
@@ -115,7 +115,7 @@
                     @else
                         <div class="row">
                             <div class="col-12">
-                                <h5><strong>Foto Absensi</strong></h5>
+                                <h3 class="h5"><strong>Foto Absensi</strong></h3>
                                 <div class="alert alert-info text-center">
                                     <i class="fas fa-info-circle"></i> Tidak ada foto absensi
                                 </div>

@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Daftar Training Center")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item active">Manajemen Training Center</li>
 </ol>
 @endsection
@@ -15,7 +15,7 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">Daftar Training Center</h3>
+                <h2 class="card-title">Daftar Training Center</h2>
             </div>
             <div class="card-body">
 

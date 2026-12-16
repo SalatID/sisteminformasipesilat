@@ -1,7 +1,7 @@
 @extends('layout.index_admin')
 @section("title","Daftar Pelatih")
 @section('breadcrumb')
-<ol class="breadcrumb float-sm-right">
+<ol class="breadcrumb float-sm-end">
     <li class="breadcrumb-item active">Manajemen Pelatih</li>
     <li class="breadcrumb-item active">Daftar Pelatih</li>
   </ol>
@@ -16,7 +16,7 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">Daftar Pelatih</h3>
+                <h2 class="card-title">Daftar Pelatih</h2>
             </div>
             <div class="card-body">
                 @if($coachs->isEmpty())

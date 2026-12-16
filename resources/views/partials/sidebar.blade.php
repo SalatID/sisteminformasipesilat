@@ -33,24 +33,22 @@
       </div>
     </div>
 
-    <!-- SidebarSearch Form -->
-    <div class="form-inline">
-      <label class="sr-only" for="sidebar-menu-search">Cari menu</label>
-      <div class="input-group" data-widget="sidebar-search">
+    <!-- Pencarian menu -->
+    <div class="sidebar-search">
+      <label class="visually-hidden" for="sidebar-menu-search">Cari menu</label>
+      <div class="input-group input-group-sm" data-widget="sidebar-search">
         <input id="sidebar-menu-search" class="form-control form-control-sidebar" type="search"
           placeholder="Cari menu…" aria-label="Cari menu">
-        <div class="input-group-append">
-          <span class="btn btn-sidebar" aria-hidden="true"><i class="fas fa-search fa-fw" aria-hidden="true"></i></span>
-        </div>
+        <span class="input-group-text btn-sidebar" aria-hidden="true"><i class="fas fa-search fa-fw" aria-hidden="true"></i></span>
       </div>
     </div>
 
     <!-- Sidebar Menu -->
-    <nav class="mt-2" aria-label="Menu utama">
+    <nav class="mt-2" id="sidebar-menu" aria-label="Menu utama">
       <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" data-accordion="false">
              <li class="nav-item">
               <a href="{{route('dashboard')}}" class="nav-link {{ $routeActive('dashboard') ? 'active' : '' }}"
-                aria-label="Dashboard"
+                aria-label="Dashboard" title="Dashboard"
                 @if ($routeActive('dashboard')) aria-current="page" @endif>
                 <i class="nav-icon fas fa-tachometer-alt" aria-hidden="true"></i>
                 <p>Dashboard</p>
@@ -66,7 +64,7 @@
               @endphp
               <li class="nav-item {{ $isOpen ? 'menu-open' : '' }}">
                 <a href="{{$item['src']!='#'?route($item['src']):'#'}}" class="nav-link {{ ($isOpen || $selfActive) ? 'active' : '' }}"
-                  aria-label="{{ $item['name'] }}"
+                  aria-label="{{ $item['name'] }}" title="{{ $item['name'] }}"
                   @if ($hasChildren) aria-expanded="{{ $isOpen ? 'true' : 'false' }}" @endif
                   @if ($selfActive) aria-current="page" @endif>
                   <i class="nav-icon {{$item['icon']}}" aria-hidden="true"></i>
@@ -84,7 +82,7 @@
                         @php $childIsActive = $routeActive($child['src'] ?? null); @endphp
                         <li class="nav-item">
                           <a href="{{$child['src']!='#'?route($child['src']):'#'}}" class="nav-link {{ $childIsActive ? 'active' : '' }}"
-                            aria-label="{{ $child['name'] }}"
+                            aria-label="{{ $child['name'] }}" title="{{ $child['name'] }}"
                             @if ($childIsActive) aria-current="page" @endif>
                             <i class="{{$child['icon']}} nav-icon" aria-hidden="true"></i>
                             <p><span class="sip-nav-label" title="{{ $child['name'] }}">{{ $child['name'] }}</span></p>
@@ -103,7 +101,7 @@
     <!-- Akun: dipisahkan dari navigasi utama -->
     <ul class="nav nav-pills nav-sidebar flex-column sip-sidebar-account">
       <li class="nav-item">
-        <a href="{{route('logout')}}" class="nav-link sip-logout" aria-label="Keluar">
+        <a href="{{route('logout')}}" class="nav-link sip-logout" aria-label="Keluar" title="Keluar">
           <i class="nav-icon fas fa-sign-out-alt" aria-hidden="true"></i>
           <p>Keluar</p>
         </a>
@@ -111,20 +109,3 @@
     </ul>
     <!-- /.sidebar-menu -->
   </div>
-
-  <script>
-    // AdminLTE menandai treeview lewat event collapsed/expanded; cerminkan ke aria-expanded.
-    document.addEventListener('DOMContentLoaded', function () {
-        if (!window.jQuery) {
-            return;
-        }
-        window.jQuery('.nav-sidebar').on('collapsed.lte.treeview expanded.lte.treeview', function () {
-            window.jQuery(this).children('.nav-item').each(function () {
-                var link = window.jQuery(this).children('.nav-link[aria-expanded]');
-                if (link.length) {
-                    link.attr('aria-expanded', window.jQuery(this).hasClass('menu-open') ? 'true' : 'false');
-                }
-            });
-        });
-    });
-  </script>
