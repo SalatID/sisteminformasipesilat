@@ -66,7 +66,7 @@
                             <h3 class="h5"><strong>Pelatih yang Hadir</strong></h3>
                             <div class="table-responsive">
                                 <table class="table table-bordered table-sm">
-                                    <thead class="thead-light">
+                                    <thead class="table-light">
                                         <tr class="text-center">
                                             <th width="50">No</th>
                                             <th>Nama Pelatih</th>

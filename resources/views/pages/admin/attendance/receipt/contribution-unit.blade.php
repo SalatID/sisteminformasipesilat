@@ -167,14 +167,14 @@
                         <div class="row">
 
                             <div class="col-md-6">
-                                <h4><strong>Bulan:</strong> {{ \Carbon\Carbon::create()->month($month)->locale('id')->translatedFormat('F') }} {{ $year }}</h4>
-                                <h4><strong>Unit:</strong> {{ $unit->name }}</h4>
+                                <h3 class="h4"><strong>Bulan:</strong> {{ \Carbon\Carbon::create()->month($month)->locale('id')->translatedFormat('F') }} {{ $year }}</h3>
+                                <h3 class="h4"><strong>Unit:</strong> {{ $unit->name }}</h3>
                             </div>
                             <div class="col-md-6 text-end">
-                                <h4><strong>Tanggal Hitung:</strong> {{ isset($existingContribution) && $existingContribution ? $existingContribution->created_at->locale('id')->translatedFormat('d F Y') : \Carbon\Carbon::now()->locale('id')->translatedFormat('d F Y') }}</h4>
+                                <h3 class="h4"><strong>Tanggal Hitung:</strong> {{ isset($existingContribution) && $existingContribution ? $existingContribution->created_at->locale('id')->translatedFormat('d F Y') : \Carbon\Carbon::now()->locale('id')->translatedFormat('d F Y') }}</h3>
                                 @if(isset($createdAtComparison) && $createdAtComparison)
-                                    <p class="mb-0 mt-2">
-                                        <span class="badge h1 {{ $createdAtComparison['is_faster'] ? 'bg-success' : 'bg-warning' }}">
+                                    <p class="mb-0 mt-2 text-end">
+                                        <span class="badge small text-wrap text-start fw-normal lh-sm sip-receipt-note {{ $createdAtComparison['is_faster'] ? 'bg-success' : 'bg-warning text-dark' }}">
                                             {{ $createdAtComparison['label'] }}
                                         </span>
                                     </p>
@@ -187,8 +187,8 @@
                     <div class="mb-4">
                         <h3 class="h5 mb-3"><strong>Absensi</strong></h3>
                         <div class="table-responsive">
-                            <table class="table table-bordered table-sm">
-                                <thead class="thead-light">
+                            <table class="table table-bordered table-sm sip-receipt-table">
+                                <thead class="table-light">
                                     <tr class="text-center">
                                         <th width="50">No</th>
                                         <th>Nama Pelatih</th>
@@ -236,7 +236,7 @@
                                         </tr>
                                     @endforeach
                                 </tbody>
-                                <tfoot class="thead-light">
+                                <tfoot class="table-light">
                                     <tr class="text-center">
                                         <th colspan="3" class="text-end">Total per Week:</th>
                                         @foreach ([1, 2, 3, 4, 5] as $weekNum)
@@ -253,8 +253,8 @@
                     <div class="mb-4">
                         <h3 class="h5 mb-3"><strong>Kontribusi</strong></h3>
                         <div class="table-responsive">
-                            <table class="table table-bordered table-sm">
-                                <thead class="thead-light">
+                            <table class="table table-bordered table-sm sip-receipt-table">
+                                <thead class="table-light">
                                     <tr class="text-center">
                                         <th width="50">No</th>
                                         <th>Nama Pelatih</th>
@@ -283,15 +283,15 @@
                                         </tr>
                                     @endforeach
                                 </tbody>
-                                <tfoot class="thead-light">
+                                <tfoot class="table-light">
                                     <tr>
                                         <th colspan="3" class="text-end">Total:</th>
                                         <th class="text-center">{{ $totalAttendance }}</th>
-                                        <th class="text-center"></th>
-                                        <th class="text-center"></th>
+                                        <td class="text-center"></td>
+                                        <td class="text-center"></td>
                                         <th class="text-center">{{ number_format($totalFinalValue, 2) }}</th>
-                                        <th></th>
-                                        <th class="text-end">
+                                        <td></td>
+                                        <td class="text-end">
                                             <strong>Rp {{ number_format($totalContribution, 0, ',', '.') }}</strong>
                                         </th>
                                     </tr>
@@ -306,9 +306,15 @@
                             @if(isset($existingContribution) && $existingContribution && $existingContribution->contribution_receipt_img)
                                 <div class="mb-3">
                                     <strong>Tanda Terima Kontribusi:</strong><br>
-                                    <img src="{{ asset($existingContribution->contribution_receipt_img) }}"
-                                        alt="Tanda Terima Kontribusi" class="img-fluid img-thumbnail mt-2 w-100" 
-                                        style="max-width: 100%; height: auto;">
+                                    @if (file_exists(public_path($existingContribution->contribution_receipt_img)))
+                                        <img src="{{ asset($existingContribution->contribution_receipt_img) }}"
+                                            alt="Tanda Terima Kontribusi" class="img-fluid img-thumbnail mt-2 w-100"
+                                            style="max-width: 100%; height: auto;">
+                                    @else
+                                        <span class="text-muted small d-inline-block mt-2">
+                                            Berkas tanda terima tidak ditemukan di server.
+                                        </span>
+                                    @endif
                                 </div>
                             @endif
                             <p>
