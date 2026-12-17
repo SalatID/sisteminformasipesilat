@@ -42,6 +42,7 @@
 
     /* Shell metrics */
     --sip-sidebar-w: 250px;
+    --sip-sidebar-full: 250px;
     --sip-header-h: 57px;
 
     /* Bootstrap 5 remap: biru aksi tetap #007bff/#0069d9, bukan #0d6efd */
@@ -183,7 +184,7 @@
 
 .main-sidebar .brand-text { transition: font-size .2s ease; }
 
-.sidebar-collapse .brand-text { font-size: 1rem; }
+.sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .brand-text { font-size: 1rem; }
 
 .sidebar .user-panel {
     display: flex;
@@ -367,34 +368,43 @@
     background-color: rgba(255, 255, 255, .1);
 }
 
-/* Sidebar terlipat (desktop): ikon saja */
+/* Sidebar terlipat (desktop): ikon saja. Begitu kursor menyorotnya (atau
+   fokus keyboard masuk), sidebar membuka selebar penuh sebagai lapisan di atas
+   konten; `--sip-sidebar-w` pada `.wrapper` tetap 74px sehingga tata letak
+   halaman tidak bergeser saat sidebar membuka. */
 @media (min-width: 992px) {
     .sidebar-collapse { --sip-sidebar-w: 74px; }
 
-    .sidebar-collapse .sidebar { padding-inline: .5rem; }
+    .sidebar-collapse .main-sidebar:hover,
+    .sidebar-collapse .main-sidebar:focus-within {
+        --sip-sidebar-w: var(--sip-sidebar-full);
+        box-shadow: 0 18px 36px rgba(0, 0, 0, .34), 0 10px 12px rgba(0, 0, 0, .22);
+    }
 
-    .sidebar-collapse .sidebar .sip-nav-label,
-    .sidebar-collapse .sidebar .user-panel .info,
-    .sidebar-collapse .sidebar .nav-link > p,
-    .sidebar-collapse .sidebar .nav-treeview,
-    .sidebar-collapse .sidebar .form-control-sidebar { display: none; }
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar { padding-inline: .5rem; }
 
-    .sidebar-collapse .sidebar .nav-sidebar > .nav-item > .nav-link {
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .sip-nav-label,
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .user-panel .info,
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .nav-link > p,
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .nav-treeview,
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .form-control-sidebar { display: none; }
+
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .nav-sidebar > .nav-item > .nav-link {
         justify-content: center;
         padding: .65rem .25rem;
     }
 
-    .sidebar-collapse .sidebar .nav-icon {
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .nav-icon {
         width: auto;
         margin: 0;
         font-size: 1.1rem;
     }
 
-    .sidebar-collapse .sidebar .user-panel { justify-content: center; }
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .user-panel { justify-content: center; }
 
-    .sidebar-collapse .sidebar .sidebar-search { display: none; }
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .sidebar .sidebar-search { display: none; }
 
-    .sidebar-collapse .main-sidebar .brand-link { font-size: 1rem; }
+    .sidebar-collapse .main-sidebar:not(:hover):not(:focus-within) .brand-link { font-size: 1rem; }
 }
 
 /* Sidebar off-canvas (mobile) */
