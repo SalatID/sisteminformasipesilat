@@ -14,16 +14,27 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('scheduled_notifications', function (Blueprint $table) {
-            $table->text('holiday_message')->nullable()->after('message');
-            $table->text('change_message')->nullable()->after('holiday_message');
-        });
+        if (! Schema::hasColumn('scheduled_notifications', 'holiday_message')) {
+            Schema::table('scheduled_notifications', function (Blueprint $table) {
+                $table->text('holiday_message')->nullable()->after('message');
+            });
+        }
+
+        if (! Schema::hasColumn('scheduled_notifications', 'change_message')) {
+            Schema::table('scheduled_notifications', function (Blueprint $table) {
+                $table->text('change_message')->nullable()->after('holiday_message');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('scheduled_notifications', function (Blueprint $table) {
-            $table->dropColumn(['holiday_message', 'change_message']);
-        });
+        foreach (['holiday_message', 'change_message'] as $column) {
+            if (Schema::hasColumn('scheduled_notifications', $column)) {
+                Schema::table('scheduled_notifications', function (Blueprint $table) use ($column) {
+                    $table->dropColumn($column);
+                });
+            }
+        }
     }
 };

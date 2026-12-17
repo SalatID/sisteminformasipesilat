@@ -75,12 +75,16 @@ return new class extends Migration
             });
         }
 
-        Schema::table('scheduled_notification_runs', function (Blueprint $table) {
-            $table->foreign('reminder_id')
-                ->references('id')
-                ->on('scheduled_notification_reminders')
-                ->nullOnDelete();
-        });
+        // Pasang ulang FK dengan nullOnDelete agar riwayat run tidak ikut
+        // terhapus saat pengingat diubah — hanya bila belum ada FK lain.
+        if (! in_array('reminder_id', $this->foreignKeyColumns('scheduled_notification_runs'), true)) {
+            Schema::table('scheduled_notification_runs', function (Blueprint $table) {
+                $table->foreign('reminder_id')
+                    ->references('id')
+                    ->on('scheduled_notification_reminders')
+                    ->nullOnDelete();
+            });
+        }
 
         if (! Schema::hasColumn('scheduled_notification_runs', 'offset_minutes')) {
             Schema::table('scheduled_notification_runs', function (Blueprint $table) {
@@ -144,5 +148,17 @@ return new class extends Migration
             .'WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL',
             [$table],
         ))->pluck('name')->values()->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function foreignKeyColumns(string $table): array
+    {
+        return collect(DB::select(
+            'SELECT COLUMN_NAME AS column_name FROM information_schema.KEY_COLUMN_USAGE '
+            .'WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL',
+            [$table],
+        ))->pluck('column_name')->unique()->values()->all();
     }
 };
