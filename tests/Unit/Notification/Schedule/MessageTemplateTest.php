@@ -48,7 +48,8 @@ class MessageTemplateTest extends TestCase
         );
 
         $this->assertSame('Selasa', $values['hari']);
-        $this->assertSame('24 November 2026', $values['tanggal']);
+        $this->assertSame('Selasa, 24 November 2026', $values['tanggal']);
+        $this->assertSame('24 November 2026', $values['tanggal_angka']);
         $this->assertSame('TC GOR Gondrong', $values['nama_jadwal']);
         $this->assertSame('hujan deras', $values['alasan']);
     }
@@ -94,7 +95,7 @@ class MessageTemplateTest extends TestCase
 
         $this->assertSame(
             'Rabu, 16 Desember 2026 · 19:30 - 21:30 · Masjid Al Firdaus ( https://maps.app.goo.gl/abc )',
-            $template->render('{hari}, {tanggal} · {jam} - {jam_selesai} · {tempat}', $values),
+            $template->render('{tanggal} · {jam} - {jam_selesai} · {tempat}', $values),
         );
     }
 

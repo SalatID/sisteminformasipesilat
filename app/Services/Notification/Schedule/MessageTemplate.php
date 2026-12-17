@@ -16,7 +16,7 @@ use Carbon\CarbonInterface;
  */
 class MessageTemplate
 {
-    public const VARIABLES = ['nama_jadwal', 'tanggal', 'hari', 'jam', 'jam_selesai', 'tempat', 'alasan'];
+    public const VARIABLES = ['nama_jadwal', 'tanggal', 'tanggal_angka', 'hari', 'jam', 'jam_selesai', 'tempat', 'alasan'];
 
     /**
      * @return array<int, string>
@@ -67,7 +67,8 @@ class MessageTemplate
 
         return [
             'nama_jadwal' => (string) $schedule->name,
-            'tanggal' => ReminderCalculator::dateLabel($occurrence),
+            'tanggal' => ReminderCalculator::dayDateLabel($occurrence),
+            'tanggal_angka' => ReminderCalculator::dateLabel($occurrence),
             'hari' => ReminderCalculator::dayName($occurrence),
             'jam' => $occurrence->format('H:i'),
             'jam_selesai' => $end === '' ? '' : substr($end, 0, 5),

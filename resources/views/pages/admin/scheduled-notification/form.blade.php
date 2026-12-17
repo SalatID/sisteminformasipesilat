@@ -165,8 +165,10 @@
                     <hr>
                     <h3 class="h5">Pesan Pengingat <span class="text-danger">*</span></h3>
                     <p class="text-muted small mb-2">
-                        Variabel: <code>{nama_jadwal}</code> <code>{hari}</code> <code>{tanggal}</code>
-                        <code>{jam}</code> <code>{jam_selesai}</code> <code>{tempat}</code>. Tanggal &amp; jam terisi otomatis sesuai tanggal latihan.
+                        Variabel: <code>{nama_jadwal}</code> <code>{tanggal}</code> <code>{tanggal_angka}</code>
+                        <code>{hari}</code> <code>{jam}</code> <code>{jam_selesai}</code> <code>{tempat}</code>.
+                        <code>{tanggal}</code> berisi hari + tanggal (mis. Kamis, 17 Desember 2026); pakai
+                        <code>{tanggal_angka}</code> bila hanya tanggal.
                     </p>
                     <textarea name="message" id="sn-message" class="form-control" rows="16" required aria-label="Isi pesan pengingat"
                               maxlength="4000">{{ old('message', $schedule->message ?? '') }}</textarea>

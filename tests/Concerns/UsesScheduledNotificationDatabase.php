@@ -84,6 +84,7 @@ trait UsesScheduledNotificationDatabase
         (require database_path('migrations/2026_12_16_000004_cutover_scheduled_notifications_to_reminders.php'))->up();
         (require database_path('migrations/2026_12_16_000005_add_end_time_to_scheduled_notifications.php'))->up();
         (require database_path('migrations/2026_12_16_000006_add_announcement_messages_to_scheduled_notifications.php'))->up();
+        (require database_path('migrations/2026_12_16_000007_merge_day_into_date_variable.php'))->up();
 
         // Tabel minimal untuk pengujian dokumentasi latihan sebagai media.
         Schema::create('attendances', function (Blueprint $table) {

@@ -67,7 +67,7 @@ class ReminderScheduleTest extends TestCase
             'code' => 'TCFIR',
             'name' => 'TC Al Firdaus',
             'location' => 'Masjid Al Firdaus ( https://maps.app.goo.gl/abc )',
-            'message' => "Jadwal Latihan\n{hari}, {tanggal}\n{jam} - {jam_selesai}\n{tempat}",
+            'message' => "Jadwal Latihan\n{tanggal}\n{jam} - {jam_selesai}\n{tempat}",
             'time' => '19:30:00',
             'end_time' => '21:30:00',
             'days_of_week' => [3],

@@ -296,7 +296,8 @@ teruji dan dipakai: grup TC + nomor pelatih).
 |---|---|---|
 | `{nama_jadwal}` | TC Masjid Al Firdaus | pengingat & pengumuman |
 | `{hari}` | Rabu | pengingat & pengumuman |
-| `{tanggal}` | 16 Desember 2026 | pengingat & pengumuman |
+| `{tanggal}` | Kamis, 17 Desember 2026 (hari + tanggal, dihitung saat kirim) | pengingat & pengumuman |
+| `{tanggal_angka}` | 17 Desember 2026 (tanpa hari) | pengingat & pengumuman |
 | `{jam}` | 19:30 (format D2) | pengingat & pengumuman |
 | `{jam_selesai}` | 21:30 (jam selesai; kosong bila tidak diisi) | pengingat & pengumuman |
 | `{tempat}` | SMK Al Firdaus ... ( https://maps.app.goo.gl/... ) | pengingat & pengumuman |

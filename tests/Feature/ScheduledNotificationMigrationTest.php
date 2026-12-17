@@ -25,6 +25,7 @@ class ScheduledNotificationMigrationTest extends TestCase
         '2026_12_16_000004_cutover_scheduled_notifications_to_reminders',
         '2026_12_16_000005_add_end_time_to_scheduled_notifications',
         '2026_12_16_000006_add_announcement_messages_to_scheduled_notifications',
+        '2026_12_16_000007_merge_day_into_date_variable',
     ];
 
     protected function setUp(): void
@@ -146,5 +147,27 @@ class ScheduledNotificationMigrationTest extends TestCase
                 fn (string $name) => $name === 'snr_schedule_offset_unique',
             )),
         );
+    }
+
+    public function test_day_variable_is_merged_into_date_variable(): void
+    {
+        $schedule = ScheduledNotification::create([
+            'code' => 'TCHARI',
+            'name' => 'TC Uji Hari',
+            'message' => 'Latihan {hari}, {tanggal} pukul {jam}',
+            'holiday_message' => '{tanggal} {hari}',
+            'change_message' => 'Pindah ke {HARI} {TANGGAL}',
+            'time' => '19:30:00',
+            'days_of_week' => [3],
+            'start_date' => '2026-12-16',
+            'is_active' => true,
+        ]);
+
+        (require database_path('migrations/2026_12_16_000007_merge_day_into_date_variable.php'))->up();
+
+        $fresh = $schedule->fresh();
+        $this->assertSame('Latihan {tanggal} pukul {jam}', $fresh->message);
+        $this->assertSame('{tanggal}', $fresh->holiday_message);
+        $this->assertSame('Pindah ke {tanggal}', $fresh->change_message);
     }
 }

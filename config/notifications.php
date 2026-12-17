@@ -166,13 +166,13 @@ return [
         'runner_limit' => (int) env('NOTIF_SCHEDULE_RUNNER_LIMIT', 100),
 
         // Template default bila jadwal tidak mengisi pesan libur.
-        'default_holiday_message' => "*Latihan Libur*\n\n{nama_jadwal}\n{hari}, {tanggal}\n\nAlasan: {alasan}\n\nMohon maaf atas ketidaknyamanannya.",
+        'default_holiday_message' => "*Latihan Libur*\n\n{nama_jadwal}\n{tanggal}\n\nAlasan: {alasan}\n\nMohon maaf atas ketidaknyamanannya.",
 
         // Template default bila jadwal tidak mengisi pesan latihan.
-        'default_training_message' => "*Pengingat Latihan*\n\n{nama_jadwal}\n{hari}, {tanggal}\n{jam} · {tempat}\n\nMohon hadir tepat waktu.",
+        'default_training_message' => "*Pengingat Latihan*\n\n{nama_jadwal}\n{tanggal}\n{jam} · {tempat}\n\nMohon hadir tepat waktu.",
 
         // Template default pengumuman perubahan jam/tempat satu tanggal.
-        'default_change_message' => "*PERUBAHAN JADWAL LATIHAN*\n\n{nama_jadwal}\n\n🗓️ : {hari}, {tanggal}\n⏰ : {jam}\n🛖 : {tempat}\n\nCatatan: {alasan}\n\nMohon diperhatikan. Terima kasih.",
+        'default_change_message' => "*PERUBAHAN JADWAL LATIHAN*\n\n{nama_jadwal}\n\n🗓️ : {tanggal}\n⏰ : {jam}\n🛖 : {tempat}\n\nCatatan: {alasan}\n\nMohon diperhatikan. Terima kasih.",
     ],
 
     /*

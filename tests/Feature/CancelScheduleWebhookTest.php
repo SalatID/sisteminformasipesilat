@@ -36,7 +36,7 @@ class CancelScheduleWebhookTest extends TestCase
             'notifications.cancel_schedule.schedule_only_preview' => 3,
             'notifications.schedules.timezone' => 'Asia/Jakarta',
             'notifications.schedules.horizon_days' => 60,
-            'notifications.schedules.default_holiday_message' => "*Latihan Libur*\n\n{nama_jadwal}\n{hari}, {tanggal}\nAlasan: {alasan}",
+            'notifications.schedules.default_holiday_message' => "*Latihan Libur*\n\n{nama_jadwal}\n{tanggal}\nAlasan: {alasan}",
             'notifications.whatsapp.url' => 'https://waha.test',
             'notifications.whatsapp.api_key' => 'k',
             'notifications.whatsapp.session' => 'sessionsmi',

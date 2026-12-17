@@ -49,7 +49,7 @@ class ReminderScheduleCrudTest extends TestCase
         return array_merge([
             'name' => 'TC Al Firdaus',
             'location' => 'Masjid Al Firdaus',
-            'message' => 'Latihan {hari}, {tanggal} pukul {jam} di {tempat}',
+            'message' => 'Latihan {tanggal} pukul {jam} di {tempat}',
             'time' => '19:30',
             'end_time' => '21:30',
             'start_date' => '2026-12-16',
@@ -228,7 +228,7 @@ class ReminderScheduleCrudTest extends TestCase
         ])->assertRedirect();
 
         $this->assertNotEmpty($captured);
-        $this->assertStringContainsString('MOHON MAAF TC Al Firdaus LIBUR 16 Desember 2026', $captured[0]['text']);
+        $this->assertStringContainsString('MOHON MAAF TC Al Firdaus LIBUR Rabu, 16 Desember 2026', $captured[0]['text']);
         $this->assertStringContainsString('Alasan: hujan deras', $captured[0]['text']);
     }
 

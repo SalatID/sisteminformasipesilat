@@ -305,4 +305,12 @@ class ReminderCalculator
     {
         return $date->day.' '.self::monthName($date).' '.$date->year;
     }
+
+    /**
+     * Hari + tanggal, dipakai variabel `{tanggal}`: "Kamis, 17 Desember 2026".
+     */
+    public static function dayDateLabel(\Carbon\CarbonInterface $date): string
+    {
+        return self::dayName($date).', '.self::dateLabel($date);
+    }
 }
