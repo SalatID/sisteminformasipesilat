@@ -931,9 +931,11 @@ th.bg-warning, td.bg-warning { background-color: #ffc107 !important; color: #212
 }
 
 /* ------------------------ 10c. Tabel daftar: kartu bertumpuk di layar sempit */
-/* Tabel 7-11 kolom tidak mungkin muat di 390px tanpa kolom terpotong. Di bawah
-   768px tiap baris menjadi kartu label/nilai; label diambil dari data-label. */
-@media (max-width: 767.98px) {
+/* Tabel 7-11 kolom tidak mungkin muat di bawah 992px tanpa kolom terpotong
+   (terukur: 8 kolom di 768px menyisakan 91px untuk tombol aksi sehingga teks
+   membungkus tidak rata). Di bawah 992px tiap baris menjadi kartu label/nilai;
+   label diambil dari data-label. */
+@media (max-width: 991.98px) {
     .sip-table-stack thead {
         position: absolute;
         width: 1px;

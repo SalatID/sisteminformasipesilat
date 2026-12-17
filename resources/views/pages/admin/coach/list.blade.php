@@ -24,7 +24,8 @@
                         <i class="fas fa-info-circle"></i> Tidak ada data pelatih.
                     </div>
                 @else
-                    <table class="table table-striped table-hover sip-table-stack">
+                    <div class="table-responsive">
+                    <table class="table table-striped table-hover sip-table-stack align-middle">
                         <thead>
                             <tr>
                                 <th class="text-center">#</th>
@@ -85,6 +86,7 @@
                             @endforeach
                         </tbody>
                     </table>
+                    </div>
 
                     <!-- Pagination -->
                     <div class="row mt-4">
