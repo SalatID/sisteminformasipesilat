@@ -67,6 +67,25 @@
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped table-hover" id="attendancePercentageTable">
                             <thead>
+                                @php
+                                    $currentSort = $sort ?? null;
+                                    $currentDirection = $sortDirection ?? 'desc';
+                                    $sortLink = function ($key) use ($currentSort, $currentDirection) {
+                                        $nextDirection = ($currentSort === $key && $currentDirection === 'desc') ? 'asc' : 'desc';
+                                        return route('report.attendance.percentage.index', array_merge(request()->query(), [
+                                            'sort' => $key,
+                                            'direction' => $nextDirection,
+                                        ]));
+                                    };
+                                    $sortIcon = function ($key) use ($currentSort, $currentDirection) {
+                                        if ($currentSort !== $key) {
+                                            return '<i class="fas fa-sort ms-1 opacity-75"></i>';
+                                        }
+                                        return $currentDirection === 'asc'
+                                            ? '<i class="fas fa-sort-up ms-1"></i>'
+                                            : '<i class="fas fa-sort-down ms-1"></i>';
+                                    };
+                                @endphp
                                 <tr class="text-center bg-primary text-white">
                                     <th style="border-top: none; border-bottom: none; vertical-align: middle; min-width: 40px;"><span class="visually-hidden">Kolom</span></th>
                                     <th style="border-top: none; border-bottom: none; vertical-align: middle; width: 200px;"><span class="visually-hidden">Kolom</span></th>
@@ -87,9 +106,21 @@
                                         <th style="min-width: 80px;">Kehadiran Almaka</th>
                                         <th style="min-width: 80px;">Total Hadir</th>
                                     @endforeach
-                                    <th class="bg-primary" style="border-top:none; border-bottom: none;">Total Unit</th>
-                                    <th class="bg-primary" style="border-top:none; border-bottom: none;">Total Almaka</th>
-                                    <th class="bg-success" style="border-top:none; border-bottom: none;">Total</th>
+                                    <th class="bg-primary" style="border-top:none; border-bottom: none;" @if($currentSort === 'total_unit') aria-sort="{{ $currentDirection === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                                        <a href="{{ $sortLink('total_unit') }}" class="text-white text-decoration-none" title="Urutkan berdasarkan Total Unit">
+                                            Total Unit {!! $sortIcon('total_unit') !!}
+                                        </a>
+                                    </th>
+                                    <th class="bg-primary" style="border-top:none; border-bottom: none;" @if($currentSort === 'total_almaka') aria-sort="{{ $currentDirection === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                                        <a href="{{ $sortLink('total_almaka') }}" class="text-white text-decoration-none" title="Urutkan berdasarkan Total Almaka">
+                                            Total Almaka {!! $sortIcon('total_almaka') !!}
+                                        </a>
+                                    </th>
+                                    <th class="bg-success" style="border-top:none; border-bottom: none;" @if($currentSort === 'total') aria-sort="{{ $currentDirection === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                                        <a href="{{ $sortLink('total') }}" class="text-white text-decoration-none" title="Urutkan berdasarkan Total">
+                                            Total {!! $sortIcon('total') !!}
+                                        </a>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>

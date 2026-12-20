@@ -1453,22 +1453,55 @@ class AttendanceController extends Controller
             ];
         }
         
-        // Convert to indexed array and sort by ts_seq desc then coach name asc
+        // Convert to indexed array
         $coaches = array_values($coaches);
-        usort($coaches, function($a, $b) {
+
+        // Hitung total per pelatih untuk kebutuhan sorting
+        foreach ($coaches as &$coach) {
+            $totalUnit = 0;
+            $totalAlmaka = 0;
+            foreach ($coach['months'] as $monthData) {
+                $totalUnit += (int) ($monthData['kehadiran_di_unit'] ?? 0);
+                $totalAlmaka += (int) ($monthData['kehadiran_di_kalideres'] ?? 0);
+            }
+            $coach['total_unit'] = $totalUnit;
+            $coach['total_almaka'] = $totalAlmaka;
+            $coach['total_all'] = $totalUnit + $totalAlmaka;
+        }
+        unset($coach);
+
+        // Sort berdasarkan kolom Total Unit / Total Almaka / Total (opsional via query string)
+        $sortMap = [
+            'total_unit' => 'total_unit',
+            'total_almaka' => 'total_almaka',
+            'total' => 'total_all',
+        ];
+        $sortKey = $request->get('sort');
+        $sortColumn = $sortMap[$sortKey] ?? null;
+        $sortDirection = strtolower((string) $request->get('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        usort($coaches, function ($a, $b) use ($sortColumn, $sortDirection) {
+            if ($sortColumn !== null) {
+                $cmp = $a[$sortColumn] <=> $b[$sortColumn];
+                if ($cmp !== 0) {
+                    return $sortDirection === 'asc' ? $cmp : -$cmp;
+                }
+            }
             if ($a['ts_seq'] === $b['ts_seq']) {
                 return strcmp($a['nama_pelatih'], $b['nama_pelatih']);
             }
             return $b['ts_seq'] <=> $a['ts_seq'];
         });
-        
+
         return view('pages.admin.attendance.report.attendance-percentage', [
             'coaches' => $coaches,
             'months' => $months,
             'startPeriod' => $startPeriod,
             'endPeriod' => $endPeriod,
             'tsFilter' => $tsFilter,
-            'tsList' => $tsList
+            'tsList' => $tsList,
+            'sort' => $sortColumn ? $sortKey : null,
+            'sortDirection' => $sortDirection,
         ]);
     }
 
