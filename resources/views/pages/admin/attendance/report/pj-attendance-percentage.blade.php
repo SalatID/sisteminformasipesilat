@@ -221,7 +221,13 @@
                                             @endif
                                         @endforeach
                                         <td class="text-center pj-sumcell">
-                                            <div class="pj-bignum">{{ $unit['totals']['hadir_pj'] }}</div>
+                                            @if ($unit['totals']['total_latihan'] > 0)
+                                                <div class="pj-frac pj-totalfrac"><strong>{{ $unit['totals']['hadir_pj'] }}</strong>/{{ $unit['totals']['total_latihan'] }}</div>
+                                            @elseif ($unit['totals']['hadir_pj'] > 0)
+                                                <div class="pj-frac pj-totalfrac"><strong>{{ $unit['totals']['hadir_pj'] }}</strong></div>
+                                            @else
+                                                <div class="pj-frac pj-totalfrac pj-frac-dim">&ndash;</div>
+                                            @endif
                                             @if ($unit['totals']['kehadiran_pct'] !== null)
                                                 <span class="pj-pcard" title="Kehadiran PJ di unit ini {{ $unit['totals']['hadir_pj'] }} dari {{ $unit['totals']['total_latihan'] }} latihan">
                                                     <b>{{ $unit['totals']['kehadiran_pct'] }}%</b>
@@ -232,7 +238,13 @@
                                             @endif
                                         </td>
                                         <td class="text-center pj-sumcell">
-                                            <div class="pj-bignum">{{ $unit['totals']['hadir_pj_luar'] }}</div>
+                                            @if ($unit['totals']['total_latihan'] > 0)
+                                                <div class="pj-frac pj-totalfrac pj-frac-alt"><strong>{{ $unit['totals']['hadir_pj_luar'] }}</strong>/{{ $unit['totals']['total_latihan'] }}</div>
+                                            @elseif ($unit['totals']['hadir_pj_luar'] > 0)
+                                                <div class="pj-frac pj-totalfrac pj-frac-alt"><strong>{{ $unit['totals']['hadir_pj_luar'] }}</strong></div>
+                                            @else
+                                                <div class="pj-frac pj-totalfrac pj-frac-dim">&ndash;</div>
+                                            @endif
                                             @if ($unit['totals']['porsi_luar_pct'] !== null)
                                                 <span class="pj-pcard" title="{{ $unit['totals']['hadir_pj_luar'] }} dari {{ $unit['totals']['hadir_pj'] + $unit['totals']['hadir_pj_luar'] }} kehadiran PJ terjadi di unit lain">
                                                     <b>{{ $unit['totals']['porsi_luar_pct'] }}%</b>
@@ -421,6 +433,15 @@
             color: #0f5132;
             line-height: 1.2;
             margin-bottom: 3px;
+        }
+        #pjAttendancePercentageTable .pj-totalfrac {
+            display: block;
+            font-size: 1rem;
+            line-height: 1.2;
+            margin-bottom: 3px;
+        }
+        #pjAttendancePercentageTable .pj-totalfrac strong {
+            font-size: 1.05rem;
         }
         #pjAttendancePercentageTable .pj-pcard {
             display: inline-flex;

@@ -149,6 +149,11 @@ class PjAttendancePercentageReportTest extends TestCase
 
         $response->assertSee('67%');
         $response->assertSee('>2</strong>/3', false);
+        // Kolom total menampilkan kehadiran/total latihan + card persentase.
+        $response->assertSee('<div class="pj-frac pj-totalfrac"><strong>2</strong>/3</div>', false);
+        $response->assertSee('<div class="pj-frac pj-totalfrac pj-frac-alt"><strong>0</strong>/3</div>', false);
+        $response->assertSee('<div class="pj-frac pj-totalfrac pj-frac-alt"><strong>2</strong></div>', false);
+        $response->assertSee('<div class="pj-frac pj-totalfrac pj-frac-dim">&ndash;</div>', false);
         $response->assertSee('pj-liburcard', false);
         $response->assertSee('libur 1 kali');
         $response->assertSee('Nonaktif');
@@ -459,11 +464,11 @@ class PjAttendancePercentageReportTest extends TestCase
             $md,
         );
         $this->assertStringContainsString(
-            '| 1 | Unit A | PJ Satu | 2/3 (libur 1 kali) | 0/3 (libur 1 kali) | 2 (67%) | 0 (0%) |',
+            '| 1 | Unit A | PJ Satu | 2/3 (libur 1 kali) | 0/3 (libur 1 kali) | 2/3 (67%) | 0/3 (0%) |',
             $md,
         );
         $this->assertStringContainsString(
-            '| 2 | Unit B (Nonaktif) | Pelatih Lain | - | 2 | 0 | 2 (100%) |',
+            '| 2 | Unit B (Nonaktif) | Pelatih Lain | - | 2 | - | 2 (100%) |',
             $md,
         );
         $this->assertStringContainsString('**Total semua unit**', $md);

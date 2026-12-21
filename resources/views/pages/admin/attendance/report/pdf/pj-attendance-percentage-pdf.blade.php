@@ -248,11 +248,23 @@
                     @endif
                 @endforeach
                 <td>
-                    <span class="bignum">{{ $unit['totals']['hadir_pj'] }}</span>
+                    @if ($unit['totals']['total_latihan'] > 0)
+                        <span class="val-di"><b>{{ $unit['totals']['hadir_pj'] }}</b>/{{ $unit['totals']['total_latihan'] }}</span>
+                    @elseif ($unit['totals']['hadir_pj'] > 0)
+                        <span class="val-di"><b>{{ $unit['totals']['hadir_pj'] }}</b></span>
+                    @else
+                        <span class="muted">&ndash;</span>
+                    @endif
                     <span class="pct">{{ $unit['totals']['kehadiran_pct'] !== null ? $unit['totals']['kehadiran_pct'] . '%' : '-' }}</span>
                 </td>
                 <td>
-                    <span class="bignum">{{ $unit['totals']['hadir_pj_luar'] }}</span>
+                    @if ($unit['totals']['total_latihan'] > 0)
+                        <span class="val-luar"><b>{{ $unit['totals']['hadir_pj_luar'] }}</b>/{{ $unit['totals']['total_latihan'] }}</span>
+                    @elseif ($unit['totals']['hadir_pj_luar'] > 0)
+                        <span class="val-luar"><b>{{ $unit['totals']['hadir_pj_luar'] }}</b></span>
+                    @else
+                        <span class="muted">&ndash;</span>
+                    @endif
                     <span class="pct">{{ $unit['totals']['porsi_luar_pct'] !== null ? $unit['totals']['porsi_luar_pct'] . '%' : '-' }}</span>
                 </td>
             </tr>
@@ -282,8 +294,8 @@
     <b>Keterangan:</b><br>
     &bull; <b>Di Unit</b> = PJ hadir di unitnya sendiri; <b>Di Luar Unit</b> = PJ hadir pada sesi latihan saat dia bukan PJ yang bertugas pada tanggal sesi itu (kehadiran di unit yang juga ia pimpin tidak dihitung luar).<br>
     &bull; Format sel bulan <b>hadir/total latihan</b> (contoh 3/4); <b>libur N&times;</b> = hari libur tercatat dan tidak dihitung; <b>&ndash;</b> = belum ada latihan di unit itu bulan tersebut atau bukan bulan tugas PJ baris tsb.<br>
-    &bull; <b>Total di Unit</b>: jumlah kehadiran PJ di unitnya sepanjang periode; persentase = kehadiran di unit / total latihan unit.<br>
-    &bull; <b>Total di Luar Unit</b>: jumlah kehadiran PJ di luar tugasnya sepanjang periode; persentase = kehadiran di luar unit / seluruh kehadiran PJ.<br>
+    &bull; <b>Total di Unit</b>: format <b>kehadiran/total latihan</b> (total latihan unit sepanjang periode); persentase = kehadiran di unit / total latihan unit.<br>
+    &bull; <b>Total di Luar Unit</b>: format <b>kehadiran/total latihan</b>; persentase = kehadiran di luar unit / seluruh kehadiran PJ.<br>
     &bull; PJ yang bertugas ditentukan per tanggal sesi dari riwayat PJ unit; bila PJ berganti di dalam periode, baris unit dipecah per PJ.<br>
     &bull; Unit KALIDERES (latihan gabungan) tidak ditampilkan dan sesinya tidak dihitung di mana pun. PJ yang memegang beberapa unit dihitung pada tiap baris unitnya untuk Di Unit; baris Total di Luar Unit menjumlah unik per PJ.<br>
     &bull; Baris Total = jumlah nilai tiap kolom dari semua unit (PJ yang memegang beberapa unit dihitung pada tiap unitnya).

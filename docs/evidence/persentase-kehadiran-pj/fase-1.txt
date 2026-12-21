@@ -218,3 +218,12 @@ dijalankan via app()->handle (user id 1, sort=total_unit&metric=persen&direction
 Verifikasi teks ekstraksi (pymupdf): 'Data Presentase Kehadiran PJ' 1x, 'Total semua unit' 1x, 'Keterangan' 1x, 'Dicetak' 1x
 Test: 19 passed (287 assertions) — tambah:
   ✓ export pdf menghasilkan file pdf a4 landscape dan mengikuti sort (juga cek 12 bulan -> A3)
+
+16. Rev 10 — Total di Unit / Luar Unit format kehadiran/total latihan (21 Des 2026)
+--------------------------------------------------------------------------------------
+Web: sel total memakai pj-frac pj-totalfrac (2/3 biru, 0/3 oranye; unit tanpa latihan: - / 2) + card persen tetap
+MD sample Okt–Nov (via app()->handle export-md):
+  | 1 | Kuttab At Taqwa | Indah Setya Wati | 3/5 | 2/5 | 3/3 (libur 1 kali) | ... | 6/8 (75%) | 5/8 (45%) |
+  | 2 | MI Assanusiah | Apriyanto | ... | 4/4 (100%) | 2/4 (33%) |
+PDF Okt–Nov memuat sel total pecahan (4/4, 2/4, dst)
+Test: 19 passed (291 assertions)

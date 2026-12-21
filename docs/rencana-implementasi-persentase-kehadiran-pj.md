@@ -28,6 +28,9 @@
 > merender teks di dalam flex-column; pada klon export pill diubah jadi block (K36, §15.11).
 > Rev 9 (21 Des 2026): **Export ke PDF** (dompdf) — route `export-pdf`, A4 landscape untuk
 > ≤ 6 bulan dan A3 landscape untuk 7–12+ bulan, mengikuti periode/sort/metrik (K37, §15.12).
+> Rev 10 (21 Des 2026): kolom **Total di Unit** / **Total di Luar Unit** menampilkan
+> `kehadiran/total latihan` (plus card persen seperti sebelumnya) di web, PDF, dan MD
+> (K38, §15.13).
 > Status: **rencana** (belum diimplementasikan).
 > Disusun 21 Desember 2026 berdasarkan analisis `file:line` dan data live DB dev
 > di sesi yang sama, lalu keputusan pemilik proses K1–K5.
@@ -115,6 +118,7 @@ tidak ada efek ke laporan/dashboard lain.
 | K35 | Backfill `is_pj` dari kontribusi tidak andal untuk kontribusi gantungan (record dibuat bulan lain, `is_pj` mengikuti PJ saat input). Sediakan koreksi manual: `php artisan pj-history:set "<unit>" "YYYY-MM-DD=PJ" ...` mengganti seluruh riwayat unit tsb dengan episode `source=manual`, menyelaraskan `units.pj_id`, dan `pj-history:backfill --force` melewati unit yang punya episode manual. | disetujui | 21 Des 2026 |
 | K36 | Export Gambar: teks di dalam `.pj-pcard` (pill persentase) tidak ter-render html2canvas 1.4.1 karena `display: inline-flex` column; pada klon export ubah `.pj-pcard` menjadi `display:block; width:72px; margin:0 auto; text-align:center` dan `b`/`small` menjadi block. | disetujui | 21 Des 2026 |
 | K37 | Tambah **Export ke PDF** (`GET report/pj-attendance-percentage/export-pdf`, dompdf): tabel pivot + total + keterangan; mengikuti `start_period`/`end_period`/`sort`/`metric`/`direction`; kertas **A4 landscape** untuk ≤ 6 bulan, **A3 landscape** untuk > 6 bulan (font menyesuaikan jumlah bulan); nama file `Presentase_Kehadiran_PJ_<start>_<end>.pdf`. | disetujui | 21 Des 2026 |
+| K38 | Kolom **Total di Unit** dan **Total di Luar Unit** menampilkan format **`kehadiran/total latihan`** (pembilang: `hadir_pj` / `hadir_pj_luar`; penyebut: `total_latihan` unit sepanjang periode), sama seperti format sel bulan; card persen (`kehadiran` / `porsi luar`) tetap di bawahnya. Bila `total_latihan` = 0: tampilkan angka kehadiran saja bila > 0, selain itu `–`. Berlaku di web, Export PDF, dan Export MD (`6/8 (75%)`). | disetujui | 21 Des 2026 |
 
 K6–K12 dan K18–K19 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa
 diubah tanpa mengubah data.
@@ -355,7 +359,8 @@ lalu `hadir_pj_luar = max(0, total_pj_bulan_itu - hadir_pj_di_unit_baris)`. Kare
   dan bagian `## Keterangan` (definisi Di Unit/Di Luar Unit, format `hadir/total`, arti libur
   dan `-`, rumus kedua kartu persentase, catatan PJ multi-unit).
 - Nilai sel memakai aturan sama dengan tampilan (`3/5`, `3/5 (libur 1 kali)`, `-`); total
-  ditulis `5 (71%)`; nama unit nonaktif diberi akhiran `(Nonaktif)`; karakter `|` di-escape.
+  ditulis `6/8 (75%)` (`kehadiran/total latihan` + persen); nama unit nonaktif diberi akhiran
+  `(Nonaktif)`; karakter `|` di-escape.
 - Validasi periode & otorisasi sama dengan halaman index.
 
 ### 7.4b Export PDF (K37)
@@ -461,6 +466,7 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 18. Sort metrik persen (Rev 6): unit dengan persentase beda dari urutan jumlah menghasilkan urutan berbeda untuk `metric=persen` desc/asc di kedua kolom total; nilai persen null selalu di bawah; `metric` tak dikenal fallback `angka`; Export MD mengikuti sort + metrik.
 19. Koreksi manual (Rev 7): `pj-history:set` mengganti riwayat unit (2 episode), `source=manual`, `units.pj_id` ikut PJ terakhir; laporan memecah baris sesuai episode; `pj-history:backfill --force` tidak menimpa unit ber-episode manual tetapi tetap mem-backfill unit lain.
 20. Export PDF (Rev 9): response `application/pdf` diawali `%PDF-`, filename benar; 1 bulan → MediaBox A4 landscape (841×595 pt); 12 bulan → MediaBox A3 landscape (1190×842 pt); tanpa permission → 403.
+21. Total pecahan (Rev 10): sel Total di Unit / Total di Luar Unit di web berisi `pj-frac pj-totalfrac` (`2/3`, `0/3`; Unit B tanpa latihan → `–` untuk di unit dan `2` untuk luar); Export MD baris total menjadi `2/3 (67%) | 0/3 (0%)` dan `- | 2 (100%)`.
 
 ### Integrasi
 
@@ -781,3 +787,15 @@ Verifikasi dev (21 Des 2026, data 22 unit, sort total_unit persen desc):
   `Total di Unit`/`Total di Luar Unit` + persentase, `Total semua unit`, `Keterangan`
   terbaca; x teks 15–1175 pt; dicek visual crop kiri-atas & kanan-atas tidak tumpang tindih.
 - Nama file: `Presentase_Kehadiran_PJ_2026-10_2026-11.pdf` / `Presentase_Kehadiran_PJ_2026-01_2026-12.pdf`.
+
+### 15.13 Rev 10 — Total di Unit / Luar Unit format kehadiran/total latihan (21 Des 2026)
+
+- Web: sel total kini `<div class="pj-frac pj-totalfrac">` dengan `hadir_pj/total_latihan`
+  (biru) dan `hadir_pj_luar/total_latihan` (oranye); `total_latihan = 0` → angka kehadiran
+  saja bila > 0, selain itu `–` (dim); card persen (`kehadiran` / `porsi luar`) tetap di
+  bawah pecahan. Class `.pj-bignum` tidak dipakai lagi (CSS dibiarkan).
+- Export MD: `markdownTotalCell()` → `hadir/total (pct%)`; tanpa latihan → `-` (di) dan
+  `2 (100%)` (luar); contoh baris: `| 1 | Kuttab At Taqwa | Indah Setya Wati | … | 6/8 (75%) | 5/8 (45%) |`.
+- Export PDF: sel total menampilkan pecahan + persen di bawahnya; keterangan diperbarui.
+- Test: **19 test lulus (291 assertions)**; verifikasi MD Okt–Nov: Kuttab `6/8 (75%) | 5/8 (45%)`
+  dan MI Assanusiah `4/4 (100%) | 2/4 (33%)`; PDF Okt–Nov memuat sel pecahan (`1/1`, `4/4`, …).
