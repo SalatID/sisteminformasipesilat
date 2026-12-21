@@ -166,15 +166,20 @@
                                                 <td class="text-center text-muted bg-warning">-</td>
                                             @endif
                                         @endforeach
+                                        @php
+                                            $totalUnit = (int) ($coach['total_unit'] ?? 0);
+                                            $totalAlmaka = (int) ($coach['total_almaka'] ?? 0);
+                                            $totalAll = (int) ($coach['total_all'] ?? 0);
+                                        @endphp
                                         <td class="text-center">
-                                            {!! array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0), $coach['months']))==0?"-":"<strong class='text-success'>".array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0), $coach['months']))."</strong> / ".array_sum(array_map(fn($m) => ($m['total_sesi_unit_bulan'] ?? 0), $coach['months'])) !!}<br>
-                                            <span class="badge badge-success">{{ array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0), $coach['months'])) > 0 ? number_format((array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0), $coach['months'])) / array_sum(array_map(fn($m) => ($m['total_sesi_unit_bulan'] ?? 0), $coach['months']))) * 100, 0) . '%' : '' }}</span>
+                                            {!! $totalUnit == 0 ? "-" : "<strong class='text-success'>".$totalUnit."</strong> / ".$totalSesiUnit !!}<br>
+                                            <span class="badge badge-success">{{ $totalUnit > 0 && $totalSesiUnit > 0 ? number_format(($totalUnit / $totalSesiUnit) * 100, 0) . '%' : '' }}</span>
                                         </td>
                                         <td class="text-center">
-                                            {!! array_sum(array_map(fn($m) => ($m['kehadiran_di_kalideres'] ?? 0), $coach['months']))==0?"-":"<strong class='text-success'>".array_sum(array_map(fn($m) => ($m['kehadiran_di_kalideres'] ?? 0), $coach['months']))."</strong> / ".array_sum(array_map(fn($m) => ($m['total_sesi_kalideres_bulan'] ?? 0), $coach['months']))!!}<br>
-                                            <span class="badge badge-success">{{ array_sum(array_map(fn($m) => ($m['kehadiran_di_kalideres'] ?? 0), $coach['months'])) > 0 ? number_format((array_sum(array_map(fn($m) => ($m['kehadiran_di_kalideres'] ?? 0), $coach['months'])) / array_sum(array_map(fn($m) => ($m['total_sesi_kalideres_bulan'] ?? 0), $coach['months']))) * 100, 0) . '%' : '' }}</span>
+                                            {!! $totalAlmaka == 0 ? "-" : "<strong class='text-success'>".$totalAlmaka."</strong> / ".$totalSesiAlmaka !!}<br>
+                                            <span class="badge badge-success">{{ $totalAlmaka > 0 && $totalSesiAlmaka > 0 ? number_format(($totalAlmaka / $totalSesiAlmaka) * 100, 0) . '%' : '' }}</span>
                                         </td>
-                                        <td class="text-center bg-success"><strong>{{ array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0) + ($m['kehadiran_di_kalideres'] ?? 0), $coach['months']))==0?"-":array_sum(array_map(fn($m) => ($m['kehadiran_di_unit'] ?? 0) + ($m['kehadiran_di_kalideres'] ?? 0), $coach['months'])) }}</strong></td>
+                                        <td class="text-center bg-success"><strong>{{ $totalAll == 0 ? "-" : $totalAll }}</strong></td>
                                     </tr>
                                 @empty
                                     <tr>

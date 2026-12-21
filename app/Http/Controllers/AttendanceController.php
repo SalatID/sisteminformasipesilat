@@ -1337,6 +1337,23 @@ class AttendanceController extends Controller
         
         // Get Kalideres unit ID
         $kalideresUnitId = 'a0cc1baa-2345-4c29-b2e9-5cb47b770f2b';
+
+        // Total sesi latihan seluruh periode (pembagi yang sama untuk semua pelatih).
+        // Jangan dijumlahkan dari bulan yang hanya dimiliki masing-masing pelatih.
+        $sessionTotals = \DB::selectOne("
+            SELECT
+                COALESCE(SUM(CASE WHEN CAST(unit_id AS BINARY(16)) <> CAST(? AS BINARY(16)) THEN 1 ELSE 0 END), 0) AS total_sesi_unit,
+                COALESCE(SUM(CASE WHEN CAST(unit_id AS BINARY(16)) = CAST(? AS BINARY(16)) THEN 1 ELSE 0 END), 0) AS total_sesi_kalideres
+            FROM attendances
+            WHERE deleted_at IS NULL
+              AND attendance_status = 'training'
+              AND attendance_date BETWEEN ? AND ?
+        ", [
+            $kalideresUnitId, $kalideresUnitId,
+            $startDate->toDateString(), $endDate->toDateString()
+        ]);
+        $totalSesiUnit = (int) $sessionTotals->total_sesi_unit;
+        $totalSesiAlmaka = (int) $sessionTotals->total_sesi_kalideres;
         
         // Execute raw SQL query
         $results = \DB::select("
@@ -1519,6 +1536,8 @@ class AttendanceController extends Controller
             'tsFrom' => $tsFromSeq !== null ? $tsFrom : null,
             'tsTo' => $tsToSeq !== null ? $tsTo : null,
             'tsList' => $tsList,
+            'totalSesiUnit' => $totalSesiUnit,
+            'totalSesiAlmaka' => $totalSesiAlmaka,
             'sort' => $sortColumn ? $sortKey : null,
             'sortDirection' => $sortDirection,
         ]);
