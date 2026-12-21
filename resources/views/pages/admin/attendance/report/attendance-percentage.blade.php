@@ -197,65 +197,106 @@
     
     <script>
         // Export div to image
-        document.getElementById('exportToImage')?.addEventListener('click', function() {
+        document.getElementById('exportToImage')?.addEventListener('click', async function() {
             const button = this;
             const originalText = button.innerHTML;
-            
+
             // Show loading state
             button.disabled = true;
             button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
-            
+
             const element = document.getElementById('container-img-export') || document.body;
-            
-            // Get element's actual width
-            const elementWidth = element.scrollWidth;
-            
-            // Wait a bit for the layout to adjust
-            setTimeout(() => {
-                html2canvas(element, {
+            const responsive = element.querySelector('.table-responsive');
+            const table = element.querySelector('table');
+            const originalElementStyle = element.style.cssText;
+            const originalResponsiveStyle = responsive ? responsive.style.cssText : null;
+            const originalTableStyle = table ? table.style.cssText : null;
+            const originalBodyOverflowX = document.body.style.overflowX;
+            // Lebar penuh tabel saat masih di dalam container scroll (semua kolom terhitung)
+            const tableFullWidth = table ? Math.ceil(table.scrollWidth) : 0;
+
+            try {
+                // Lepas batas scroll horizontal agar seluruh bulan (Jan-Des) ikut ter-render,
+                // kunci lebar tabel seperti tampilan di layar lalu lebarkan card mengikutinya.
+                if (table && tableFullWidth > 0) {
+                    table.style.width = tableFullWidth + 'px';
+                }
+                if (responsive) {
+                    responsive.style.overflow = 'visible';
+                    responsive.style.overflowX = 'visible';
+                    responsive.style.overflowY = 'visible';
+                    responsive.style.width = 'max-content';
+                    responsive.style.maxWidth = 'none';
+                }
+                element.style.width = 'max-content';
+                element.style.maxWidth = 'none';
+                element.style.overflow = 'visible';
+                document.body.style.overflowX = 'hidden';
+
+                // Beri waktu browser menghitung ulang layout sebelum diukur
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+                const rect = element.getBoundingClientRect();
+                const fullWidth = Math.ceil(Math.max(rect.width, element.scrollWidth));
+                const fullHeight = Math.ceil(Math.max(rect.height, element.scrollHeight));
+
+                const canvas = await html2canvas(element, {
                     scale: 2, // Higher quality
                     logging: false,
                     useCORS: true,
                     allowTaint: true,
-                    backgroundColor: '#ffffff'
-                }).then(canvas => {
-                    
-                    // Convert canvas to blob
+                    backgroundColor: '#ffffff',
+                    width: fullWidth,
+                    height: fullHeight,
+                    windowWidth: Math.max(window.innerWidth, fullWidth),
+                    windowHeight: Math.max(window.innerHeight, fullHeight)
+                });
+
+                await new Promise((resolve, reject) => {
                     canvas.toBlob(function(blob) {
+                        if (!blob) {
+                            reject(new Error('Gagal membuat gambar'));
+                            return;
+                        }
+
                         // Create download link
                         const url = URL.createObjectURL(blob);
                         const link = document.createElement('a');
                         const fileName = `Presentase_Kehadiran_${formatPeriod('{{ $startPeriod }}')}_${formatPeriod('{{ $endPeriod }}')}.png`;
 
-                        link.download = `Presentase_Kehadiran_${formatPeriod('{{ $startPeriod }}')}_${formatPeriod('{{ $endPeriod }}')}.png`;
-                        
-                        function formatPeriod(period) {
-                            const [year, month] = period.split('-');
-                            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
-                            return `${months[parseInt(month) - 1]}_${year}`;
-                                                }
-                        
                         link.download = fileName;
                         link.href = url;
                         link.click();
-                        
+
                         // Cleanup
                         URL.revokeObjectURL(url);
-                        
-                        // Restore button state
-                        button.disabled = false;
-                        button.innerHTML = originalText;
+                        resolve();
                     }, 'image/png');
-                }).catch(error => {
-                    console.error('Error exporting image:', error);
-                    alert('Gagal mengexport gambar. Silakan coba lagi.');
-                    
-                    // Restore button state
-                    button.disabled = false;
-                    button.innerHTML = originalText;
                 });
-            }, 100);
+            } catch (error) {
+                console.error('Error exporting image:', error);
+                alert('Gagal mengexport gambar. Silakan coba lagi.');
+            } finally {
+                // Restore layout & button state
+                element.style.cssText = originalElementStyle;
+                if (responsive && originalResponsiveStyle !== null) {
+                    responsive.style.cssText = originalResponsiveStyle;
+                }
+                if (table && originalTableStyle !== null) {
+                    table.style.cssText = originalTableStyle;
+                }
+                document.body.style.overflowX = originalBodyOverflowX;
+
+                button.disabled = false;
+                button.innerHTML = originalText;
+            }
         });
+
+        function formatPeriod(period) {
+            const [year, month] = period.split('-');
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${months[parseInt(month) - 1]}_${year}`;
+        }
     </script>
 @endsection
 

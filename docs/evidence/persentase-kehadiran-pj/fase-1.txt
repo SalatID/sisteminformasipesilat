@@ -1,0 +1,56 @@
+Fase 1 — Laporan Persentase Kehadiran PJ per Unit (21 Desember 2026)
+====================================================================
+
+Rencana: docs/rencana-implementasi-persentase-kehadiran-pj.md
+DB: dev `sip` (MySQL Laragon), uji: `sip_testing`
+
+1. Test fitur (tests/Feature/PjAttendancePercentageReportTest.php)
+-------------------------------------------------------------------
+PASS  Tests\Feature\PjAttendancePercentageReportTest
+  ✓ admin melihat ringkasan kehadiran pj per unit bulan
+  ✓ detail unit menampilkan sesi latihan dan baris libur
+  ✓ unit tanpa latihan mendapat persentase minus dan detail kosong
+  ✓ rentang beberapa bulan menghasilkan satu baris per unit per bulan
+  ✓ tanpa permission mendapat 403
+  ✓ role pj unit hanya melihat unit yang dipimpinnya
+  ✓ periode tidak valid ditolak dengan pesan validasi
+
+  Tests:    7 passed (64 assertions)
+
+Regresi: tests/Feature/AttendanceRangeHolidayTest.php 13 passed
+(gabungan: 20 passed, 135 assertions).
+
+2. Render halaman dengan data dev (2026-11)
+-------------------------------------------
+index status=200
+19 baris unit; total periode 26 latihan, 12 hadir PJ, 46%
+baris "SDN Kalideres 05" memuat "1 hari libur"
+badge "Nonaktif" tampil untuk "SDN Pegadungan 08 Petang"
+
+3. Verifikasi browser (local Chromium, login sementara lalu route dihapus)
+--------------------------------------------------------------------------
+- Tabel 19 baris tampil rapi (7 kolom), footer total 26 / 12 / 46%.
+- Klik badge "50%" pada SDN Kalideres 05 -> modal:
+    judul  : SDN Kalideres 05 — November 2026
+    ringkas: 1 / 2 latihan, 50% kehadiran PJ
+    alert  : "Ada 1 hari libur tercatat pada bulan ini — ditampilkan di tabel
+              di bawah, tidak dihitung dalam persentase."
+    baris  : 03 Nov 2026 Selasa — Latihan — PJ Tidak — Indah Setya Wati
+             10 Nov 2026 Selasa — Latihan — PJ Ya — Revika Zulviani (PJ)
+             17 Nov 2026 Selasa — Diliburkan Pelatih (Hujan) — PJ -
+- Route /__dev-login dihapus; `php artisan route:list | grep -c dev-login` = 0.
+- File preview public/_preview_pj*.html dihapus. Dev server :8000 dihentikan.
+
+4. Database
+-----------
+- Migrasi 2026_12_21_000001_add_report_pj_attendance_permission: DONE
+- permissions: report-pj-attendance_list (guard web)
+- role_has_permissions: super-admin -> report-pj-attendance_list
+- `php artisan permission:cache-reset` -> Permission cache flushed.
+- `php artisan view:cache` -> Blade templates cached successfully.
+
+5. Perbandingan angka UI vs SQL manual (2026-11)
+------------------------------------------------
+SQL: 26 latihan (status training), 1 baris libur, PJ hadir 12.
+UI : total periode 26 latihan, 12 hadir PJ, 46%; baris memuat "1 hari libur".
+Cocok.

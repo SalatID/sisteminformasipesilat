@@ -149,7 +149,7 @@ class Controller extends BaseController
                 "icon"=>"fas fa-calendar-check",
                 "name"=>"Manajemen Absensi",
                 "src"=>"#",
-                "permision"=>["attendance-coach_list","report-attendance-unit_list","report-attendance-percentage_list","receipt-contribution-unit_list"],
+                "permision"=>["attendance-coach_list","report-attendance-unit_list","report-attendance-percentage_list","report-pj-attendance_list","receipt-contribution-unit_list"],
                 "children"=>[
                     [
                         "icon"=>"fas fa-user",
@@ -168,6 +168,12 @@ class Controller extends BaseController
                         "name"=>"Persentase Kehadiran",
                         "permision"=>["report-attendance-percentage_list"],
                         "src"=>"report.attendance.percentage.index"
+                    ],
+                    [
+                        "icon"=>"fas fa-user-tag",
+                        "name"=>"Persentase Kehadiran PJ",
+                        "permision"=>["report-pj-attendance_list"],
+                        "src"=>"report.pj.attendance.percentage.index"
                     ],
                     [
                         "icon"=>"fas fa-dollar-sign",

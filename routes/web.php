@@ -8,6 +8,7 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberRegistrationController;
 use App\Http\Controllers\MemberTrainingCenterController;
 use App\Http\Controllers\PermisionController;
+use App\Http\Controllers\PjAttendanceReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScheduledNotificationController;
 use App\Http\Controllers\TrainingCenterController;
@@ -83,6 +84,11 @@ Route::group(['middleware' => ['auth']], function () {
     // Byte foto dokumentasi untuk sheet di atas (same-origin, unduh+cache bila perlu).
     Route::get('report/unit-attendance/photo/{attendance}', [AttendanceController::class, 'unitActivityPhoto'])->name('report.unit.attendance.photo');
     Route::get('report/attendance-percentage', [AttendanceController::class, 'attendancePercentageReport'])->name('report.attendance.percentage.index');
+
+    // Persentase kehadiran PJ (penanggung jawab unit) per unit per bulan.
+    // Dokumen: docs/rencana-implementasi-persentase-kehadiran-pj.md
+    Route::get('report/pj-attendance-percentage', [PjAttendanceReportController::class, 'index'])->name('report.pj.attendance.percentage.index');
+    Route::get('report/pj-attendance-percentage/detail', [PjAttendanceReportController::class, 'detail'])->name('report.pj.attendance.percentage.detail');
 
     Route::get('report/contribution/percoach', [AttendanceController::class, 'contributionPerCoach'])->name('report.contribution.percoach');
 
