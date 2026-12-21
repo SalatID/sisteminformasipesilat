@@ -38,9 +38,17 @@ class BackfillUnitPjHistoryCommand extends Command
             return self::FAILURE;
         }
 
+        $manualUnitIds = DB::table('unit_pj_histories')
+            ->where('source', UnitPjHistory::SOURCE_MANUAL)
+            ->distinct()
+            ->pluck('unit_id')
+            ->all();
+
         if ($this->option('force')) {
-            DB::table('unit_pj_histories')->delete();
-            $this->warn('Riwayat lama dihapus (--force).');
+            DB::table('unit_pj_histories')
+                ->whereNotIn('unit_id', $manualUnitIds)
+                ->delete();
+            $this->warn('Riwayat lama dihapus (--force), kecuali unit dengan episode manual.');
         }
 
         $units = DB::table('units')->whereNull('deleted_at')->orderBy('name')->get();
@@ -49,8 +57,15 @@ class BackfillUnitPjHistoryCommand extends Command
         $processed = 0;
         $inserted = 0;
         $changed = [];
+        $skippedManual = [];
 
         foreach ($units as $unit) {
+            if (in_array($unit->id, $manualUnitIds, true)) {
+                $skippedManual[] = $unit->name;
+
+                continue;
+            }
+
             if (in_array($unit->id, $existingUnitIds, true)) {
                 continue;
             }
@@ -77,6 +92,10 @@ class BackfillUnitPjHistoryCommand extends Command
         }
 
         $this->info("Unit diproses: {$processed}, episode dibuat: {$inserted}");
+
+        if ($skippedManual !== []) {
+            $this->line('Dilewati karena punya episode manual: ' . implode(', ', $skippedManual));
+        }
 
         if ($changed !== []) {
             $this->line('Unit dengan lebih dari satu episode: ' . implode(', ', $changed));

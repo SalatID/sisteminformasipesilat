@@ -26,6 +26,8 @@ class UnitPjHistory extends Model
 
     public const SOURCE_UPDATE = 'update_unit';
 
+    public const SOURCE_MANUAL = 'manual';
+
     protected $fillable = [
         'unit_id',
         'pj_id',

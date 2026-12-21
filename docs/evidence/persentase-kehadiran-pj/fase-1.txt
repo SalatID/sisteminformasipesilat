@@ -181,3 +181,17 @@ Uji sort metrik persen (Okt–Nov 2026, sort=total_unit&metric=persen&direction=
 
 Test: 17 passed (250 assertions) — tambah:
   ✓ sort total di unit dan di luar unit bisa berdasarkan angka atau persen
+
+13. Rev 7 — Koreksi riwayat PJ manual SDN Pegadungan 01 Pagi (21 Des 2026)
+--------------------------------------------------------------------------
+Konteks (data prod ditarik ke dev, 2026-12-21):
+  unit SDN Pegadungan 01 Pagi (a0cc1baa-2d89-49e2-bdbd-fef408210e41)
+  riwayat hasil backfill (12:02): Zaenal 2025-11-01..2026-02-28 | Zaenal 2026-04-01..2026-04-30 | Ummul 2026-05-01..null  -> 3 baris
+  kontribusi sumber: 2026-03 (dibuat 2026-08-22) is_pj Ummul; 2026-05 (dibuat 2026-08-22) is_pj Ummul + baris Zaenal soft-delete 2026-05-22
+  kontribusi 2026-06 tidak ada -> tidak mungkin infer 'mulai Juni' dari kontribusi
+Perbaikan:
+  php artisan pj-history:set "SDN Pegadungan 01 Pagi" "2025-11-01=Zaenal Arifin" "2026-06-01=Ummul Ubaedillah"
+  -> Zaenal Arifin 2025-11-01 s.d. 2026-05-31 | Ummul Ubaedillah 2026-06-01 s.d. seterusnya (source=manual, units.pj_id=Ummul)
+  laporan Jan–Des 2026: 2 baris untuk Pegadungan 01; Maret 2026 = Zaenal (total 1, hadir 0); Juni–Juli = Ummul
+Test: 18 passed (277 assertions) — tambah:
+  ✓ perintah set riwayat pj dan backfill force tidak menimpa episode manual

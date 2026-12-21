@@ -19,6 +19,10 @@
 > Rev 6 (21 Des 2026): Export Gambar tidak terpotong untuk rentang panjang (tabel lebar) +
 > sort `Total di Unit` / `Total di Luar Unit` bisa memilih metrik **angka** atau **persen**;
 > teks legenda panjang di header dihapus (K33–K34, §15.9).
+> Rev 7 (21 Des 2026): koreksi riwayat PJ manual via `pj-history:set` (`source=manual`,
+> dilindungi dari `pj-history:backfill --force`) untuk kasus kontribusi gantungan;
+> riwayat SDN Pegadungan 01 Pagi dikoreksi: Zaenal Arifin s.d. 31 Mei 2026, Ummul
+> Ubaedillah sejak 1 Juni 2026 (K35, §15.10).
 > Status: **rencana** (belum diimplementasikan).
 > Disusun 21 Desember 2026 berdasarkan analisis `file:line` dan data live DB dev
 > di sesi yang sama, lalu keputusan pemilik proses K1–K5.
@@ -103,6 +107,7 @@ tidak ada efek ke laporan/dashboard lain.
 | K32 | **KALIDERES** (`a0cc1baa-2345-4c29-b2e9-5cb47b770f2b`) adalah unit latihan gabungan → dikecualikan total: tidak tampil sebagai baris, sesinya tidak dihitung di Di Unit / Di Luar Unit / footer, tidak muncul di modal, dan endpoint detail untuk unit tsb → 403. | disetujui | 21 Des 2026 |
 | K33 | **Export ke Gambar** harus utuh untuk rentang panjang: elemen `#container-img-export` diklon ke kontainer `width:max-content` di luar layar, `.table-responsive` pada klon dibuat `overflow:visible; width:max-content`, lalu `html2canvas` dipanggil dengan `width/height` = ukuran klon penuh (scale 2). | disetujui | 21 Des 2026 |
 | K34 | Sort `Total di Unit` dan `Total di Luar Unit` mendukung metrik **angka** atau **persen** (query `metric=angka` atau `metric=persen`, default `angka`): `total_unit` → `hadir_pj` / `kehadiran_pct`; `total_luar` → `hadir_pj_luar` / `porsi_luar_pct`. Nilai persen null (penyebut 0) selalu di bawah. Di header tiap kolom total ada tautan `angka` / `persen`. Teks legenda panjang di card header dihapus. | disetujui | 21 Des 2026 |
+| K35 | Backfill `is_pj` dari kontribusi tidak andal untuk kontribusi gantungan (record dibuat bulan lain, `is_pj` mengikuti PJ saat input). Sediakan koreksi manual: `php artisan pj-history:set "<unit>" "YYYY-MM-DD=PJ" ...` mengganti seluruh riwayat unit tsb dengan episode `source=manual`, menyelaraskan `units.pj_id`, dan `pj-history:backfill --force` melewati unit yang punya episode manual. | disetujui | 21 Des 2026 |
 
 K6–K12 dan K18–K19 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa
 diubah tanpa mengubah data.
@@ -432,6 +437,7 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 16. Opsi A (Rev 5): PJ memimpin Unit A & C, hadir di A (on-duty), C (on-duty), dan B (bukan unitnya) → luar = 1 (hanya B) di semua barisnya; footer luar = 3 unik per PJ (pjCoach 1 + otherCoach 2), bukan 4 jumlah baris.
 17. KALIDERES (Rev 5): unit KALIDERES tidak tampil, sesinya tidak menambah luar PJ lain, footer tidak berubah, detail KALIDERES → 403, modal unit lain tidak memuat KALIDERES.
 18. Sort metrik persen (Rev 6): unit dengan persentase beda dari urutan jumlah menghasilkan urutan berbeda untuk `metric=persen` desc/asc di kedua kolom total; nilai persen null selalu di bawah; `metric` tak dikenal fallback `angka`; Export MD mengikuti sort + metrik.
+19. Koreksi manual (Rev 7): `pj-history:set` mengganti riwayat unit (2 episode), `source=manual`, `units.pj_id` ikut PJ terakhir; laporan memecah baris sesuai episode; `pj-history:backfill --force` tidak menimpa unit ber-episode manual tetapi tetap mem-backfill unit lain.
 
 ### Integrasi
 
@@ -686,4 +692,29 @@ Verifikasi dev/export (21 Des 2026):
   dan kolom total hilang.)
 - `sort=total_unit&metric=persen&direction=desc` (Okt–Nov 2026): baris teratas SMK TI YPML
   `100%`, SMP Bangun Nusantara `83%`, Kuttab At Taqwa `71%`, dst; tautan aktif `persen`
-  menuju `direction=asc`; header menampilkan `angka | persen` di kedua kolom total.
+  menuju `direction=asc`; header menampilkan `angka` / `persen` di kedua kolom total.
+
+### 15.10 Rev 7 — Koreksi riwayat PJ manual: SDN Pegadungan 01 Pagi (21 Des 2026)
+
+Masalah: setelah data prod ditarik ke dev, SDN Pegadungan 01 Pagi tampil **3 baris** di
+laporan. Riwayat hasil backfill: Zaenal Arifin `2025-11-01`–`2026-02-28`, Zaenal Arifin
+`2026-04-01`–`2026-04-30`, Ummul Ubaedillah `2026-05-01`–seterusnya.
+
+Penyebab: kontribusi gantungan. Kontribusi `2026-03` dan `2026-05` (keduanya dibuat
+`2026-08-22`) menandai `is_pj=1` Ummul Ubaedillah, padahal Maret–Mei 2026 masih masa
+Zaenal Arifin (kontribusi Maret/April ditagihkan ke Ummul pada Juni; kontribusi
+`2026-06` tidak ada). Backfill membaca `is_pj` per periode apa adanya → pola Z–U–Z–U.
+Catatan: kontribusi `2026-05` juga punya baris Zaenal `is_pj=1` yang di-soft-delete
+`2026-05-22`; hanya 2 unit yang punya >1 episode (Pegadungan 01 & SMP Kebudayaan).
+
+Tindakan:
+- Command baru `pj-history:set "<unit>" "YYYY-MM-DD=PJ" ...` → hapus riwayat unit lalu
+  buat episode berurutan `source=manual` (`effective_to` = sehari sebelum episode
+  berikutnya), sinkronkan `units.pj_id` ke PJ episode terakhir.
+- `BackfillUnitPjHistoryCommand` melewati unit yang punya episode `manual` (termasuk saat
+  `--force`; baris non-manual unit itu tidak dihapus).
+- Dijalankan di dev: `php artisan pj-history:set "SDN Pegadungan 01 Pagi" "2025-11-01=Zaenal Arifin" "2026-06-01=Ummul Ubaedillah"` →
+  Zaenal Arifin `2025-11-01`–`2026-05-31`, Ummul Ubaedillah `2026-06-01`–seterusnya.
+  Hasil laporan Jan–Des 2026: **2 baris** (bukan 3); Maret 2026 kembali masuk baris
+  Zaenal (total 1 latihan, hadir 0); Juni–Juli di baris Ummul.
+- Test: **18 test lulus (277 assertions)**; untuk production jalankan perintah yang sama.

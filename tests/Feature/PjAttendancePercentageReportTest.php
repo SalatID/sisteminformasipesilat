@@ -800,6 +800,56 @@ class PjAttendancePercentageReportTest extends TestCase
         $this->assertCount(2, UnitPjHistory::where('unit_id', $this->unitA->id)->get());
     }
 
+    public function test_perintah_set_riwayat_pj_dan_backfill_force_tidak_menimpa_episode_manual(): void
+    {
+        // Koreksi manual (pola kasus Pegadungan 01): Unit A 2 episode, ganti PJ 15 Nov.
+        $this->artisan('pj-history:set', [
+            'unit' => 'Unit A',
+            'episodes' => ['2025-11-01=PJ Satu', '2026-11-15=Pelatih Lain'],
+        ])->assertExitCode(0);
+
+        $rows = UnitPjHistory::where('unit_id', $this->unitA->id)->orderBy('effective_from')->get();
+        $this->assertCount(2, $rows);
+        $this->assertSame($this->pjCoach->id, $rows[0]->pj_id);
+        $this->assertSame('2025-11-01', $rows[0]->effective_from->toDateString());
+        $this->assertSame('2026-11-14', $rows[0]->effective_to->toDateString());
+        $this->assertSame(UnitPjHistory::SOURCE_MANUAL, $rows[0]->source);
+        $this->assertSame($this->otherCoach->id, $rows[1]->pj_id);
+        $this->assertSame('2026-11-15', $rows[1]->effective_from->toDateString());
+        $this->assertNull($rows[1]->effective_to);
+        $this->assertSame(UnitPjHistory::SOURCE_MANUAL, $rows[1]->source);
+        $this->assertSame($this->otherCoach->id, DB::table('units')->where('id', $this->unitA->id)->value('pj_id'));
+
+        // Laporan November: Unit A terpecah 2 baris sesuai episode manual.
+        $res = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', [
+            'start_period' => '2026-11',
+            'end_period' => '2026-11',
+        ]));
+        $reportRows = collect($res->viewData('units'))->where('unit_id', $this->unitA->id)->values();
+        $this->assertCount(2, $reportRows);
+        $this->assertSame('PJ Satu', $reportRows[0]['pj_name']);
+        $this->assertSame(2, $reportRows[0]['months']['2026-11']['total_latihan']);
+        $this->assertSame(1, $reportRows[0]['months']['2026-11']['hadir_pj']);
+        $this->assertSame('Pelatih Lain', $reportRows[1]['pj_name']);
+        $this->assertSame(1, $reportRows[1]['months']['2026-11']['total_latihan']);
+        $this->assertSame(0, $reportRows[1]['months']['2026-11']['hadir_pj']);
+
+        // backfill --force tidak menimpa unit yang punya episode manual.
+        $this->artisan('pj-history:backfill', ['--force' => true])->assertExitCode(0);
+
+        $after = UnitPjHistory::where('unit_id', $this->unitA->id)->orderBy('effective_from')->get();
+        $this->assertCount(2, $after);
+        $this->assertSame($this->pjCoach->id, $after[0]->pj_id);
+        $this->assertSame('2026-11-14', $after[0]->effective_to->toDateString());
+        $this->assertSame($this->otherCoach->id, $after[1]->pj_id);
+        $this->assertSame('2026-11-15', $after[1]->effective_from->toDateString());
+        $this->assertNull($after[1]->effective_to);
+        $this->assertSame(UnitPjHistory::SOURCE_MANUAL, $after[1]->source);
+
+        // Unit lain (tanpa manual) tetap di-backfill.
+        $this->assertCount(1, UnitPjHistory::where('unit_id', $this->unitB->id)->get());
+    }
+
     /**
      * Bikin satu kontribusi + detail is_pj=1 untuk unit & periode tertentu.
      */
