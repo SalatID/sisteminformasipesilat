@@ -15,34 +15,46 @@
                 <div class="card-body">
                     <form id="filterForm" method="GET" action="{{ route('report.attendance.percentage.index') }}">
                         <div class="row">
-                            <div class="col-md-3 mb-3">
+                            <div class="col-lg-3 col-md-6 mb-3">
                                 <label for="start_period" class="">Periode Awal</label>
                                 <input type="month" class="form-control" id="start_period" name="start_period" value="{{ $startPeriod }}">
                             </div>
 
-                            <div class="col-md-3 mb-3">
+                            <div class="col-lg-3 col-md-6 mb-3">
                                 <label for="end_period" class="">Periode Akhir</label>
                                 <input type="month" class="form-control" id="end_period" name="end_period" value="{{ $endPeriod }}">
                             </div>
 
-                            <div class="col-md-3 mb-3">
-                                <label for="ts_id" class="">Tingkatan Sabuk</label>
-                                <select class="form-select" id="ts_id" name="ts_id">
-                                    <option value="">Semua Sabuk</option>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label for="ts_from" class="">Tingkatan Sabuk (Dari)</label>
+                                <select class="form-select" id="ts_from" name="ts_from">
+                                    <option value="">Semua Tingkatan</option>
                                     @foreach ($tsList as $ts)
-                                        <option value="{{ $ts->id }}" {{ $tsFilter == $ts->id ? 'selected' : '' }}>
-                                            {{ $ts->name }}
+                                        <option value="{{ $ts->id }}" {{ (string) $tsFrom === (string) $ts->id ? 'selected' : '' }}>
+                                            {{ $ts->alias ? $ts->alias . ' - ' : '' }}{{ $ts->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label for="ts_to" class="">Tingkatan Sabuk (Sampai)</label>
+                                <select class="form-select" id="ts_to" name="ts_to">
+                                    <option value="">Semua Tingkatan</option>
+                                    @foreach ($tsList as $ts)
+                                        <option value="{{ $ts->id }}" {{ (string) $tsTo === (string) $ts->id ? 'selected' : '' }}>
+                                            {{ $ts->alias ? $ts->alias . ' - ' : '' }}{{ $ts->name }}
                                         </option>
                                     @endforeach
                                 </select>
                             </div>
 
                             <!-- Filter Buttons -->
-                            <div class="col-md-3 mb-3 d-flex align-items-end">
-                                <button type="submit" class="btn btn-sm btn-primary me-2">
+                            <div class="col-12 mb-2 d-flex align-items-end flex-wrap gap-2">
+                                <button type="submit" class="btn btn-sm btn-primary">
                                     <i class="fas fa-search"></i> Cari
                                 </button>
-                                <a href="{{ route('report.attendance.percentage.index') }}" class="btn btn-sm btn-secondary me-2">
+                                <a href="{{ route('report.attendance.percentage.index') }}" class="btn btn-sm btn-secondary">
                                     <i class="fas fa-redo"></i> Reset
                                 </a>
                                 <button type="button" class="btn btn-success btn-sm" id="exportToImage">

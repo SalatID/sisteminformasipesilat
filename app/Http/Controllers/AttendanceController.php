@@ -1307,15 +1307,33 @@ class AttendanceController extends Controller
         // Handle month picker format (YYYY-MM)
         $startPeriod = $request->get('start_period', date('Y') . '-01');
         $endPeriod = $request->get('end_period', date('Y') . '-12');
-        $tsFilter = $request->get('ts_id');
+        $tsFrom = $request->get('ts_from');
+        $tsTo = $request->get('ts_to');
         $isShowKaIndra = $request->get('is_ketua', false);
         
         // Extract year and month from period
         $startDate = Carbon::parse($startPeriod . '-01');
         $endDate = Carbon::parse($endPeriod . '-01')->endOfMonth();
         
-        // Get all belt levels for filter
-        $tsList = \App\Models\Ts::orderBy('name', 'asc')->get();
+        // Get all belt levels for filter (urut dari jenjang tertinggi)
+        $tsList = \App\Models\Ts::orderByDesc('ts_seq')->orderBy('name')->get();
+
+        // Resolve rentang tingkatan sabuk berdasarkan ts_seq (urutan bebas, mis. PMT -> SM)
+        $tsSeqById = $tsList->pluck('ts_seq', 'id');
+        $tsFromSeq = ($tsFrom && $tsSeqById->has($tsFrom)) ? (int) $tsSeqById[$tsFrom] : null;
+        $tsToSeq = ($tsTo && $tsSeqById->has($tsTo)) ? (int) $tsSeqById[$tsTo] : null;
+        $tsRangeSql = '';
+        $tsRangeBindings = [];
+        if ($tsFromSeq !== null && $tsToSeq !== null) {
+            $tsRangeSql = ' AND ts.ts_seq BETWEEN ? AND ?';
+            $tsRangeBindings = [min($tsFromSeq, $tsToSeq), max($tsFromSeq, $tsToSeq)];
+        } elseif ($tsFromSeq !== null) {
+            $tsRangeSql = ' AND ts.ts_seq >= ?';
+            $tsRangeBindings = [$tsFromSeq];
+        } elseif ($tsToSeq !== null) {
+            $tsRangeSql = ' AND ts.ts_seq <= ?';
+            $tsRangeBindings = [$tsToSeq];
+        }
         
         // Get Kalideres unit ID
         $kalideresUnitId = 'a0cc1baa-2345-4c29-b2e9-5cb47b770f2b';
@@ -1395,7 +1413,7 @@ class AttendanceController extends Controller
             AND a.attendance_date BETWEEN ? AND ?
 
             WHERE 1=1
-                 ". ($tsFilter ? " AND u.ts_id = ?" : "") . ($isShowKaIndra?"":" AND u.name !='Indra Madya Permana'"). " 
+                 ". $tsRangeSql . ($isShowKaIndra?"":" AND u.name !='Indra Madya Permana'"). " 
 
             GROUP BY
                 periode, u.id, u.name, ts.name, ts.ts_seq
@@ -1417,7 +1435,7 @@ class AttendanceController extends Controller
                 $kalideresUnitId, $kalideresUnitId,
                 $startDate->toDateString(), $endDate->toDateString()
             ],
-            $tsFilter ? [$tsFilter] : []
+            $tsRangeBindings
         ));
         
         // Generate all months in the selected range
@@ -1498,7 +1516,8 @@ class AttendanceController extends Controller
             'months' => $months,
             'startPeriod' => $startPeriod,
             'endPeriod' => $endPeriod,
-            'tsFilter' => $tsFilter,
+            'tsFrom' => $tsFromSeq !== null ? $tsFrom : null,
+            'tsTo' => $tsToSeq !== null ? $tsTo : null,
             'tsList' => $tsList,
             'sort' => $sortColumn ? $sortKey : null,
             'sortDirection' => $sortDirection,
