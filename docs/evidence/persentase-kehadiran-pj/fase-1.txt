@@ -104,3 +104,22 @@ Browser (local, 1440px):
   tombol Export ke MD -> /report/pj-attendance-percentage/export-md?start_period=2026-10&end_period=2026-11
   klik sel pertama -> modal "KALIDERES — Oktober 2026" (0 / 4 latihan, 0%).
   Route /__dev-login dihapus lagi; server :8000 dihentikan.
+
+8. Rev 3 — card libur + sort kolom total (21 Des 2026)
+-------------------------------------------------------
+Test: 11 passed (140 assertions) — tambah:
+  ✓ sort berdasarkan kolom total di unit dan di luar unit
+
+Render dev 2026-10 .. 2026-11:
+  default                => KALIDERES | Kuttab At Taqwa
+  sort=total_unit desc   => Kuttab At Taqwa (unit=5, luar=10) | SMK Bangun Nusantara
+  sort=total_luar desc   => SDN Pegadungan 08 Petang (unit=0, luar=33) | Kuttab At Taqwa
+  sort=total_unit asc    => SDN Pegadungan 01 Pagi (unit=0, luar=0) | SDN Pegadungan 012 Pagi
+  sort=ngawur            => diabaikan, kembali urut nama unit
+  liburcard: 2 sel (Di Unit & Di Luar Unit SDN Kalideres 05 Nov) -> card "libur 1 kali"
+
+Browser:
+  klik header Total di Unit -> URL ...&sort=total_unit&direction=desc, baris pertama
+  Kuttab At Taqwa, aria-sort descending, link Export ke MD ikut membawa sort+direction.
+  Tampilan card libur cream & ikon sort rapi (cek visual screenshot).
+  Route /__dev-login dihapus lagi; server :8000 dihentikan; perubahan belum di-commit.

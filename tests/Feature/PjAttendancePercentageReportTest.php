@@ -145,7 +145,8 @@ class PjAttendancePercentageReportTest extends TestCase
 
         $response->assertSee('67%');
         $response->assertSee('>2</strong>/3', false);
-        $response->assertSee('(libur 1 kali)');
+        $response->assertSee('pj-liburcard', false);
+        $response->assertSee('libur 1 kali');
         $response->assertSee('Nonaktif');
         $response->assertSee('November 2026');
         $response->assertSee('Total<br>di Unit', false);
@@ -363,6 +364,63 @@ class PjAttendancePercentageReportTest extends TestCase
         $this->assertStringContainsString('**Total semua unit**', $md);
         $this->assertStringContainsString('## Keterangan', $md);
         $this->assertStringContainsString('hadir/total latihan', $md);
+    }
+
+    public function test_sort_berdasarkan_kolom_total_di_unit_dan_di_luar_unit(): void
+    {
+        $params = ['start_period' => '2026-11', 'end_period' => '2026-11'];
+
+        $unitIds = fn ($response) => collect($response->viewData('units'))->pluck('unit_id')->all();
+
+        // Default (tanpa sort): urut nama unit.
+        $default = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params));
+        $this->assertSame([$this->unitA->id, $this->unitB->id], $unitIds($default));
+
+        // Total di Unit desc: Unit A (2) sebelum Unit B (0).
+        $descUnit = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_unit',
+            'direction' => 'desc',
+        ]));
+        $this->assertSame([$this->unitA->id, $this->unitB->id], $unitIds($descUnit));
+        $this->assertSame('total_unit', $descUnit->viewData('sort'));
+        $this->assertSame('desc', $descUnit->viewData('sortDirection'));
+
+        // Total di Unit asc: Unit B (0) sebelum Unit A (2).
+        $ascUnit = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_unit',
+            'direction' => 'asc',
+        ]));
+        $this->assertSame([$this->unitB->id, $this->unitA->id], $unitIds($ascUnit));
+
+        // Total di Luar Unit desc: Unit B (2) sebelum Unit A (0).
+        $descLuar = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_luar',
+            'direction' => 'desc',
+        ]));
+        $this->assertSame([$this->unitB->id, $this->unitA->id], $unitIds($descLuar));
+
+        // Total di Luar Unit asc: Unit A (0) sebelum Unit B (2).
+        $ascLuar = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_luar',
+            'direction' => 'asc',
+        ]));
+        $this->assertSame([$this->unitA->id, $this->unitB->id], $unitIds($ascLuar));
+
+        // Nilai sort tak dikenal diabaikan → kembali ke urutan nama unit.
+        $invalid = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'ngawur',
+        ]));
+        $this->assertNull($invalid->viewData('sort'));
+        $this->assertSame([$this->unitA->id, $this->unitB->id], $unitIds($invalid));
+
+        // Export MD mengikuti sort yang aktif.
+        $md = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.export-md', $params + [
+            'sort' => 'total_luar',
+            'direction' => 'desc',
+        ]));
+        $md->assertOk();
+        $content = $md->getContent();
+        $this->assertLessThan(strpos($content, '| 2 | Unit A |'), strpos($content, '| 1 | Unit B (Nonaktif) |'));
     }
 
     public function test_tanpa_permission_mendapat_403(): void

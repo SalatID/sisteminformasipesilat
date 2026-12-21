@@ -31,13 +31,20 @@ class PjAttendanceReportController extends Controller
     /** Batas rentang bulan per tampilan agar tabel (unit x bulan) tetap ringan. */
     private const MAX_RANGE_MONTHS = 24;
 
+    /** Kunci query `sort` => field totals yang dipakai untuk mengurutkan baris. */
+    private const SORT_KEYS = [
+        'total_unit' => 'hadir_pj',
+        'total_luar' => 'hadir_pj_luar',
+    ];
+
     public function index(Request $request)
     {
         $this->authorizeReport();
 
         [$startPeriod, $endPeriod] = $this->resolvePeriod($request);
+        [$sortKey, $sortDirection] = $this->resolveSort($request);
 
-        $report = $this->buildReport($startPeriod, $endPeriod);
+        $report = $this->buildReport($startPeriod, $endPeriod, $sortKey, $sortDirection);
 
         return view('pages.admin.attendance.report.pj-attendance-percentage', [
             'units' => $report['units'],
@@ -47,6 +54,8 @@ class PjAttendanceReportController extends Controller
             'startPeriod' => $startPeriod,
             'endPeriod' => $endPeriod,
             'hasUnits' => count($report['units']) > 0,
+            'sort' => $sortKey,
+            'sortDirection' => $sortDirection,
         ]);
     }
 
@@ -58,8 +67,9 @@ class PjAttendanceReportController extends Controller
         $this->authorizeReport();
 
         [$startPeriod, $endPeriod] = $this->resolvePeriod($request);
+        [$sortKey, $sortDirection] = $this->resolveSort($request);
 
-        $report = $this->buildReport($startPeriod, $endPeriod);
+        $report = $this->buildReport($startPeriod, $endPeriod, $sortKey, $sortDirection);
         $markdown = $this->reportToMarkdown($report, $startPeriod, $endPeriod);
 
         $filename = 'Presentase_Kehadiran_PJ_' . $startPeriod . '_' . $endPeriod . '.md';
@@ -68,6 +78,18 @@ class PjAttendanceReportController extends Controller
             'Content-Type' => 'text/markdown; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ]);
+    }
+
+    /**
+     * @return array{0: ?string, 1: string} [sort_key, direction]
+     */
+    private function resolveSort(Request $request): array
+    {
+        $sort = (string) $request->get('sort', '');
+        $sortKey = array_key_exists($sort, self::SORT_KEYS) ? $sort : null;
+        $direction = strtolower((string) $request->get('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        return [$sortKey, $direction];
     }
 
     /**
@@ -88,11 +110,12 @@ class PjAttendanceReportController extends Controller
 
     /**
      * Susun data laporan pivot: satu baris per unit, satu sel (Di Unit + Di Luar Unit)
-     * per bulan dalam rentang, plus total periode per unit.
+     * per bulan dalam rentang, plus total periode per unit. Bila `$sortKey` diisi
+     * (`total_unit` / `total_luar`), baris diurutkan berdasarkan jumlah total tersebut.
      *
      * @return array{months: array<int, string>, month_labels: array<string, string>, units: array<int, array<string, mixed>>, summary: array<string, mixed>}
      */
-    private function buildReport(string $startPeriod, string $endPeriod): array
+    private function buildReport(string $startPeriod, string $endPeriod, ?string $sortKey = null, string $sortDirection = 'desc'): array
     {
         $start = Carbon::createFromFormat('Y-m', $startPeriod)->startOfMonth();
         $end = Carbon::createFromFormat('Y-m', $endPeriod)->startOfMonth()->endOfMonth();
@@ -185,6 +208,20 @@ class PjAttendanceReportController extends Controller
                     'porsi_luar_pct' => $allTotal > 0 ? (int) round($sumL / $allTotal * 100) : null,
                 ],
             ];
+        }
+
+        if ($sortKey !== null && array_key_exists($sortKey, self::SORT_KEYS)) {
+            $field = self::SORT_KEYS[$sortKey];
+
+            usort($unitRows, function (array $a, array $b) use ($field, $sortDirection): int {
+                $cmp = $a['totals'][$field] <=> $b['totals'][$field];
+
+                if ($cmp === 0) {
+                    return strcasecmp($a['unit_name'], $b['unit_name']);
+                }
+
+                return $sortDirection === 'asc' ? $cmp : -$cmp;
+            });
         }
 
         return [

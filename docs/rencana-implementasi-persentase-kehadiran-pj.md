@@ -6,6 +6,9 @@
 > bulan (`Di Unit` / `Di Luar Unit`), sel `hadir/total (libur N kali)`, kolom ujung kanan
 > `Total di Unit` & `Total di Luar Unit` dengan kartu persentase, plus **Export ke MD**
 > (K20–K23, §15.5). Mockup: `mockup-pivot-pj-v3.html` (scratch) disetujui pemilik proses.
+> Rev 3 (21 Des 2026): penanda libur jadi **card kecil** dan kolom `Total di Unit` /
+> `Total di Luar Unit` bisa **di-sort** (query `sort=total_unit|total_luar` &
+> `direction=asc|desc`, ikut ke Export MD) — K24–K25, §15.6.
 > Status: **rencana** (belum diimplementasikan).
 > Disusun 21 Desember 2026 berdasarkan analisis `file:line` dan data live DB dev
 > di sesi yang sama, lalu keputusan pemilik proses K1–K5.
@@ -79,6 +82,8 @@ tidak ada efek ke laporan/dashboard lain.
 | K21 | Ujung kanan hanya dua kolom total: **Total di Unit** (kartu `% kehadiran` = di unit / total latihan) dan **Total di Luar Unit** (kartu `% porsi luar` = di luar / seluruh kehadiran PJ). Kolom `Total` gabungan dihapus atas permintaan pemilik proses. | disetujui | 21 Des 2026 |
 | K22 | Sel `Di Luar Unit` memakai pembagi total latihan unit baris itu (sama dengan mockup, mis. `5/2`); baris Total bawah tabel dipertahankan. | disetujui (mengikuti mockup v3) | 21 Des 2026 |
 | K23 | Tambah **Export ke MD** — route `report/pj-attendance-percentage/export-md` mengembalikan file `.md` (attachment) berisi tabel pivot + baris total + keterangan; parameter periode sama dengan halaman. | disetujui | 21 Des 2026 |
+| K24 | Penanda libur di sel bulan dibuat sebagai **card kecil** (`.pj-liburcard`: latar cream, border, teks `libur N kali`) menggantikan teks polos `(libur N kali)`. Export MD tetap memakai teks polos. | disetujui | 21 Des 2026 |
+| K25 | Kolom **Total di Unit** dan **Total di Luar Unit** dapat di-sort: header menjadi tautan dengan ikon (`fa-sort` / `fa-sort-up` / `fa-sort-down`), query `sort=total_unit` atau `total_luar` + `direction=asc` atau `desc` (klik pertama desc, klik berikutnya membalik), tie-break nama unit; default tetap urut nama unit; sort ikut ke Export MD. Sort memakai angka total (bukan persentase). | disetujui | 21 Des 2026 |
 
 K6–K12 dan K18–K19 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa
 diubah tanpa mengubah data.
@@ -243,12 +248,15 @@ lalu `hadir_pj_luar = max(0, total_pj_bulan_itu - hadir_pj_di_unit_baris)`. Kare
   badge "Nonaktif" untuk unit nonaktif.
 - Header 3 baris: `No | Nama Unit | Bulan (colspan 2 × jumlah bulan) | Total Kehadiran PJ (Periode)
   (colspan 2: Total di Unit, Total di Luar Unit)`. Baris ke-3: `Di Unit | Di Luar Unit` per bulan.
-- Sel per bulan: `hadir/total latihan` (mis. `3/5`) + `(libur N kali)` bila `total_libur > 0`;
-  `–` bila `total_latihan = 0`. Warna biru untuk Di Unit, oranye untuk Di Luar Unit.
-  Setiap sel adalah `<button class="js-pj-detail">` ber-`data-url` ke endpoint detail bulan itu.
+- Sel per bulan: `hadir/total latihan` (mis. `3/5`) + card kecil `.pj-liburcard` berisi
+  `libur N kali` bila `total_libur > 0`; `–` bila `total_latihan = 0`. Warna biru untuk Di Unit,
+  oranye untuk Di Luar Unit. Setiap sel adalah `<button class="js-pj-detail">` ber-`data-url`
+  ke endpoint detail bulan itu.
 - Kolom ujung kanan: **Total di Unit** = jumlah `hadir_pj` sepanjang periode + kartu
   `% kehadiran` (`sum hadir / sum total latihan`, `-` bila 0 latihan); **Total di Luar Unit** =
   jumlah `hadir_pj_luar` + kartu `% porsi luar` (`sum luar / (sum hadir + sum luar)`, `-` bila 0).
+  Kedua header dapat di-sort (K25): `sort=total_unit|total_luar`, `direction=asc|desc`;
+  default urut nama unit; `resolveSort()` + `usort` di `buildReport()` dengan tie-break nama unit.
 - Footer "Total semua unit" = jumlah tiap kolom/sub-kolom per bulan + kedua kolom total.
 - Tombol: Cari, Reset, **Export ke Gambar** (html2canvas), **Export ke MD** (link ke route
   `export-md` dengan parameter `start_period`/`end_period`).
@@ -348,6 +356,7 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 9. Detail menampilkan bagian "Kehadiran PJ di Unit Lain" berisi sesi PJ di unit lain (unit & tanggal), dan menampilkan "tidak tercatat hadir di unit lain" bila tidak ada.
 10. Pivot (Rev 2): satu baris per unit, `months` berisi semua bulan dalam rentang; nama PJ kecil di bawah nama unit; sel bulan `hadir/total` + `(libur N kali)`; `–` saat total 0; `totals.kehadiran_pct` dan `totals.porsi_luar_pct` dihitung dari jumlah periode.
 11. Export Markdown (Rev 2): 200 `text/markdown` attachment `Presentase_Kehadiran_PJ_<start>_<end>.md`, memuat header pivot, baris sel `2/3 (libur 1 kali)`, total `2 (67%)`, baris `**Total semua unit**`, dan `## Keterangan`; tanpa izin → 403; periode tidak valid → redirect error.
+12. Sort & card libur (Rev 3): `sort=total_unit`/`total_luar` desc & asc mengubah urutan baris (tie-break nama unit), nilai `sort` tak dikenal diabaikan, Export MD mengikuti sort; sel libur dirender dengan class `pj-liburcard` berisi `libur 1 kali`.
 
 ### Integrasi
 
@@ -507,3 +516,25 @@ Verifikasi data dev (rentang Oktober–November 2026):
 Catatan: `Export ke MD` diunduh lewat browser sebagai file (link biasa), bukan fetch; di
 lingkungan tanpa JS tombol tetap bekerja. Ejaan judul "Presentase" dipertahankan mengikuti
 menu yang sudah ada.
+
+### 15.6 Rev 3 — Card libur + sort kolom total (21 Des 2026)
+
+| Item | Rencana (K24–K25) | Kenyataan |
+|---|---|---|
+| Card libur | `.pj-liburcard` (cream, border, teks `libur N kali`) menggantikan teks `(libur N kali)` | Sesuai; 2 sel SDN Kalideres 05 Nov memakai card; Export MD tetap teks polos |
+| Sort | `resolveSort()` + `usort` di `buildReport()`; header Total di Unit / Total di Luar Unit jadi tautan + ikon; `sort`/`direction` ikut Export MD | Sesuai; `SORT_KEYS = [total_unit => hadir_pj, total_luar => hadir_pj_luar]` |
+| Test | 1 test sort baru | **11 test lulus (140 assertion)** |
+
+Verifikasi data dev (2026-10 .. 2026-11):
+
+| Cek | Hasil |
+|---|---|
+| Default | Baris pertama KALIDERES (urut nama) |
+| `sort=total_unit&direction=desc` | Baris pertama Kuttab At Taqwa (Total di Unit 5); klik header di browser → URL `…&sort=total_unit&direction=desc`, `aria-sort="descending"`, link Export MD membawa parameter yang sama |
+| `sort=total_luar&direction=desc` | Baris pertama SDN Pegadungan 08 Petang (luar 33), kedua Kuttab At Taqwa (10) |
+| `sort=total_unit&direction=asc` | Dua baris pertama unit dengan total 0, urut nama (SDN Pegadungan 01 Pagi, SDN Pegadungan 012 Pagi) |
+| `sort=ngawur` | Diabaikan, kembali urut nama |
+| Card libur | Browser: `.pj-liburcard` "libur 1 kali" tampil rapi di bawah `1/2` dan `2/2` pada SDN Kalideres 05 |
+
+Klik header pertama kali → `desc`, klik lagi → `asc`; sort memakai angka total (bukan persentase).
+Route `/__dev-login` & server uji sudah dihapus/dihentikan lagi. Belum di-commit.

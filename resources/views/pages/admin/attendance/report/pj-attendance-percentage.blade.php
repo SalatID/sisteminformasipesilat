@@ -43,7 +43,7 @@
                                 <button type="button" class="btn btn-success btn-sm" id="exportToImage">
                                     <i class="fas fa-image"></i> Export ke Gambar
                                 </button>
-                                <a href="{{ route('report.pj.attendance.percentage.export-md', ['start_period' => $startPeriod, 'end_period' => $endPeriod]) }}"
+                                <a href="{{ route('report.pj.attendance.percentage.export-md', array_filter(['start_period' => $startPeriod, 'end_period' => $endPeriod, 'sort' => $sort, 'direction' => $sort ? $sortDirection : null])) }}"
                                    class="btn btn-sm btn-dark" id="exportToMd">
                                     <i class="fas fa-file-alt"></i> Export ke MD
                                 </a>
@@ -88,6 +88,25 @@
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover align-middle" id="pjAttendancePercentageTable">
+                            @php
+                                $pjSortLink = function (string $key) use ($sort, $sortDirection) {
+                                    $nextDirection = ($sort === $key && $sortDirection === 'desc') ? 'asc' : 'desc';
+
+                                    return route('report.pj.attendance.percentage.index', array_merge(request()->query(), [
+                                        'sort' => $key,
+                                        'direction' => $nextDirection,
+                                    ]));
+                                };
+                                $pjSortIcon = function (string $key) use ($sort, $sortDirection) {
+                                    if ($sort !== $key) {
+                                        return '<i class="fas fa-sort ms-1 opacity-75" aria-hidden="true"></i>';
+                                    }
+
+                                    return $sortDirection === 'asc'
+                                        ? '<i class="fas fa-sort-up ms-1" aria-hidden="true"></i>'
+                                        : '<i class="fas fa-sort-down ms-1" aria-hidden="true"></i>';
+                                };
+                            @endphp
                             <thead>
                                 <tr class="text-center">
                                     <th class="pj-head" rowspan="3" style="width: 46px;">No</th>
@@ -101,8 +120,18 @@
                                     @foreach ($months as $month)
                                         <th class="pj-month" colspan="2">{{ $monthLabels[$month] }}</th>
                                     @endforeach
-                                    <th class="pj-total-head" rowspan="2">Total<br>di Unit</th>
-                                    <th class="pj-total-head" rowspan="2">Total<br>di Luar Unit</th>
+                                    <th class="pj-total-head" rowspan="2" @if ($sort === 'total_unit') aria-sort="{{ $sortDirection === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                                        <a href="{{ $pjSortLink('total_unit') }}" class="pj-sortlink"
+                                           title="Urutkan berdasarkan Total di Unit (jumlah kehadiran PJ di unitnya)">
+                                            Total<br>di Unit {!! $pjSortIcon('total_unit') !!}
+                                        </a>
+                                    </th>
+                                    <th class="pj-total-head" rowspan="2" @if ($sort === 'total_luar') aria-sort="{{ $sortDirection === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                                        <a href="{{ $pjSortLink('total_luar') }}" class="pj-sortlink"
+                                           title="Urutkan berdasarkan Total di Luar Unit (jumlah kehadiran PJ di unit lain)">
+                                            Total<br>di Luar Unit {!! $pjSortIcon('total_luar') !!}
+                                        </a>
+                                    </th>
                                 </tr>
                                 <tr class="text-center">
                                     @foreach ($months as $month)
@@ -139,7 +168,7 @@
                                                         <span class="pj-frac pj-frac-dim">&ndash;</span>
                                                     @endif
                                                     @if ($cell['total_libur'] > 0)
-                                                        <span class="pj-libur d-block">(libur {{ $cell['total_libur'] }} kali)</span>
+                                                        <span class="pj-liburcard" title="{{ $cell['total_libur'] }} hari libur pada bulan ini — tidak dihitung dalam persentase">libur {{ $cell['total_libur'] }} kali</span>
                                                     @endif
                                                 </button>
                                             </td>
@@ -154,7 +183,7 @@
                                                         <span class="pj-frac pj-frac-dim">&ndash;</span>
                                                     @endif
                                                     @if ($cell['total_libur'] > 0)
-                                                        <span class="pj-libur d-block">(libur {{ $cell['total_libur'] }} kali)</span>
+                                                        <span class="pj-liburcard" title="{{ $cell['total_libur'] }} hari libur pada bulan ini — tidak dihitung dalam persentase">libur {{ $cell['total_libur'] }} kali</span>
                                                     @endif
                                                 </button>
                                             </td>
@@ -301,10 +330,26 @@
         #pjAttendancePercentageTable .pj-frac-dim {
             color: #adb5bd;
         }
-        #pjAttendancePercentageTable .pj-libur {
-            font-size: .72rem;
-            color: #6c757d;
+        #pjAttendancePercentageTable .pj-liburcard {
+            display: inline-block;
+            margin-top: 3px;
+            padding: 1px 7px;
+            font-size: .68rem;
+            font-weight: 600;
+            line-height: 1.35;
+            color: #8a5a00;
+            background: #fff8e6;
+            border: 1px solid #ffe0a3;
+            border-radius: 6px;
             white-space: nowrap;
+        }
+        #pjAttendancePercentageTable .pj-sortlink {
+            color: #0f5132;
+            text-decoration: none;
+            display: inline-block;
+        }
+        #pjAttendancePercentageTable .pj-sortlink:hover {
+            text-decoration: underline;
         }
         #pjAttendancePercentageTable .pj-sumcell {
             background-color: #fbfefc;
