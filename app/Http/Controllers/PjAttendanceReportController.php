@@ -32,11 +32,13 @@ class PjAttendanceReportController extends Controller
     /** Batas rentang bulan per tampilan agar tabel (unit x bulan) tetap ringan. */
     private const MAX_RANGE_MONTHS = 24;
 
-    /** Kunci query `sort` => field totals yang dipakai untuk mengurutkan baris. */
+    /** Kunci query `sort` => field totals per metrik pengurutan (angka | persen). */
     private const SORT_KEYS = [
-        'total_unit' => 'hadir_pj',
-        'total_luar' => 'hadir_pj_luar',
+        'total_unit' => ['angka' => 'hadir_pj', 'persen' => 'kehadiran_pct'],
+        'total_luar' => ['angka' => 'hadir_pj_luar', 'persen' => 'porsi_luar_pct'],
     ];
+
+    private const SORT_METRICS = ['angka', 'persen'];
 
     /**
      * Unit yang tidak dihitung di laporan ini (tidak tampil sebagai baris dan
@@ -52,9 +54,9 @@ class PjAttendanceReportController extends Controller
         $this->authorizeReport();
 
         [$startPeriod, $endPeriod] = $this->resolvePeriod($request);
-        [$sortKey, $sortDirection] = $this->resolveSort($request);
+        [$sortKey, $sortDirection, $sortMetric] = $this->resolveSort($request);
 
-        $report = $this->buildReport($startPeriod, $endPeriod, $sortKey, $sortDirection);
+        $report = $this->buildReport($startPeriod, $endPeriod, $sortKey, $sortDirection, $sortMetric);
 
         return view('pages.admin.attendance.report.pj-attendance-percentage', [
             'units' => $report['units'],
@@ -66,6 +68,7 @@ class PjAttendanceReportController extends Controller
             'hasUnits' => count($report['units']) > 0,
             'sort' => $sortKey,
             'sortDirection' => $sortDirection,
+            'sortMetric' => $sortMetric,
         ]);
     }
 
@@ -77,9 +80,9 @@ class PjAttendanceReportController extends Controller
         $this->authorizeReport();
 
         [$startPeriod, $endPeriod] = $this->resolvePeriod($request);
-        [$sortKey, $sortDirection] = $this->resolveSort($request);
+        [$sortKey, $sortDirection, $sortMetric] = $this->resolveSort($request);
 
-        $report = $this->buildReport($startPeriod, $endPeriod, $sortKey, $sortDirection);
+        $report = $this->buildReport($startPeriod, $endPeriod, $sortKey, $sortDirection, $sortMetric);
         $markdown = $this->reportToMarkdown($report, $startPeriod, $endPeriod);
 
         $filename = 'Presentase_Kehadiran_PJ_' . $startPeriod . '_' . $endPeriod . '.md';
@@ -91,15 +94,17 @@ class PjAttendanceReportController extends Controller
     }
 
     /**
-     * @return array{0: ?string, 1: string} [sort_key, direction]
+     * @return array{0: ?string, 1: string, 2: string} [sort_key, direction, metric]
      */
     private function resolveSort(Request $request): array
     {
         $sort = (string) $request->get('sort', '');
         $sortKey = array_key_exists($sort, self::SORT_KEYS) ? $sort : null;
         $direction = strtolower((string) $request->get('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $metric = (string) $request->get('metric', 'angka');
+        $metric = in_array($metric, self::SORT_METRICS, true) ? $metric : 'angka';
 
-        return [$sortKey, $direction];
+        return [$sortKey, $direction, $metric];
     }
 
     /**
@@ -124,7 +129,7 @@ class PjAttendanceReportController extends Controller
      *
      * @return array{months: array<int, string>, month_labels: array<string, string>, units: array<int, array<string, mixed>>, summary: array<string, mixed>}
      */
-    private function buildReport(string $startPeriod, string $endPeriod, ?string $sortKey = null, string $sortDirection = 'desc'): array
+    private function buildReport(string $startPeriod, string $endPeriod, ?string $sortKey = null, string $sortDirection = 'desc', string $sortMetric = 'angka'): array
     {
         $start = Carbon::createFromFormat('Y-m', $startPeriod)->startOfMonth();
         $end = Carbon::createFromFormat('Y-m', $endPeriod)->startOfMonth()->endOfMonth();
@@ -278,10 +283,24 @@ class PjAttendanceReportController extends Controller
         }
 
         if ($sortKey !== null && array_key_exists($sortKey, self::SORT_KEYS)) {
-            $field = self::SORT_KEYS[$sortKey];
+            $metric = array_key_exists($sortMetric, self::SORT_KEYS[$sortKey]) ? $sortMetric : 'angka';
+            $field = self::SORT_KEYS[$sortKey][$metric];
 
             usort($unitRows, function (array $a, array $b) use ($field, $sortDirection): int {
-                $cmp = $a['totals'][$field] <=> $b['totals'][$field];
+                $aVal = $a['totals'][$field] ?? null;
+                $bVal = $b['totals'][$field] ?? null;
+
+                // Nilai kosong (persentase tanpa penyebut) selalu diletakkan di bawah.
+                if ($aVal === null || $bVal === null) {
+                    if ($aVal === null && $bVal !== null) {
+                        return 1;
+                    }
+                    if ($aVal !== null && $bVal === null) {
+                        return -1;
+                    }
+                }
+
+                $cmp = $aVal <=> $bVal;
 
                 if ($cmp === 0) {
                     $nameCmp = strcasecmp($a['unit_name'], $b['unit_name']);

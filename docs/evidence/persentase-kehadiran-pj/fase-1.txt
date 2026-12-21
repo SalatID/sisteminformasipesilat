@@ -166,3 +166,18 @@ Render dev Oktober 2026:
   Apriyanto: MI NURUL YAKIN 2/4 luar 2 | SD KARAWACI 08 1/3 luar 2 | SMK Ad Dakwah 0/0 luar 2
     (hanya kehadiran di SDN Pegadungan 012 Pagi; KALIDERES tidak dihitung)
   Modal MI NURUL YAKIN Okt: "2 sesi di luar unit", outsideRows=2 (SDN Pegadungan 012 Pagi).
+
+12. Rev 6 — Export Gambar utuh + sort angka/persen + hapus legenda header (21 Des 2026)
+---------------------------------------------------------------------------------------------
+Uji export Jan–Des 2026 (viewport 1440×1000):
+  tabel halaman scrollWidth = 2284 px; klon export: width 2358 CSS px, height 1548 CSS px
+  PNG hasil: 4716 × 3096 px (= 2358×2 × 1548×2) — seluruh 12 bulan + Total di Unit/Luar + card % utuh
+  PNG sebelum perbaikan (10:01): 3260 × 3808 px — terklip di lebar ~1630 CSS px (Agustus–Desember hilang)
+
+Uji sort metrik persen (Okt–Nov 2026, sort=total_unit&metric=persen&direction=desc):
+  SMK TI YPML 100% | SMP Bangun Nusantara 83% | Kuttab At Taqwa 71% | SMK Bangun Nusantara 71% | RPTRA KALIDERES 67%
+  header kolom total: "Total di Unit angka | persen", "Total di Luar Unit angka | persen"
+  tautan aktif 'persen' -> direction=asc
+
+Test: 17 passed (250 assertions) — tambah:
+  ✓ sort total di unit dan di luar unit bisa berdasarkan angka atau persen

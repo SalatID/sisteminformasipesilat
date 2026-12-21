@@ -43,7 +43,7 @@
                                 <button type="button" class="btn btn-success btn-sm" id="exportToImage">
                                     <i class="fas fa-image"></i> Export ke Gambar
                                 </button>
-                                <a href="{{ route('report.pj.attendance.percentage.export-md', array_filter(['start_period' => $startPeriod, 'end_period' => $endPeriod, 'sort' => $sort, 'direction' => $sort ? $sortDirection : null])) }}"
+                                <a href="{{ route('report.pj.attendance.percentage.export-md', array_filter(['start_period' => $startPeriod, 'end_period' => $endPeriod, 'sort' => $sort, 'metric' => $sort ? $sortMetric : null, 'direction' => $sort ? $sortDirection : null])) }}"
                                    class="btn btn-sm btn-dark" id="exportToMd">
                                     <i class="fas fa-file-alt"></i> Export ke MD
                                 </a>
@@ -76,28 +76,23 @@
                         ({{ \Carbon\Carbon::createFromFormat('Y-m', $startPeriod)->locale('id')->translatedFormat('F Y') }}
                         - {{ \Carbon\Carbon::createFromFormat('Y-m', $endPeriod)->locale('id')->translatedFormat('F Y') }})
                     </h2>
-                    <p class="text-muted small mb-1 mt-1">
-                        <strong>Di Unit</strong> = PJ hadir di unitnya sendiri &middot;
-                        <strong>Di Luar Unit</strong> = PJ hadir pada sesi latihan saat dia bukan PJ yang bertugas pada tanggal sesi itu (termasuk unit yang juga ia pimpin tidak dihitung luar) &middot;
-                        unit <strong>KALIDERES</strong> (latihan gabungan) tidak ditampilkan dan tidak dihitung &middot;
-                        format sel <strong>3/4</strong> = hadir 3 dari 4 latihan unit bulan itu,
-                        <strong>(libur N kali)</strong> = hari libur tercatat dan tidak dihitung &middot;
-                        tanda <strong>&ndash;</strong> = belum ada latihan di unit itu bulan tsb &middot;
-                        PJ yang bertugas ditentukan per tanggal sesi dari riwayat PJ unit; bila PJ berganti di dalam periode, baris unit dipecah per PJ &middot;
-                        klik sel untuk melihat detail kehadiran unit pada bulan tersebut.
-                    </p>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover align-middle" id="pjAttendancePercentageTable">
                             @php
-                                $pjSortLink = function (string $key) use ($sort, $sortDirection) {
-                                    $nextDirection = ($sort === $key && $sortDirection === 'desc') ? 'asc' : 'desc';
+                                $pjSortLink = function (string $key, ?string $metric = null) use ($sort, $sortDirection, $sortMetric) {
+                                    $metric = $metric ?? $sortMetric;
+                                    $nextDirection = ($sort === $key && $sortMetric === $metric && $sortDirection === 'desc') ? 'asc' : 'desc';
 
                                     return route('report.pj.attendance.percentage.index', array_merge(request()->query(), [
                                         'sort' => $key,
+                                        'metric' => $metric,
                                         'direction' => $nextDirection,
                                     ]));
+                                };
+                                $pjMetricLinkClass = function (string $key, string $metric) use ($sort, $sortMetric) {
+                                    return ($sort === $key && $sortMetric === $metric) ? 'pj-metric-link active' : 'pj-metric-link';
                                 };
                                 $pjSortIcon = function (string $key) use ($sort, $sortDirection) {
                                     if ($sort !== $key) {
@@ -123,16 +118,30 @@
                                         <th class="pj-month" colspan="2">{{ $monthLabels[$month] }}</th>
                                     @endforeach
                                     <th class="pj-total-head" rowspan="2" @if ($sort === 'total_unit') aria-sort="{{ $sortDirection === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                                        <a href="{{ $pjSortLink('total_unit') }}" class="pj-sortlink"
+                                        <a href="{{ $pjSortLink('total_unit', $sortMetric) }}" class="pj-sortlink"
                                            title="Urutkan berdasarkan Total di Unit (jumlah kehadiran PJ di unitnya)">
                                             Total<br>di Unit {!! $pjSortIcon('total_unit') !!}
                                         </a>
+                                        <div class="pj-metric-toggle">
+                                            <a href="{{ $pjSortLink('total_unit', 'angka') }}" class="{{ $pjMetricLinkClass('total_unit', 'angka') }}"
+                                               title="Urutkan berdasarkan angka (jumlah kehadiran PJ)">angka</a>
+                                            <span class="pj-metric-sep">|</span>
+                                            <a href="{{ $pjSortLink('total_unit', 'persen') }}" class="{{ $pjMetricLinkClass('total_unit', 'persen') }}"
+                                               title="Urutkan berdasarkan persentase kehadiran PJ">persen</a>
+                                        </div>
                                     </th>
                                     <th class="pj-total-head" rowspan="2" @if ($sort === 'total_luar') aria-sort="{{ $sortDirection === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                                        <a href="{{ $pjSortLink('total_luar') }}" class="pj-sortlink"
-                                           title="Urutkan berdasarkan Total di Luar Unit (jumlah kehadiran PJ di unit lain)">
+                                        <a href="{{ $pjSortLink('total_luar', $sortMetric) }}" class="pj-sortlink"
+                                           title="Urutkan berdasarkan Total di Luar Unit (jumlah kehadiran PJ di luar tugasnya)">
                                             Total<br>di Luar Unit {!! $pjSortIcon('total_luar') !!}
                                         </a>
+                                        <div class="pj-metric-toggle">
+                                            <a href="{{ $pjSortLink('total_luar', 'angka') }}" class="{{ $pjMetricLinkClass('total_luar', 'angka') }}"
+                                               title="Urutkan berdasarkan angka (jumlah kehadiran PJ di luar unit)">angka</a>
+                                            <span class="pj-metric-sep">|</span>
+                                            <a href="{{ $pjSortLink('total_luar', 'persen') }}" class="{{ $pjMetricLinkClass('total_luar', 'persen') }}"
+                                               title="Urutkan berdasarkan persentase porsi luar">persen</a>
+                                        </div>
                                     </th>
                                 </tr>
                                 <tr class="text-center">
@@ -374,6 +383,30 @@
         #pjAttendancePercentageTable .pj-sortlink:hover {
             text-decoration: underline;
         }
+        #pjAttendancePercentageTable .pj-metric-toggle {
+            font-size: 0.68rem;
+            font-weight: 400;
+            margin-top: 4px;
+            white-space: nowrap;
+        }
+        #pjAttendancePercentageTable .pj-metric-link {
+            color: #0f5132;
+            opacity: 0.65;
+            text-decoration: none;
+        }
+        #pjAttendancePercentageTable .pj-metric-link:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+        #pjAttendancePercentageTable .pj-metric-link.active {
+            opacity: 1;
+            font-weight: 700;
+            text-decoration: underline;
+        }
+        #pjAttendancePercentageTable .pj-metric-sep {
+            opacity: 0.45;
+            margin: 0 2px;
+        }
         #pjAttendancePercentageTable .pj-sumcell {
             background-color: #fbfefc;
             min-width: 104px;
@@ -468,7 +501,8 @@
                 });
             });
 
-            // Export kartu ringkasan ke PNG (pola sama dengan menu Presentase Kehadiran).
+            // Export kartu ringkasan ke PNG. Elemen diklon dengan lebar penuh agar
+            // tabel lebar (mis. Januari-Desember) tidak terpotong oleh .table-responsive.
             document.getElementById('exportToImage')?.addEventListener('click', function () {
                 const button = this;
                 const originalText = button.innerHTML;
@@ -476,15 +510,41 @@
                 button.disabled = true;
                 button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
 
-                const element = document.getElementById('container-img-export') || document.body;
+                const source = document.getElementById('container-img-export') || document.body;
 
                 setTimeout(function () {
-                    html2canvas(element, {
+                    const host = document.createElement('div');
+                    host.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;background:#ffffff;padding:16px;width:max-content;max-width:none;';
+
+                    const clone = source.cloneNode(true);
+                    clone.removeAttribute('id');
+                    clone.style.width = 'max-content';
+                    clone.style.maxWidth = 'none';
+                    clone.style.margin = '0';
+                    clone.querySelectorAll('.table-responsive').forEach(function (el) {
+                        el.style.overflow = 'visible';
+                        el.style.width = 'max-content';
+                        el.style.maxWidth = 'none';
+                    });
+
+                    host.appendChild(clone);
+                    document.body.appendChild(host);
+
+                    const exportWidth = Math.ceil(clone.scrollWidth);
+                    const exportHeight = Math.ceil(clone.scrollHeight);
+
+                    html2canvas(clone, {
                         scale: 2,
                         logging: false,
                         useCORS: true,
                         allowTaint: true,
-                        backgroundColor: '#ffffff'
+                        backgroundColor: '#ffffff',
+                        width: exportWidth,
+                        height: exportHeight,
+                        windowWidth: exportWidth + 100,
+                        windowHeight: exportHeight + 100,
+                        scrollX: 0,
+                        scrollY: 0
                     }).then(function (canvas) {
                         canvas.toBlob(function (blob) {
                             const url = URL.createObjectURL(blob);
@@ -493,14 +553,12 @@
                             link.href = url;
                             link.click();
                             URL.revokeObjectURL(url);
-
-                            button.disabled = false;
-                            button.innerHTML = originalText;
                         }, 'image/png');
                     }).catch(function (error) {
                         console.error('Error exporting image:', error);
                         alert('Gagal mengexport gambar. Silakan coba lagi.');
-
+                    }).finally(function () {
+                        host.remove();
                         button.disabled = false;
                         button.innerHTML = originalText;
                     });

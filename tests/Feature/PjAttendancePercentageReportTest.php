@@ -528,6 +528,82 @@ class PjAttendancePercentageReportTest extends TestCase
         $this->assertLessThan(strpos($content, '| 2 | Unit A |'), strpos($content, '| 1 | Unit B (Nonaktif) |'));
     }
 
+    public function test_sort_total_di_unit_dan_di_luar_unit_bisa_berdasarkan_angka_atau_persen(): void
+    {
+        $thirdCoach = Coach::create(['name' => 'PJ Tiga']);
+
+        $unitC = Unit::create(['name' => 'Unit C', 'training_day' => 'Thursday', 'pj_id' => $this->pjCoach->id, 'is_active' => true]);
+        $unitD = Unit::create(['name' => 'Unit D', 'training_day' => 'Friday', 'pj_id' => $thirdCoach->id, 'is_active' => true]);
+        $unitE = Unit::create(['name' => 'Unit E', 'training_day' => 'Saturday', 'pj_id' => $thirdCoach->id, 'is_active' => true]);
+
+        // Unit C: pjCoach hadir 1/1 → 100%.
+        $this->attendance($unitC, '2026-11-04', 'training', [$this->pjCoach]);
+        // Unit D: thirdCoach hadir 2/4 → 50%; pjCoach ikut hadir di 2 sesi (luar baginya).
+        $this->attendance($unitD, '2026-11-05', 'training', [$thirdCoach, $this->pjCoach]);
+        $this->attendance($unitD, '2026-11-06', 'training', [$thirdCoach, $this->pjCoach]);
+        $this->attendance($unitD, '2026-11-07', 'training', []);
+        $this->attendance($unitD, '2026-11-08', 'training', []);
+        // Unit B: sesi milik otherCoach dihadiri pjCoach → luar pjCoach +1; otherCoach 0/1.
+        $this->attendance($this->unitB, '2026-11-09', 'training', [$this->pjCoach]);
+        // Unit E: tanpa latihan → persentase null.
+
+        $params = ['start_period' => '2026-11', 'end_period' => '2026-11'];
+        $idsOf = fn ($response) => collect($response->viewData('units'))->pluck('unit_id')->all();
+
+        // Total di Unit — angka: A/D (2) sebelum C (1) sebelum B/E (0).
+        $unitAngka = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_unit', 'metric' => 'angka', 'direction' => 'desc',
+        ]));
+        $this->assertSame([$this->unitA->id, $unitD->id, $unitC->id, $this->unitB->id, $unitE->id], $idsOf($unitAngka));
+        $this->assertSame('angka', $unitAngka->viewData('sortMetric'));
+
+        // Total di Unit — persen desc: C (100%) sebelum A (67%) sebelum D (50%) sebelum B (0%), E (null) paling bawah.
+        $unitPersenDesc = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_unit', 'metric' => 'persen', 'direction' => 'desc',
+        ]));
+        $this->assertSame([$unitC->id, $this->unitA->id, $unitD->id, $this->unitB->id, $unitE->id], $idsOf($unitPersenDesc));
+        $this->assertSame('persen', $unitPersenDesc->viewData('sortMetric'));
+
+        // Total di Unit — persen asc: B (0%) sebelum D (50%) sebelum A (67%) sebelum C (100%), E (null) tetap di bawah.
+        $unitPersenAsc = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_unit', 'metric' => 'persen', 'direction' => 'asc',
+        ]));
+        $this->assertSame([$this->unitB->id, $unitD->id, $this->unitA->id, $unitC->id, $unitE->id], $idsOf($unitPersenAsc));
+
+        // Total di Luar Unit — angka: pjCoach (3) di A/C, otherCoach (2) di B, thirdCoach (0) di D/E.
+        $luarAngka = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_luar', 'metric' => 'angka', 'direction' => 'desc',
+        ]));
+        $this->assertSame([$this->unitA->id, $unitC->id, $this->unitB->id, $unitD->id, $unitE->id], $idsOf($luarAngka));
+
+        // Total di Luar Unit — persen desc: B (100%) sebelum C (75%) sebelum A (60%) sebelum D (0%), E (null) paling bawah.
+        $luarPersenDesc = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_luar', 'metric' => 'persen', 'direction' => 'desc',
+        ]));
+        $this->assertSame([$this->unitB->id, $unitC->id, $this->unitA->id, $unitD->id, $unitE->id], $idsOf($luarPersenDesc));
+
+        // Total di Luar Unit — persen asc: D (0%) sebelum A (60%) sebelum C (75%) sebelum B (100%), E (null) tetap di bawah.
+        $luarPersenAsc = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_luar', 'metric' => 'persen', 'direction' => 'asc',
+        ]));
+        $this->assertSame([$unitD->id, $this->unitA->id, $unitC->id, $this->unitB->id, $unitE->id], $idsOf($luarPersenAsc));
+
+        // Metrik tak dikenal → fallback ke angka.
+        $invalid = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', $params + [
+            'sort' => 'total_unit', 'metric' => 'ngawur',
+        ]));
+        $this->assertSame('angka', $invalid->viewData('sortMetric'));
+        $this->assertSame([$this->unitA->id, $unitD->id, $unitC->id, $this->unitB->id, $unitE->id], $idsOf($invalid));
+
+        // Export MD mengikuti sort + metrik yang aktif.
+        $md = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.export-md', $params + [
+            'sort' => 'total_unit', 'metric' => 'persen', 'direction' => 'desc',
+        ]));
+        $md->assertOk();
+        $content = $md->getContent();
+        $this->assertLessThan(strpos($content, '| 2 | Unit A |'), strpos($content, '| 1 | Unit C |'));
+    }
+
     public function test_pj_berganti_di_tengah_bulan_memecah_baris_dan_menghitung_per_tanggal_sesi(): void
     {
         $newPjCoach = Coach::create(['name' => 'PJ Baru']);

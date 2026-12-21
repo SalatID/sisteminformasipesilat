@@ -16,6 +16,9 @@
 > bertugas** (Opsi A — kehadiran di unit yang juga ia pimpin tidak dihitung luar), footer
 > luar unik per PJ, dan **KALIDERES dikecualikan** dari laporan & semua hitungan (K31–K32,
 > §15.8).
+> Rev 6 (21 Des 2026): Export Gambar tidak terpotong untuk rentang panjang (tabel lebar) +
+> sort `Total di Unit` / `Total di Luar Unit` bisa memilih metrik **angka** atau **persen**;
+> teks legenda panjang di header dihapus (K33–K34, §15.9).
 > Status: **rencana** (belum diimplementasikan).
 > Disusun 21 Desember 2026 berdasarkan analisis `file:line` dan data live DB dev
 > di sesi yang sama, lalu keputusan pemilik proses K1–K5.
@@ -98,6 +101,8 @@ tidak ada efek ke laporan/dashboard lain.
 | K30 | Bila PJ berganti di dalam rentang: baris unit **dipecah per (unit, PJ)**; bulan di luar masa tugas episode → sel `–` (colspan 2, tooltip "Bukan PJ bertugas pada bulan ini"); nama PJ diberi catatan `(sejak d M Y)` / `(s.d. d M Y)`; modal detail menerima `pj_id` (default PJ bertugas di akhir bulan) dan hanya menampilkan sesi pada masa tugas PJ tsb; "Di Luar Unit" = kehadiran PJ di unit lain (semua kehadiran PJ di unit lain, tidak tergantung masa tugas). | disetujui | 21 Des 2026 |
 | K31 | **Opsi A** untuk "Di Luar Unit": kehadiran PJ pada sesi latihan di mana dia **bukan PJ yang bertugas pada tanggal sesi itu** (`onDuty ≠ dia`). Kehadiran di unit lain yang juga ia pimpin tidak dihitung luar (sudah terhitung "Di Unit" di baris unit tsb). Modal "Kehadiran PJ di Luar Unit" memakai definisi sama. Footer `Total di Luar Unit` (per bulan & total) menjumlah **unik per PJ** sehingga PJ multi-unit tidak dobel. | disetujui | 21 Des 2026 |
 | K32 | **KALIDERES** (`a0cc1baa-2345-4c29-b2e9-5cb47b770f2b`) adalah unit latihan gabungan → dikecualikan total: tidak tampil sebagai baris, sesinya tidak dihitung di Di Unit / Di Luar Unit / footer, tidak muncul di modal, dan endpoint detail untuk unit tsb → 403. | disetujui | 21 Des 2026 |
+| K33 | **Export ke Gambar** harus utuh untuk rentang panjang: elemen `#container-img-export` diklon ke kontainer `width:max-content` di luar layar, `.table-responsive` pada klon dibuat `overflow:visible; width:max-content`, lalu `html2canvas` dipanggil dengan `width/height` = ukuran klon penuh (scale 2). | disetujui | 21 Des 2026 |
+| K34 | Sort `Total di Unit` dan `Total di Luar Unit` mendukung metrik **angka** atau **persen** (query `metric=angka` atau `metric=persen`, default `angka`): `total_unit` → `hadir_pj` / `kehadiran_pct`; `total_luar` → `hadir_pj_luar` / `porsi_luar_pct`. Nilai persen null (penyebut 0) selalu di bawah. Di header tiap kolom total ada tautan `angka` / `persen`. Teks legenda panjang di card header dihapus. | disetujui | 21 Des 2026 |
 
 K6–K12 dan K18–K19 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa
 diubah tanpa mengubah data.
@@ -426,6 +431,7 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 15. `pj-history:backfill`: episode dari kontribusi (beda PJ → episode baru mulai tgl 1 periode), unit tanpa kontribusi → `initial` dari `created_at`, `pj_id` sekarang beda → episode `update_unit` mulai `date(updated_at)`, idempotent tanpa `--force`, `--force` menyusun ulang dengan hasil sama.
 16. Opsi A (Rev 5): PJ memimpin Unit A & C, hadir di A (on-duty), C (on-duty), dan B (bukan unitnya) → luar = 1 (hanya B) di semua barisnya; footer luar = 3 unik per PJ (pjCoach 1 + otherCoach 2), bukan 4 jumlah baris.
 17. KALIDERES (Rev 5): unit KALIDERES tidak tampil, sesinya tidak menambah luar PJ lain, footer tidak berubah, detail KALIDERES → 403, modal unit lain tidak memuat KALIDERES.
+18. Sort metrik persen (Rev 6): unit dengan persentase beda dari urutan jumlah menghasilkan urutan berbeda untuk `metric=persen` desc/asc di kedua kolom total; nilai persen null selalu di bawah; `metric` tak dikenal fallback `angka`; Export MD mengikuti sort + metrik.
 
 ### Integrasi
 
@@ -661,3 +667,23 @@ Verifikasi dev (Oktober 2026):
 Definisi final: "Di Luar Unit" = PJ hadir pada sesi latihan saat dia bukan PJ yang bertugas
 pada tanggal sesi itu; PJ multi-unit tidak dihitung luar untuk kehadiran di unit yang juga ia
 pimpin; footer menjumlah unik per PJ; KALIDERES tidak ditampilkan maupun dihitung.
+
+### 15.9 Rev 6 — Export Gambar utuh + sort angka/persen (21 Des 2026)
+
+| Item | Rencana (K33–K34) | Kenyataan |
+|---|---|---|
+| Export Gambar | Klon `#container-img-export` di kontainer `width:max-content`, `.table-responsive` klon `overflow:visible; width:max-content`, `html2canvas` dengan `width/height/windowWidth/windowHeight` ukuran penuh, scale 2 | Sesuai; klon `host.remove()` di `finally`, tombol dinormalisasi |
+| Sort metrik | `metric=angka` atau `metric=persen` (default `angka`); `total_unit` → `hadir_pj`/`kehadiran_pct`; `total_luar` → `hadir_pj_luar`/`porsi_luar_pct`; null di bawah | Sesuai; `resolveSort()` mengembalikan `[key, direction, metric]`, view menerima `sortMetric` |
+| Header | Tautan `angka` / `persen` di tiap kolom total; legenda panjang dihapus | Sesuai |
+| Test | 1 test baru sort metrik | **17 test lulus (250 assertions)** |
+
+Verifikasi dev/export (21 Des 2026):
+- Rentang `2026-01`–`2026-12`, viewport 1440×1000: tabel di halaman lebar 2284 px (terpotong
+  oleh `.table-responsive`); klon punya lebar **2358 px** CSS, **tinggi 1548 px** CSS.
+  File PNG hasil export: **4716 × 3096 px** (2358×2 × 1548×2), seluruh 12 bulan + kolom
+  `Total di Unit` / `Total di Luar Unit` + card persentase terlihat utuh (dicek visual).
+  (Sebelum perbaikan: 3260 × 3808 px = klip di lebar ~1630 px CSS → bulan Agustus–Desember
+  dan kolom total hilang.)
+- `sort=total_unit&metric=persen&direction=desc` (Okt–Nov 2026): baris teratas SMK TI YPML
+  `100%`, SMP Bangun Nusantara `83%`, Kuttab At Taqwa `71%`, dst; tautan aktif `persen`
+  menuju `direction=asc`; header menampilkan `angka | persen` di kedua kolom total.
