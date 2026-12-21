@@ -33,16 +33,20 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-6 mb-3 d-flex align-items-end">
-                                <button type="submit" class="btn btn-sm btn-primary me-2">
+                            <div class="col-md-6 mb-3 d-flex align-items-end flex-wrap gap-2">
+                                <button type="submit" class="btn btn-sm btn-primary">
                                     <i class="fas fa-search"></i> Cari
                                 </button>
-                                <a href="{{ route('report.pj.attendance.percentage.index') }}" class="btn btn-sm btn-secondary me-2">
+                                <a href="{{ route('report.pj.attendance.percentage.index') }}" class="btn btn-sm btn-secondary">
                                     <i class="fas fa-redo"></i> Reset
                                 </a>
                                 <button type="button" class="btn btn-success btn-sm" id="exportToImage">
                                     <i class="fas fa-image"></i> Export ke Gambar
                                 </button>
+                                <a href="{{ route('report.pj.attendance.percentage.export-md', ['start_period' => $startPeriod, 'end_period' => $endPeriod]) }}"
+                                   class="btn btn-sm btn-dark" id="exportToMd">
+                                    <i class="fas fa-file-alt"></i> Export ke MD
+                                </a>
                             </div>
                         </div>
                     </form>
@@ -72,93 +76,115 @@
                         ({{ \Carbon\Carbon::createFromFormat('Y-m', $startPeriod)->locale('id')->translatedFormat('F Y') }}
                         - {{ \Carbon\Carbon::createFromFormat('Y-m', $endPeriod)->locale('id')->translatedFormat('F Y') }})
                     </h2>
-                    <p class="text-muted small mb-0 mt-1">
-                        Total Latihan = sesi berstatus Latihan (<code>training</code>).
-                        Hari libur tidak dihitung dan ditampilkan di detail.
-                        Klik angka untuk melihat detail kehadiran unit pada bulan tersebut.
+                    <p class="text-muted small mb-1 mt-1">
+                        <strong>Di Unit</strong> = PJ hadir di unitnya sendiri &middot;
+                        <strong>Di Luar Unit</strong> = PJ hadir di unit lain pada bulan yang sama &middot;
+                        format sel <strong>3/4</strong> = hadir 3 dari 4 latihan unit bulan itu,
+                        <strong>(libur N kali)</strong> = hari libur tercatat dan tidak dihitung &middot;
+                        tanda <strong>&ndash;</strong> = belum ada latihan di unit itu bulan tsb &middot;
+                        klik sel untuk melihat detail kehadiran unit pada bulan tersebut.
                     </p>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-bordered table-striped table-hover" id="pjAttendancePercentageTable">
+                        <table class="table table-bordered table-hover align-middle" id="pjAttendancePercentageTable">
                             <thead>
-                                <tr class="text-center bg-primary text-white">
-                                    <th style="min-width: 40px;"><span class="visually-hidden">Kolom</span></th>
-                                    <th style="min-width: 180px;"><span class="visually-hidden">Kolom</span></th>
-                                    <th style="min-width: 150px;"><span class="visually-hidden">Kolom</span></th>
-                                    <th style="min-width: 100px;"><span class="visually-hidden">Kolom</span></th>
-                                    <th style="min-width: 100px;"><span class="visually-hidden">Kolom</span></th>
-                                    <th style="min-width: 130px;"><span class="visually-hidden">Kolom</span></th>
-                                    <th class="bg-success text-white" style="min-width: 150px;"><span class="visually-hidden">Kolom</span></th>
+                                <tr class="text-center">
+                                    <th class="pj-head" rowspan="3" style="width: 46px;">No</th>
+                                    <th class="pj-head" rowspan="3" style="min-width: 210px;">Nama Unit</th>
+                                    @if (count($months) > 0)
+                                        <th class="pj-head" colspan="{{ count($months) * 2 }}">Bulan</th>
+                                    @endif
+                                    <th class="pj-head-total" colspan="2">Total Kehadiran PJ (Periode)</th>
                                 </tr>
-                                <tr class="text-center bg-light">
-                                    <th class="bg-primary" style="border-top:none; border-bottom: none;">#</th>
-                                    <th class="bg-primary" style="border-top:none; border-bottom: none;">Nama Unit</th>
-                                    <th class="bg-primary" style="border-top:none; border-bottom: none;">Nama PJ</th>
-                                    <th class="bg-primary" style="border-top:none; border-bottom: none;">Bulan</th>
-                                    <th class="bg-primary" style="border-top:none; border-bottom: none;">Total Latihan</th>
-                                    <th class="bg-primary" style="border-top:none; border-bottom: none;">Total Kehadiran PJ</th>
-                                    <th class="bg-success text-white" style="border-top:none; border-bottom: none;">Presentase Kehadiran PJ</th>
+                                <tr class="text-center">
+                                    @foreach ($months as $month)
+                                        <th class="pj-month" colspan="2">{{ $monthLabels[$month] }}</th>
+                                    @endforeach
+                                    <th class="pj-total-head" rowspan="2">Total<br>di Unit</th>
+                                    <th class="pj-total-head" rowspan="2">Total<br>di Luar Unit</th>
+                                </tr>
+                                <tr class="text-center">
+                                    @foreach ($months as $month)
+                                        <th class="pj-sub">Di Unit</th>
+                                        <th class="pj-sub pj-sub-alt">Di Luar Unit</th>
+                                    @endforeach
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse ($rows as $row)
+                                @forelse ($units as $unit)
                                     <tr>
                                         <td class="text-center">{{ $loop->iteration }}</td>
                                         <td>
-                                            {{ $row['unit_name'] }}
-                                            @if (!$row['unit_active'])
+                                            {{ $unit['unit_name'] }}
+                                            @if (!$unit['unit_active'])
                                                 <span class="badge badge-secondary ms-1">Nonaktif</span>
                                             @endif
+                                            <div class="small text-muted">PJ: {{ $unit['pj_name'] }}</div>
                                         </td>
-                                        <td>{{ $row['pj_name'] }}</td>
-                                        <td class="text-center">{{ $row['month_label'] }}</td>
-                                        <td class="text-center">
-                                            @if ($row['total_latihan'] > 0)
-                                                <button type="button" class="btn btn-link btn-sm p-0 fw-bold js-pj-detail"
-                                                        data-url="{{ route('report.pj.attendance.percentage.detail', ['unit_id' => $row['unit_id'], 'month' => $row['month']]) }}"
-                                                        data-title="{{ $row['unit_name'] }} — {{ $row['month_label'] }}"
-                                                        title="Klik untuk melihat detail kehadiran unit ini">
-                                                    {{ $row['total_latihan'] }}
+                                        @foreach ($months as $month)
+                                            @php
+                                                $cell = $unit['months'][$month];
+                                                $cellUrl = route('report.pj.attendance.percentage.detail', ['unit_id' => $unit['unit_id'], 'month' => $month]);
+                                                $cellTitle = $unit['unit_name'] . ' — ' . $monthLabels[$month];
+                                            @endphp
+                                            <td class="text-center">
+                                                <button type="button" class="btn btn-link p-0 pj-cell js-pj-detail"
+                                                        data-url="{{ $cellUrl }}"
+                                                        data-title="{{ $cellTitle }}"
+                                                        title="Klik untuk melihat detail kehadiran unit ini ({{ $monthLabels[$month] }})">
+                                                    @if ($cell['total_latihan'] > 0)
+                                                        <span class="pj-frac"><strong>{{ $cell['hadir_pj'] }}</strong>/{{ $cell['total_latihan'] }}</span>
+                                                    @else
+                                                        <span class="pj-frac pj-frac-dim">&ndash;</span>
+                                                    @endif
+                                                    @if ($cell['total_libur'] > 0)
+                                                        <span class="pj-libur d-block">(libur {{ $cell['total_libur'] }} kali)</span>
+                                                    @endif
                                                 </button>
+                                            </td>
+                                            <td class="text-center">
+                                                <button type="button" class="btn btn-link p-0 pj-cell js-pj-detail"
+                                                        data-url="{{ $cellUrl }}"
+                                                        data-title="{{ $cellTitle }}"
+                                                        title="Klik untuk melihat detail kehadiran unit ini ({{ $monthLabels[$month] }})">
+                                                    @if ($cell['total_latihan'] > 0)
+                                                        <span class="pj-frac pj-frac-alt"><strong>{{ $cell['hadir_pj_luar'] }}</strong>/{{ $cell['total_latihan'] }}</span>
+                                                    @else
+                                                        <span class="pj-frac pj-frac-dim">&ndash;</span>
+                                                    @endif
+                                                    @if ($cell['total_libur'] > 0)
+                                                        <span class="pj-libur d-block">(libur {{ $cell['total_libur'] }} kali)</span>
+                                                    @endif
+                                                </button>
+                                            </td>
+                                        @endforeach
+                                        <td class="text-center pj-sumcell">
+                                            <div class="pj-bignum">{{ $unit['totals']['hadir_pj'] }}</div>
+                                            @if ($unit['totals']['kehadiran_pct'] !== null)
+                                                <span class="pj-pcard" title="Kehadiran PJ di unit ini {{ $unit['totals']['hadir_pj'] }} dari {{ $unit['totals']['total_latihan'] }} latihan">
+                                                    <b>{{ $unit['totals']['kehadiran_pct'] }}%</b>
+                                                    <small>kehadiran</small>
+                                                </span>
                                             @else
-                                                <span class="text-muted">0</span>
-                                            @endif
-                                            @if ($row['total_libur'] > 0)
-                                                <div class="small text-muted">
-                                                    <i class="far fa-calendar-times" aria-hidden="true"></i>
-                                                    {{ $row['total_libur'] }} hari libur
-                                                </div>
+                                                <span class="pj-pcard pj-pcard-none" title="Belum ada latihan">-</span>
                                             @endif
                                         </td>
-                                        <td class="text-center">
-                                            @if ($row['total_latihan'] > 0)
-                                                <button type="button" class="btn btn-link btn-sm p-0 js-pj-detail"
-                                                        data-url="{{ route('report.pj.attendance.percentage.detail', ['unit_id' => $row['unit_id'], 'month' => $row['month']]) }}"
-                                                        data-title="{{ $row['unit_name'] }} — {{ $row['month_label'] }}"
-                                                        title="Klik untuk melihat detail kehadiran unit ini">
-                                                    <strong>{{ $row['hadir_pj'] }}</strong>
-                                                </button>
+                                        <td class="text-center pj-sumcell">
+                                            <div class="pj-bignum">{{ $unit['totals']['hadir_pj_luar'] }}</div>
+                                            @if ($unit['totals']['porsi_luar_pct'] !== null)
+                                                <span class="pj-pcard" title="{{ $unit['totals']['hadir_pj_luar'] }} dari {{ $unit['totals']['hadir_pj'] + $unit['totals']['hadir_pj_luar'] }} kehadiran PJ terjadi di unit lain">
+                                                    <b>{{ $unit['totals']['porsi_luar_pct'] }}%</b>
+                                                    <small>porsi luar</small>
+                                                </span>
                                             @else
-                                                <span class="text-muted">-</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-center bg-light">
-                                            @if ($row['persentase'] !== null)
-                                                <button type="button" class="btn btn-link btn-sm p-0 js-pj-detail"
-                                                        data-url="{{ route('report.pj.attendance.percentage.detail', ['unit_id' => $row['unit_id'], 'month' => $row['month']]) }}"
-                                                        data-title="{{ $row['unit_name'] }} — {{ $row['month_label'] }}"
-                                                        title="Klik untuk melihat detail kehadiran unit ini">
-                                                    <span class="badge badge-success">{{ $row['persentase'] }}%</span>
-                                                </button>
-                                            @else
-                                                <span class="text-muted">-</span>
+                                                <span class="pj-pcard pj-pcard-none" title="Belum ada kehadiran">-</span>
                                             @endif
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="text-center">
+                                        <td colspan="{{ 4 + count($months) * 2 }}" class="text-center">
                                             @if ($hasUnits)
                                                 Tidak ada unit pada periode yang dipilih
                                             @else
@@ -168,19 +194,24 @@
                                     </tr>
                                 @endforelse
                             </tbody>
-                            @if (count($rows) > 0 && ($summary['total_latihan'] ?? 0) > 0)
+                            @if (count($units) > 0 && count($months) > 0)
                                 <tfoot>
-                                    <tr class="table-light fw-bold">
-                                        <td colspan="4" class="text-end">Total periode</td>
-                                        <td class="text-center">{{ $summary['total_latihan'] }}</td>
+                                    <tr class="pj-foot">
+                                        <td></td>
+                                        <td><strong>Total semua unit</strong></td>
+                                        @foreach ($months as $month)
+                                            <td class="text-center">{{ $summary['months'][$month]['hadir_pj'] }}</td>
+                                            <td class="text-center">{{ $summary['months'][$month]['hadir_pj_luar'] }}</td>
+                                        @endforeach
                                         <td class="text-center">{{ $summary['hadir_pj'] }}</td>
-                                        <td class="text-center bg-success text-white">
-                                            {{ (int) round($summary['hadir_pj'] / $summary['total_latihan'] * 100) }}%
-                                        </td>
+                                        <td class="text-center">{{ $summary['hadir_pj_luar'] }}</td>
                                     </tr>
                                 </tfoot>
                             @endif
                         </table>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        Baris Total = jumlah nilai tiap kolom dari semua unit (PJ yang memegang beberapa unit dihitung pada tiap unitnya).
                     </div>
                 </div>
             </div>
@@ -209,27 +240,114 @@
         #pjAttendancePercentageTable th,
         #pjAttendancePercentageTable td {
             vertical-align: middle;
-            padding: 8px 6px;
+            padding: 8px 7px;
             font-size: .875rem;
         }
-        #pjAttendancePercentageTable thead tr:first-child th {
-            background-color: #007bff !important;
-            color: #fff !important;
-            font-weight: bold;
-            border: 1px solid #0056b3;
+        #pjAttendancePercentageTable thead th.pj-head {
+            background-color: #007bff;
+            color: #fff;
+            font-weight: 700;
+            font-size: .8rem;
+            letter-spacing: .3px;
+            border: 1px solid #0b5ed7;
         }
-        #pjAttendancePercentageTable thead tr:nth-child(2) th {
-            background-color: #f8f9fa;
-            font-weight: 600;
-            border: 1px solid #dee2e6;
+        #pjAttendancePercentageTable thead th.pj-head-total {
+            background-color: #198754;
+            color: #fff;
+            font-weight: 700;
+            font-size: .8rem;
+            letter-spacing: .3px;
+            border: 1px solid #146c43;
         }
-        #pjAttendancePercentageTable thead th.bg-success,
-        #pjAttendancePercentageTable tfoot td.bg-success {
-            background-color: #198754 !important;
-            color: #fff !important;
+        #pjAttendancePercentageTable thead th.pj-month {
+            background-color: #0b5ed7;
+            color: #fff;
+            font-size: .85rem;
         }
-        #pjAttendancePercentageTable .btn-link {
+        #pjAttendancePercentageTable thead th.pj-sub {
+            background-color: #e7f0ff;
+            color: #0b3d91;
+            font-size: .78rem;
+            white-space: nowrap;
+        }
+        #pjAttendancePercentageTable thead th.pj-sub-alt {
+            background-color: #fff3e0;
+            color: #b26a00;
+        }
+        #pjAttendancePercentageTable thead th.pj-total-head {
+            background-color: #e8f5ee;
+            color: #0f5132;
+            font-size: .8rem;
+            line-height: 1.25;
+        }
+        #pjAttendancePercentageTable .pj-cell {
             text-decoration: none;
+            line-height: 1.25;
+        }
+        #pjAttendancePercentageTable .pj-cell:hover .pj-frac {
+            text-decoration: underline;
+        }
+        #pjAttendancePercentageTable .pj-frac {
+            font-size: .875rem;
+            color: #0d6efd;
+            white-space: nowrap;
+        }
+        #pjAttendancePercentageTable .pj-frac strong {
+            font-size: .95rem;
+        }
+        #pjAttendancePercentageTable .pj-frac-alt {
+            color: #b26a00;
+        }
+        #pjAttendancePercentageTable .pj-frac-dim {
+            color: #adb5bd;
+        }
+        #pjAttendancePercentageTable .pj-libur {
+            font-size: .72rem;
+            color: #6c757d;
+            white-space: nowrap;
+        }
+        #pjAttendancePercentageTable .pj-sumcell {
+            background-color: #fbfefc;
+            min-width: 104px;
+        }
+        #pjAttendancePercentageTable .pj-bignum {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0f5132;
+            line-height: 1.2;
+            margin-bottom: 3px;
+        }
+        #pjAttendancePercentageTable .pj-pcard {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.1;
+            background: #e8f5ee;
+            border: 1px solid #b7e1c9;
+            border-radius: 8px;
+            padding: 3px 9px;
+            min-width: 62px;
+        }
+        #pjAttendancePercentageTable .pj-pcard b {
+            font-size: .8rem;
+            color: #0f5132;
+        }
+        #pjAttendancePercentageTable .pj-pcard small {
+            font-size: .6rem;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            color: #3d6b55;
+        }
+        #pjAttendancePercentageTable .pj-pcard-none {
+            color: #adb5bd;
+            background: #f1f3f5;
+            border-color: #dee2e6;
+            padding: 5px 9px;
+        }
+        #pjAttendancePercentageTable tfoot td {
+            background-color: #f1f5f9;
+            font-weight: 700;
+            color: #0f5132;
         }
         #pjDetailModal .table td,
         #pjDetailModal .table th {

@@ -54,3 +54,53 @@ badge "Nonaktif" tampil untuk "SDN Pegadungan 08 Petang"
 SQL: 26 latihan (status training), 1 baris libur, PJ hadir 12.
 UI : total periode 26 latihan, 12 hadir PJ, 46%; baris memuat "1 hari libur".
 Cocok.
+
+6. Rev 1 — kehadiran PJ di unit lain (21 Des 2026)
+--------------------------------------------------
+Test: 9 passed (87 assertions) — 2 test baru:
+  ✓ kehadiran pj di unit lain dihitung dari unit selain unit baris
+  ✓ detail menampilkan sesi pj di unit lain dan info bila tidak ada
+
+Render dev 2026-11:
+  summary = {total_latihan:26, hadir_pj:12, hadir_pj_luar:41, total_libur:1}
+  Kuttab At Taqwa | Indah Setya Wati | lat=2 | hadir=2 | luar=5 | 100%
+  SDN Pegadungan 08 Petang | Ummul Ubaedillah | lat=0 | hadir=0 | luar=12 | -
+SQL pembanding:
+  total kehadiran Indah Setya Wati Nov 2026 = 7 (2 di unit sendiri + 5 luar) -> cocok
+  kehadiran Ummul Ubaedillah di unit bukan miliknya Nov 2026 = 12 -> cocok
+
+Browser (modal Kuttab At Taqwa):
+  header "2 / 2 latihan", "100% kehadiran PJ", "5 sesi di unit lain"
+  bagian "Kehadiran PJ di Unit Lain" 5 baris:
+    01 Nov KALIDERES, 03 Nov SDN Kalideres 05, 07 Nov SMP Bangun Nusantara,
+    08 Nov KALIDERES, 15 Nov KALIDERES
+  tabel 8 kolom tampil tanpa horizontal scroll pada 1440px; badge panjang wrap rapi.
+Route /__dev-login dihapus lagi; server :8000 dihentikan; phpunit cache di-restore.
+
+7. Rev 2 — pivot bulanan + export Markdown (21 Des 2026)
+---------------------------------------------------------
+Test: 10 passed (128 assertions) — tambah:
+  ✓ rentang beberapa bulan menjadi kolom pivot dan total dijumlah
+  ✓ kehadiran pj di luar unit masuk kolom di luar unit dan porsi luar
+  ✓ export markdown berisi tabel pivot dan ringkasan
+
+Render dev 2026-10 .. 2026-11 (19 unit, 2 kolom bulan):
+  Kuttab At Taqwa | Indah Setya Wati:
+    2026-10: 3/5 (luar 5/5), 2026-11: 2/2 (luar 5/2)
+    totals = {total_latihan:7, hadir_pj:5, hadir_pj_luar:10, kehadiran_pct:71, porsi_luar_pct:67}
+  summary = {months:{2026-10:{hadir_pj:24,hadir_pj_luar:82},2026-11:{hadir_pj:12,hadir_pj_luar:41}},
+             hadir_pj:36, hadir_pj_luar:123}
+  SDN Kalideres 05 Nov: 1/2 (libur 1 kali) & 2/2 (libur 1 kali) -> cocok mockup
+
+Export MD:
+  status 200 | Content-Type: text/markdown; charset=UTF-8
+  Content-Disposition: attachment; filename="Presentase_Kehadiran_PJ_2026-10_2026-11.md"
+  2590 byte; header pivot + baris data + **Total semua unit** + ## Keterangan.
+  Sampel baris: | 2 | Kuttab At Taqwa | Indah Setya Wati | 3/5 | 5/5 | 2/2 | 5/2 | 5 (71%) | 10 (67%) |
+
+Browser (local, 1440px):
+  19 baris unit; header Bulan: Oktober 2026 & November 2026 (Di Unit / Di Luar Unit);
+  kolom kanan: Total di Unit, Total di Luar Unit dengan kartu 71% KEHADIRAN / 67% PORSI LUAR;
+  tombol Export ke MD -> /report/pj-attendance-percentage/export-md?start_period=2026-10&end_period=2026-11
+  klik sel pertama -> modal "KALIDERES — Oktober 2026" (0 / 4 latihan, 0%).
+  Route /__dev-login dihapus lagi; server :8000 dihentikan.

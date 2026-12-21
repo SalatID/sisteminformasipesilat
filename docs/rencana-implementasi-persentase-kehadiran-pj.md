@@ -1,5 +1,11 @@
 # Rencana Implementasi: Laporan Persentase Kehadiran PJ per Unit (Bulanan)
 
+> Rev 1 (21 Des 2026): tambah kolom **Total Kehadiran PJ di Unit Lain** + bagian
+> "Kehadiran PJ di Unit Lain" di modal detail (K17–K19, §15.4).
+> Rev 2 (21 Des 2026): tabel diubah ke **format pivot bulanan** — baris per unit, kolom per
+> bulan (`Di Unit` / `Di Luar Unit`), sel `hadir/total (libur N kali)`, kolom ujung kanan
+> `Total di Unit` & `Total di Luar Unit` dengan kartu persentase, plus **Export ke MD**
+> (K20–K23, §15.5). Mockup: `mockup-pivot-pj-v3.html` (scratch) disetujui pemilik proses.
 > Status: **rencana** (belum diimplementasikan).
 > Disusun 21 Desember 2026 berdasarkan analisis `file:line` dan data live DB dev
 > di sesi yang sama, lalu keputusan pemilik proses K1–K5.
@@ -66,9 +72,21 @@ tidak ada efek ke laporan/dashboard lain.
 | K10 | Persentase dibulatkan 0 desimal (`number_format(..., 0)`), badge [success] ; `total_latihan = 0` → `-`. Denominator 0 tidak pernah menghasilkan 0%. | usulan (default) — sama dengan badge menu Persentase Kehadiran (`attendance-percentage.blade.php:128`) | 21 Des 2026 |
 | K11 | Tombol **Export ke Gambar** (html2canvas) ikut disertakan, menyalin pola `attendance-percentage.blade.php:151-216`. | usulan (default) — konsistensi menu, biaya rendah | 21 Des 2026 |
 | K12 | Unit dengan 0 baris absensi pada bulan itu tetap muncul sebagai baris (periode terpilih), dengan Total Latihan 0, PJ `-`, persentase `-`. | usulan (default) — grid unit × bulan lengkap, tidak menyembunyikan unit yang belum input | 21 Des 2026 |
+| K17 | Tambah kolom **Total Kehadiran PJ di Unit Lain** = jumlah sesi latihan di unit selain unit baris ini yang dihadiri PJ tersebut pada bulan yang sama. Persentase tetap `hadir di unit ini / total latihan unit` (tidak berubah). | disetujui | 21 Des 2026 |
+| K18 | Footer kolom baru = jumlah nilai per baris (PJ yang memegang beberapa unit dihitung pada tiap unitnya), diberi tooltip penjelas. | usulan (default) — konsisten dengan arti kolom; angka unik per PJ tidak punya satu baris tempat menaruhnya | 21 Des 2026 |
+| K19 | Modal detail menambah bagian "Kehadiran PJ di Unit Lain" (tanggal, unit, pelatih hadir, link detail). Kehadiran di luar unit dihitung terhadap unit yang boleh dilihat user (`GetUnitList()`), sehingga angka sel tabel dan jumlah baris di modal selalu sama. | usulan (default) — mencegah angka sel ≠ isi modal untuk role yang scope-nya terbatas | 21 Des 2026 |
+| K20 | Tabel ringkasan diubah ke **pivot bulanan** (disetujui lewat mockup v3): baris = unit (No, Nama Unit + PJ kecil di bawahnya, badge Nonaktif), kolom = bulan dalam rentang dengan 2 sub-kolom `Di Unit` dan `Di Luar Unit`; sel `hadir/total latihan` dan `(libur N kali)` bila ada libur, `–` bila belum ada latihan. | disetujui | 21 Des 2026 |
+| K21 | Ujung kanan hanya dua kolom total: **Total di Unit** (kartu `% kehadiran` = di unit / total latihan) dan **Total di Luar Unit** (kartu `% porsi luar` = di luar / seluruh kehadiran PJ). Kolom `Total` gabungan dihapus atas permintaan pemilik proses. | disetujui | 21 Des 2026 |
+| K22 | Sel `Di Luar Unit` memakai pembagi total latihan unit baris itu (sama dengan mockup, mis. `5/2`); baris Total bawah tabel dipertahankan. | disetujui (mengikuti mockup v3) | 21 Des 2026 |
+| K23 | Tambah **Export ke MD** — route `report/pj-attendance-percentage/export-md` mengembalikan file `.md` (attachment) berisi tabel pivot + baris total + keterangan; parameter periode sama dengan halaman. | disetujui | 21 Des 2026 |
 
-K6–K12 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa diubah tanpa
-mengubah data.
+K6–K12 dan K18–K19 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa
+diubah tanpa mengubah data.
+
+**Definisi "di unit lain" (K17):** untuk baris (unit U, PJ P, bulan M), dihitung sesi
+`training` di **semua unit selain U** (dalam scope user) yang punya `attendance_details`
+dengan `coach_id = P`. Untuk PJ yang memegang beberapa unit, kehadirannya di unit lain
+yang juga ia pimpin ikut terhitung sebagai "di unit lain" pada baris U.
 
 ## 3. Ruang lingkup
 
@@ -200,24 +218,66 @@ GROUP BY u.id, u.name, u.is_active, c.name, periode
 - Unit milik user (`pj-unit`) sudah dibatasi lewat daftar unit dari `GetUnitList()`; agregat
   difilter `whereIn('u.id', $unitIds)`.
 
-### 7.3 Tampilan ringkasan
+**Kehadiran PJ di unit lain (K17)** dihitung lewat query kedua per `(pj_id, periode)`:
 
-- Baris = (unit, bulan) urut nama unit lalu bulan naik.
-- Kolom: `#`, Nama Unit (+ badge Nonaktif), Nama PJ, Bulan (`translatedFormat('F Y')`),
-  Total Latihan (plus teks kecil "N hari libur" bila `total_libur > 0`), Total Kehadiran PJ,
-  Persentase Kehadiran PJ.
-- Angka/badge persentase adalah `<button>`/`<a>` bereferensi `data-unit-id`, `data-month`,
-  `data-unit-name`; klik → `fetch(detailUrl)` → isi modal → `new bootstrap.Modal(...).show()`.
-- Fallback tanpa JS: `href` ke endpoint detail (menampilkan fragment).
+```sql
+SELECT ad.coach_id AS pj_id, DATE_FORMAT(a.attendance_date, '%Y-%m') AS periode,
+       COUNT(DISTINCT a.id) AS total
+FROM attendance_details ad
+JOIN attendances a ON a.id = ad.attendance_id
+WHERE ad.deleted_at IS NULL AND a.deleted_at IS NULL
+  AND a.attendance_status = 'training'
+  AND a.attendance_date BETWEEN :start AND :end
+  AND ad.coach_id IN (:pj_ids)
+  AND a.unit_id IN (:accessible_unit_ids)
+GROUP BY ad.coach_id, periode
+```
 
-### 7.4 Detail (modal)
+lalu `hadir_pj_luar = max(0, total_pj_bulan_itu - hadir_pj_di_unit_baris)`. Karena
+`hadir_pj_di_unit_baris` adalah subset dari `total_pj_bulan_itu`, pengurangan ini eksak.
+`total_pj_bulan_itu` dibatasi unit yang boleh dilihat user (K19).
+
+### 7.3 Tampilan ringkasan (Rev 2: pivot bulanan)
+
+- Baris = unit urut nama unit (dari `GetUnitList()`); nama PJ kecil di bawah nama unit;
+  badge "Nonaktif" untuk unit nonaktif.
+- Header 3 baris: `No | Nama Unit | Bulan (colspan 2 × jumlah bulan) | Total Kehadiran PJ (Periode)
+  (colspan 2: Total di Unit, Total di Luar Unit)`. Baris ke-3: `Di Unit | Di Luar Unit` per bulan.
+- Sel per bulan: `hadir/total latihan` (mis. `3/5`) + `(libur N kali)` bila `total_libur > 0`;
+  `–` bila `total_latihan = 0`. Warna biru untuk Di Unit, oranye untuk Di Luar Unit.
+  Setiap sel adalah `<button class="js-pj-detail">` ber-`data-url` ke endpoint detail bulan itu.
+- Kolom ujung kanan: **Total di Unit** = jumlah `hadir_pj` sepanjang periode + kartu
+  `% kehadiran` (`sum hadir / sum total latihan`, `-` bila 0 latihan); **Total di Luar Unit** =
+  jumlah `hadir_pj_luar` + kartu `% porsi luar` (`sum luar / (sum hadir + sum luar)`, `-` bila 0).
+- Footer "Total semua unit" = jumlah tiap kolom/sub-kolom per bulan + kedua kolom total.
+- Tombol: Cari, Reset, **Export ke Gambar** (html2canvas), **Export ke MD** (link ke route
+  `export-md` dengan parameter `start_period`/`end_period`).
+- Data view: `$units` (masing-masing `unit_id`, `unit_name`, `unit_active`, `pj_name`,
+  `months[YYYY-MM]` => `total_latihan`, `hadir_pj`, `hadir_pj_luar`, `total_libur`, `persentase`,
+  `totals` => `total_latihan`, `hadir_pj`, `hadir_pj_luar`, `total_libur`, `kehadiran_pct`,
+  `porsi_luar_pct`), `$months`, `$monthLabels`, `$summary` (`months[YYYY-MM]` + total).
+
+### 7.4 Export Markdown (K23)
+
+- `GET report/pj-attendance-percentage/export-md?start_period=…&end_period=…` → response
+  `text/markdown; charset=UTF-8`, `Content-Disposition: attachment; filename="Presentase_Kehadiran_PJ_<start>_<end>.md"`.
+- Isi: judul, baris periode, tabel Markdown (header: `No | Nama Unit | PJ | <Bulan> - Di Unit |
+  <Bulan> - Di Luar Unit | … | Total di Unit | Total di Luar Unit`), baris `**Total semua unit**`,
+  dan bagian `## Keterangan` (definisi Di Unit/Di Luar Unit, format `hadir/total`, arti libur
+  dan `-`, rumus kedua kartu persentase, catatan PJ multi-unit).
+- Nilai sel memakai aturan sama dengan tampilan (`3/5`, `3/5 (libur 1 kali)`, `-`); total
+  ditulis `5 (71%)`; nama unit nonaktif diberi akhiran `(Nonaktif)`; karakter `|` di-escape.
+- Validasi periode & otorisasi sama dengan halaman index.
+
+### 7.5 Detail (modal)
 
 Endpoint `detail` memvalidasi `unit_id` ada di `GetUnitList()` (selain itu **403**) dan
 `month` format `YYYY-MM`.
 
 Isi:
 
-1. Header: Nama Unit, PJ, Bulan, ringkasan `X dari Y latihan (Z%)`.
+1. Header: Nama Unit, PJ, Bulan, ringkasan `X dari Y latihan (Z%)` + `N sesi di unit lain`
+   bila `hadirPjLuar > 0`.
 2. Bila `total_libur > 0`: peringatan info "N hari libur tercatat pada bulan ini — tidak
    dihitung dalam persentase".
 3. Tabel semua baris absensi unit pada bulan itu, urut tanggal:
@@ -228,24 +288,35 @@ Isi:
    - Pelatih hadir: nama-nama dari `attendance_details.coach` (PJ ditandai "(PJ)").
    - Aksi: link "Detail" ke `attendance.coach.show` (`Crypt::encryptString($attendance->id)`).
 4. Kosong (tidak ada baris absensi sama sekali) → "Belum ada data absensi unit ini pada bulan tersebut."
+5. **Kehadiran PJ di Unit Lain (K19)**: tabel sesi `training` di unit lain (dalam scope user)
+   pada bulan yang sama yang dihadiri PJ unit ini — Tanggal, Unit, Pelatih yang Hadir, Aksi.
+   Bila tidak ada: teks kecil "PJ tidak tercatat hadir di unit lain pada bulan ini." (tidak
+   ditampilkan bila unit belum punya PJ). Jumlah baris = angka kolom "Total Kehadiran PJ di
+   Unit Lain" pada baris tabel unit tersebut.
 
-### 7.5 Otorisasi
+### 7.6 Otorisasi
 
-- Kedua route di grup `auth` + `abort_unless(auth()->user()->can('report-pj-attendance_list'), 403)`.
+- Ketiga route di grup `auth` + `abort_unless(auth()->user()->can('report-pj-attendance_list'), 403)`.
 - Menu memakai `@canany(["report-pj-attendance_list"])` (otomatis dari `list_menu()`).
 
 ## 8. Contoh perhitungan (data nyata 2026-11)
 
-| Unit | PJ | Total latihan | Hadir PJ | Persentase |
-|---|---|---|---|---|
-| KALIDERES | Agam Ikhwan | 3 | 2 | 67% |
-| Kuttab At Taqwa | Indah Setya Wati | 2 | 2 | 100% |
-| SDN Pegadungan 01 Pagi | Zaenal Arifin | 1 | 0 | 0% |
-| SMP/SMA/SMK Cengkareng 2 | M. Ahyar Ilyas | 0 | 0 | - |
+| Unit | PJ | Total latihan | Hadir PJ | Hadir PJ di unit lain | Persentase |
+|---|---|---|---|---|---|
+| KALIDERES | Agam Ikhwan | 3 | 2 | 0 | 67% |
+| Kuttab At Taqwa | Indah Setya Wati | 2 | 2 | 5 | 100% |
+| SDN Pegadungan 01 Pagi | Zaenal Arifin | 1 | 0 | 0 | 0% |
+| SDN Pegadungan 08 Petang | Ummul Ubaedillah | 0 | 0 | 12 | - |
+| SMP/SMA/SMK Cengkareng 2 | M. Ahyar Ilyas | 0 | 0 | 2 | - |
 
 Perhitungan: `hadir_pj / total_latihan × 100` → `number_format(..., 0) . '%'`;
 `2 / 3 × 100 = 66.67 → 67%`. `total_latihan = 0` → `-` (tidak ada pembagian nol).
-Total seluruh unit 2026-11: 12 hadir dari 26 latihan (46%), 1 hari libur yang tidak dihitung.
+Contoh luar: Kuttab At Taqwa (PJ Indah Setya Wati) — total kehadiran PJ bulan itu 7 sesi
+(SQL: 7), 2 di antaranya di Kuttab, jadi `7 - 2 = 5` sesi di unit lain (KALIDERES 3×,
+SDN Kalideres 05, SMP Bangun Nusantara). Total seluruh unit 2026-11: 12 hadir di unit
+sendiri dari 26 latihan (46%), 1 hari libur; footer kolom luar = 41 (jumlah per baris;
+PJ multi-unit dihitung pada tiap unitnya — total unik kehadiran PJ di luar unitnya
+berbeda, lihat §15.4).
 
 ## 9. Urutan migrasi & rollback
 
@@ -273,6 +344,10 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 5. User tanpa permission `report-pj-attendance_list` → 403 pada index **dan** detail.
 6. Role `pj-unit` (diberi izin di test) hanya melihat unit dengan `pj_id = coach_id`-nya; unit lain tidak muncul dan detail unit lain → 403.
 7. Periode tidak valid (`start_period=abc`) → redirect dengan error validasi, bukan 500.
+8. Kehadiran PJ di unit lain (Rev 1): PJ unit A yang mengajar di unit C dihitung di kolom `hadir_pj_luar` baris unit A; persentase unit A tetap dari kehadiran di unit A; footer menjumlah baris.
+9. Detail menampilkan bagian "Kehadiran PJ di Unit Lain" berisi sesi PJ di unit lain (unit & tanggal), dan menampilkan "tidak tercatat hadir di unit lain" bila tidak ada.
+10. Pivot (Rev 2): satu baris per unit, `months` berisi semua bulan dalam rentang; nama PJ kecil di bawah nama unit; sel bulan `hadir/total` + `(libur N kali)`; `–` saat total 0; `totals.kehadiran_pct` dan `totals.porsi_luar_pct` dihitung dari jumlah periode.
+11. Export Markdown (Rev 2): 200 `text/markdown` attachment `Presentase_Kehadiran_PJ_<start>_<end>.md`, memuat header pivot, baris sel `2/3 (libur 1 kali)`, total `2 (67%)`, baris `**Total semua unit**`, dan `## Keterangan`; tanpa izin → 403; periode tidak valid → redirect error.
 
 ### Integrasi
 
@@ -374,3 +449,61 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 Dev server :8000 yang dipakai untuk uji browser sudah dihentikan, route `/__dev-login`
 sudah dihapus (`route:list | grep -c dev-login` = 0), dan file preview di `public/`
 sudah dihapus. Belum ada commit — semua perubahan masih di working tree.
+
+### 15.4 Rev 1 — Kehadiran PJ di unit lain (21 Des 2026)
+
+Diminta pemilik proses: "tampilkan juga total kehadiran PJ di bukan unitnya" (K17–K19).
+
+| Item | Rencana (K17–K19) | Kenyataan |
+|---|---|---|
+| Query | query kedua `pjAttendanceTotals()` + `max(0, total - hadir_pj)` | Sesuai; query dibatasi unit scope user (K19) |
+| Kolom tabel | "Total Kehadiran PJ di Unit Lain" (klik → modal yang sama) | Sesuai; sel 0 abu-abu bila tidak ada, angka klik bila > 0 |
+| Footer | jumlah per baris + tooltip | Sesuai (2026-11: 41) |
+| Modal | header `N sesi di unit lain`, tabel "Kehadiran PJ di Unit Lain" (tanggal, unit, pelatih hadir, aksi), info bila kosong | Sesuai |
+| Test | 2 test baru | 9 test lulus (87 assertion) |
+
+Verifikasi data dev (2026-11):
+
+| Cek | Hasil |
+|---|---|
+| Ringkasan | total latihan 26, hadir PJ 12, luar (jumlah baris) 41, libur 1 |
+| Kuttab At Taqwa (Indah Setya Wati) | hadir 2/2 = 100%; luar 5; total kehadiran PJ bulan itu = 7 (SQL: 7) |
+| Modal Kuttab | 5 baris unit lain (KALIDERES 3×, SDN Kalideres 05, SMP Bangun Nusantara), sama dengan angka sel |
+| Ummul Ubaedillah (unit nonaktif) | luar 12 (SQL 12) — PJ tetap mengajar di unit lain walau unitnya nonaktif |
+
+Catatan definisi: untuk PJ yang memegang beberapa unit (M. Arief P, Apriyanto, Eko Purwanto),
+kehadiran di unit lain yang juga ia pimpin ikut terhitung "di unit lain" pada baris unit
+pertama, sehingga jumlah footer (41) bukan total unik kehadiran PJ lintas unit (44 total
+kehadiran semua PJ dikurangi 12 kehadiran di unit sendiri = 32 sesi di unit bukan miliknya).
+Bila pemilik proses ingin definisi "hanya unit yang tidak ia pimpin", ubah syarat
+`pjAttendanceTotals()` menjadi `a.unit_id NOT IN (unit milik PJ)`; angka per baris akan
+berubah untuk 3 PJ multi-unit tersebut.
+
+### 15.5 Rev 2 — Format pivot bulanan + Export ke MD (21 Des 2026)
+
+Diminta pemilik proses lewat 3 iterasi mockup (v1 pivot sederhana → v2 tambah pecahan
+`hadir/total` + `(libur N kali)` + kolom total berkartu → v3 hapus kolom `Total`, sisakan
+`Total di Unit` & `Total di Luar Unit`), lalu "oke terapkan, kemudian tambahkan fitur export to md".
+
+| Item | Rencana (K20–K23) | Kenyataan |
+|---|---|---|
+| Controller | `resolvePeriod()`, `buildReport()`, `reportToMarkdown()`, `markdownMonthCell()`; `index()` & `exportMarkdown()` berbagi `buildReport()` | Sesuai; data view berubah dari `rows` datar ke `units[].months[]` + `totals` + `summary.months[]` |
+| View | Tabel pivot 3 baris header; sel `hadir/total` + libur; kartu `% kehadiran` & `% porsi luar`; footer total; tombol Export ke MD | Sesuai; `pj-attendance-percentage.blade.php` ditulis ulang, partial modal tidak berubah |
+| Route | + `report/pj-attendance-percentage/export-md` | Sesuai |
+| Export MD | file `.md` berisi tabel pivot + baris total + keterangan | Sesuai; `text/markdown; charset=UTF-8`, attachment |
+| Test | 2 test baru (pivot & export markdown) + adaptasi test lama | **10 test lulus (128 assertion)**; regresi `AttendanceRangeHolidayTest` 13 test hijau |
+
+Verifikasi data dev (rentang Oktober–November 2026):
+
+| Cek | Hasil |
+|---|---|
+| Jumlah baris | 19 unit, bulan Okt & Nov jadi kolom |
+| Kuttab At Taqwa (Indah Setya Wati) | Okt `3/5` & `5/5`; Nov `2/2` & `5/2`; Total di Unit `5` + kartu `71%`; Total di Luar Unit `10` + kartu `67%` — sama dengan mockup |
+| SDN Kalideres 05 Nov | `1/2 (libur 1 kali)` & `2/2 (libur 1 kali)` — sama dengan mockup |
+| Summary footer | Okt: 24 / 82; Nov: 12 / 41; total periode 36 / 123 |
+| Export MD | 200, `Presentase_Kehadiran_PJ_2026-10_2026-11.md`, 2.590 byte; header + baris pivot sesuai (dicek manual) |
+| Browser | 19 baris, 2 kolom bulan (masing-masing 2 sub-kolom), tombol Export ke MD mengarah ke URL lengkap dengan periode; klik sel → modal "KALIDERES — Oktober 2026" |
+
+Catatan: `Export ke MD` diunduh lewat browser sebagai file (link biasa), bukan fetch; di
+lingkungan tanpa JS tombol tetap bekerja. Ejaan judul "Presentase" dipertahankan mengikuti
+menu yang sudah ada.

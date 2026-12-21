@@ -89,6 +89,7 @@ Route::group(['middleware' => ['auth']], function () {
     // Dokumen: docs/rencana-implementasi-persentase-kehadiran-pj.md
     Route::get('report/pj-attendance-percentage', [PjAttendanceReportController::class, 'index'])->name('report.pj.attendance.percentage.index');
     Route::get('report/pj-attendance-percentage/detail', [PjAttendanceReportController::class, 'detail'])->name('report.pj.attendance.percentage.detail');
+    Route::get('report/pj-attendance-percentage/export-md', [PjAttendanceReportController::class, 'exportMarkdown'])->name('report.pj.attendance.percentage.export-md');
 
     Route::get('report/contribution/percoach', [AttendanceController::class, 'contributionPerCoach'])->name('report.contribution.percoach');
 

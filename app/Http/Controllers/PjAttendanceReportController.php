@@ -35,16 +35,74 @@ class PjAttendanceReportController extends Controller
     {
         $this->authorizeReport();
 
+        [$startPeriod, $endPeriod] = $this->resolvePeriod($request);
+
+        $report = $this->buildReport($startPeriod, $endPeriod);
+
+        return view('pages.admin.attendance.report.pj-attendance-percentage', [
+            'units' => $report['units'],
+            'months' => $report['months'],
+            'monthLabels' => $report['month_labels'],
+            'summary' => $report['summary'],
+            'startPeriod' => $startPeriod,
+            'endPeriod' => $endPeriod,
+            'hasUnits' => count($report['units']) > 0,
+        ]);
+    }
+
+    /**
+     * Export tabel ringkasan (format pivot bulanan) ke file Markdown (.md).
+     */
+    public function exportMarkdown(Request $request)
+    {
+        $this->authorizeReport();
+
+        [$startPeriod, $endPeriod] = $this->resolvePeriod($request);
+
+        $report = $this->buildReport($startPeriod, $endPeriod);
+        $markdown = $this->reportToMarkdown($report, $startPeriod, $endPeriod);
+
+        $filename = 'Presentase_Kehadiran_PJ_' . $startPeriod . '_' . $endPeriod . '.md';
+
+        return response($markdown, 200, [
+            'Content-Type' => 'text/markdown; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
+    }
+
+    /**
+     * @return array{0: string, 1: string} [start_period, end_period]
+     *
+     * @throws ValidationException
+     */
+    private function resolvePeriod(Request $request): array
+    {
         $defaultPeriod = Carbon::now()->format('Y-m');
         $startPeriod = (string) $request->get('start_period', $defaultPeriod);
         $endPeriod = (string) $request->get('end_period', $defaultPeriod);
 
         $this->validatePeriod($startPeriod, $endPeriod);
 
+        return [$startPeriod, $endPeriod];
+    }
+
+    /**
+     * Susun data laporan pivot: satu baris per unit, satu sel (Di Unit + Di Luar Unit)
+     * per bulan dalam rentang, plus total periode per unit.
+     *
+     * @return array{months: array<int, string>, month_labels: array<string, string>, units: array<int, array<string, mixed>>, summary: array<string, mixed>}
+     */
+    private function buildReport(string $startPeriod, string $endPeriod): array
+    {
         $start = Carbon::createFromFormat('Y-m', $startPeriod)->startOfMonth();
         $end = Carbon::createFromFormat('Y-m', $endPeriod)->startOfMonth()->endOfMonth();
 
         $months = $this->periodsInRange($startPeriod, $endPeriod);
+
+        $monthLabels = [];
+        foreach ($months as $month) {
+            $monthLabels[$month] = Carbon::createFromFormat('Y-m', $month)->locale('id')->translatedFormat('F Y');
+        }
 
         $units = Controller::GetUnitList();
         $aggregates = $this->aggregates($units, $start, $end);
@@ -54,10 +112,29 @@ class PjAttendanceReportController extends Controller
             ? collect()
             : Coach::whereIn('id', $pjIds->all())->pluck('name', 'id');
 
-        $rows = [];
-        $summary = ['total_latihan' => 0, 'hadir_pj' => 0, 'total_libur' => 0];
+        // Total kehadiran tiap PJ di SEMUA unit yang boleh dilihat user pada rentang
+        // ini; kehadiran di luar unit baris = total itu dikurangi kehadiran di unit baris.
+        $pjTotals = $this->pjAttendanceTotals(
+            $pjIds->all(),
+            $start,
+            $end,
+            $units->pluck('id')->values()->all(),
+        );
+
+        $summary = ['months' => [], 'hadir_pj' => 0, 'hadir_pj_luar' => 0];
+        foreach ($months as $month) {
+            $summary['months'][$month] = ['hadir_pj' => 0, 'hadir_pj_luar' => 0];
+        }
+
+        $unitRows = [];
 
         foreach ($units as $unit) {
+            $monthCells = [];
+            $sumH = 0;
+            $sumL = 0;
+            $sumT = 0;
+            $sumLib = 0;
+
             foreach ($months as $month) {
                 $agg = $aggregates[$unit->id][$month] ?? null;
 
@@ -65,35 +142,142 @@ class PjAttendanceReportController extends Controller
                 $hadirPj = (int) ($agg->hadir_pj ?? 0);
                 $totalLibur = (int) ($agg->total_libur ?? 0);
 
-                $summary['total_latihan'] += $totalLatihan;
-                $summary['hadir_pj'] += $hadirPj;
-                $summary['total_libur'] += $totalLibur;
+                $pjTotal = $unit->pj_id ? (int) ($pjTotals[$unit->pj_id][$month] ?? 0) : 0;
+                $hadirPjLuar = max(0, $pjTotal - $hadirPj);
 
-                $rows[] = [
-                    'unit_id' => $unit->id,
-                    'unit_name' => trim((string) $unit->name),
-                    'unit_active' => (bool) $unit->is_active,
-                    'pj_name' => $unit->pj_id ? ($pjNames[$unit->pj_id] ?? '-') : '-',
-                    'month' => $month,
-                    'month_label' => Carbon::createFromFormat('Y-m', $month)->locale('id')->translatedFormat('F Y'),
+                $sumH += $hadirPj;
+                $sumL += $hadirPjLuar;
+                $sumT += $totalLatihan;
+                $sumLib += $totalLibur;
+
+                $summary['months'][$month]['hadir_pj'] += $hadirPj;
+                $summary['months'][$month]['hadir_pj_luar'] += $hadirPjLuar;
+                $summary['hadir_pj'] += $hadirPj;
+                $summary['hadir_pj_luar'] += $hadirPjLuar;
+
+                $monthCells[$month] = [
                     'total_latihan' => $totalLatihan,
                     'hadir_pj' => $hadirPj,
+                    'hadir_pj_luar' => $hadirPjLuar,
                     'total_libur' => $totalLibur,
                     'persentase' => $totalLatihan > 0
                         ? (int) round($hadirPj / $totalLatihan * 100)
                         : null,
                 ];
             }
+
+            $allTotal = $sumH + $sumL;
+
+            $unitRows[] = [
+                'unit_id' => $unit->id,
+                'unit_name' => trim((string) $unit->name),
+                'unit_active' => (bool) $unit->is_active,
+                'pj_name' => $unit->pj_id ? ($pjNames[$unit->pj_id] ?? '-') : '-',
+                'months' => $monthCells,
+                'totals' => [
+                    'total_latihan' => $sumT,
+                    'hadir_pj' => $sumH,
+                    'hadir_pj_luar' => $sumL,
+                    'total_libur' => $sumLib,
+                    // % kehadiran PJ di unitnya (di unit / total latihan)
+                    'kehadiran_pct' => $sumT > 0 ? (int) round($sumH / $sumT * 100) : null,
+                    // % porsi kehadiran PJ yang terjadi di luar unit (luar / semua kehadiran PJ)
+                    'porsi_luar_pct' => $allTotal > 0 ? (int) round($sumL / $allTotal * 100) : null,
+                ],
+            ];
         }
 
-        return view('pages.admin.attendance.report.pj-attendance-percentage', [
-            'rows' => $rows,
+        return [
             'months' => $months,
-            'startPeriod' => $startPeriod,
-            'endPeriod' => $endPeriod,
+            'month_labels' => $monthLabels,
+            'units' => $unitRows,
             'summary' => $summary,
-            'hasUnits' => $units->isNotEmpty(),
-        ]);
+        ];
+    }
+
+    /**
+     * @param  array{months: array<int, string>, month_labels: array<string, string>, units: array<int, array<string, mixed>>, summary: array<string, mixed>}  $report
+     */
+    private function reportToMarkdown(array $report, string $startPeriod, string $endPeriod): string
+    {
+        $months = $report['months'];
+        $labels = $report['month_labels'];
+
+        $header = ['No', 'Nama Unit', 'PJ'];
+        foreach ($months as $month) {
+            $header[] = $labels[$month] . ' - Di Unit';
+            $header[] = $labels[$month] . ' - Di Luar Unit';
+        }
+        $header[] = 'Total di Unit';
+        $header[] = 'Total di Luar Unit';
+
+        $lines = [];
+        $lines[] = '# Presentase Kehadiran PJ per Unit';
+        $lines[] = '';
+        $lines[] = 'Periode: ' . ($labels[$months[0]] ?? $startPeriod) . ' - ' . ($labels[$months[count($months) - 1]] ?? $endPeriod);
+        $lines[] = '';
+        $lines[] = '| ' . implode(' | ', $header) . ' |';
+        $lines[] = '|' . implode('|', array_map(fn ($column) => $column === 'No' ? '---:' : '---', $header)) . '|';
+
+        $esc = fn (string $text): string => str_replace('|', '\\|', $text);
+
+        foreach ($report['units'] as $i => $unit) {
+            $row = [$i + 1, $esc($unit['unit_name']) . ($unit['unit_active'] ? '' : ' (Nonaktif)'), $esc($unit['pj_name'])];
+
+            foreach ($months as $month) {
+                $cell = $unit['months'][$month];
+                $row[] = $this->markdownMonthCell($cell['hadir_pj'], $cell);
+                $row[] = $this->markdownMonthCell($cell['hadir_pj_luar'], $cell);
+            }
+
+            $row[] = $unit['totals']['hadir_pj']
+                . ($unit['totals']['kehadiran_pct'] !== null ? ' (' . $unit['totals']['kehadiran_pct'] . '%)' : '');
+            $row[] = $unit['totals']['hadir_pj_luar']
+                . ($unit['totals']['porsi_luar_pct'] !== null ? ' (' . $unit['totals']['porsi_luar_pct'] . '%)' : '');
+
+            $lines[] = '| ' . implode(' | ', $row) . ' |';
+        }
+
+        if ($report['units'] !== []) {
+            $foot = ['', '**Total semua unit**', ''];
+            foreach ($months as $month) {
+                $foot[] = (string) $report['summary']['months'][$month]['hadir_pj'];
+                $foot[] = (string) $report['summary']['months'][$month]['hadir_pj_luar'];
+            }
+            $foot[] = (string) $report['summary']['hadir_pj'];
+            $foot[] = (string) $report['summary']['hadir_pj_luar'];
+            $lines[] = '| ' . implode(' | ', $foot) . ' |';
+        }
+
+        $lines[] = '';
+        $lines[] = '## Keterangan';
+        $lines[] = '';
+        $lines[] = '- **Di Unit** = PJ hadir di unitnya sendiri; **Di Luar Unit** = PJ hadir di unit lain pada bulan yang sama.';
+        $lines[] = '- Format sel bulan `hadir/total latihan` (contoh `3/4`); `(libur N kali)` = hari libur tercatat dan tidak dihitung; `-` = belum ada latihan di unit itu bulan tersebut.';
+        $lines[] = '- **Total di Unit**: jumlah kehadiran PJ di unitnya sepanjang periode; persentase = kehadiran di unit / total latihan unit.';
+        $lines[] = '- **Total di Luar Unit**: jumlah kehadiran PJ di unit lain sepanjang periode; persentase = kehadiran di luar unit / seluruh kehadiran PJ.';
+        $lines[] = '- PJ yang memegang beberapa unit dihitung pada tiap unitnya.';
+        $lines[] = '';
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @param  array<string, mixed>  $cell
+     */
+    private function markdownMonthCell(int $value, array $cell): string
+    {
+        if ($cell['total_latihan'] <= 0) {
+            $text = '-';
+        } else {
+            $text = $value . '/' . $cell['total_latihan'];
+        }
+
+        if ($cell['total_libur'] > 0) {
+            $text .= ' (libur ' . $cell['total_libur'] . ' kali)';
+        }
+
+        return $text;
     }
 
     /**
@@ -114,7 +298,8 @@ class PjAttendanceReportController extends Controller
         ]);
 
         // Unit harus termasuk yang boleh dilihat user (scope sama dengan rekap unit).
-        $unit = Controller::GetUnitList()->firstWhere('id', $validated['unit_id']);
+        $accessibleUnits = Controller::GetUnitList();
+        $unit = $accessibleUnits->firstWhere('id', $validated['unit_id']);
         abort_if($unit === null, 403, 'Unit tidak dapat diakses.');
 
         $start = Carbon::createFromFormat('Y-m', $validated['month'])->startOfMonth();
@@ -128,6 +313,33 @@ class PjAttendanceReportController extends Controller
 
         $pjId = $unit->pj_id;
         $pjName = $pjId ? (Coach::find($pjId)->name ?? '-') : '-';
+
+        // Sesi latihan di unit LAIN (dalam scope user) yang dihadiri PJ unit ini.
+        $outsideRows = collect();
+        if ($pjId !== null) {
+            $accessibleIds = $accessibleUnits->pluck('id')->values()->all();
+
+            $outsideRows = Attendance::with(['unit', 'attendanceDetails.coach'])
+                ->where('unit_id', '<>', $unit->id)
+                ->whereIn('unit_id', $accessibleIds)
+                ->where('attendance_status', 'training')
+                ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+                ->whereHas('attendanceDetails', fn ($query) => $query->where('coach_id', $pjId))
+                ->orderBy('attendance_date')
+                ->get()
+                ->map(fn (Attendance $attendance) => [
+                    'date' => Carbon::parse($attendance->attendance_date),
+                    'unit_name' => trim((string) ($attendance->unit->name ?? '-')),
+                    'coaches' => $attendance->attendanceDetails
+                        ->map(fn ($detail) => [
+                            'name' => $detail->coach->name ?? '(pelatih dihapus)',
+                            'is_pj' => $detail->coach_id === $pjId,
+                        ])
+                        ->unique('name')
+                        ->values(),
+                    'detail_url' => route('attendance.coach.show', Crypt::encryptString($attendance->id)),
+                ]);
+        }
 
         $totalLatihan = 0;
         $hadirPj = 0;
@@ -178,6 +390,8 @@ class PjAttendanceReportController extends Controller
             'rows' => $rows,
             'totalLatihan' => $totalLatihan,
             'hadirPj' => $hadirPj,
+            'hadirPjLuar' => $outsideRows->count(),
+            'outsideRows' => $outsideRows,
             'totalLibur' => $totalLibur,
             'persentase' => $totalLatihan > 0 ? (int) round($hadirPj / $totalLatihan * 100) : null,
         ]);
@@ -243,6 +457,52 @@ class PjAttendanceReportController extends Controller
         }
 
         return $months;
+    }
+
+    /**
+     * Total kehadiran tiap PJ (sebagai coach di `attendance_details`) pada semua sesi
+     * latihan di rentang tanggal, dibatasi unit yang boleh dilihat user.
+     *
+     * @param  array<int, string>  $pjIds
+     * @param  array<int, string>  $unitIds
+     * @return array<string, array<string, int>> [pj_id][periode] => jumlah sesi
+     */
+    private function pjAttendanceTotals(array $pjIds, Carbon $start, Carbon $end, array $unitIds): array
+    {
+        if ($pjIds === [] || $unitIds === []) {
+            return [];
+        }
+
+        $pjPlaceholders = implode(',', array_fill(0, count($pjIds), '?'));
+        $unitPlaceholders = implode(',', array_fill(0, count($unitIds), '?'));
+
+        $sql = "
+            SELECT
+                ad.coach_id AS pj_id,
+                DATE_FORMAT(a.attendance_date, '%Y-%m') AS periode,
+                COUNT(DISTINCT a.id) AS total
+            FROM attendance_details ad
+            JOIN attendances a ON a.id = ad.attendance_id
+            WHERE ad.deleted_at IS NULL
+              AND a.deleted_at IS NULL
+              AND a.attendance_status = 'training'
+              AND a.attendance_date BETWEEN ? AND ?
+              AND ad.coach_id IN ($pjPlaceholders)
+              AND a.unit_id IN ($unitPlaceholders)
+            GROUP BY ad.coach_id, periode
+        ";
+
+        $bindings = array_merge([$start->toDateString(), $end->toDateString()], $pjIds, $unitIds);
+        $result = [];
+
+        foreach (DB::select($sql, $bindings) as $row) {
+            if ($row->periode === null) {
+                continue;
+            }
+            $result[$row->pj_id][$row->periode] = (int) $row->total;
+        }
+
+        return $result;
     }
 
     /**

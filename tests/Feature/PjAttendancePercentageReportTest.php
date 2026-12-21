@@ -12,12 +12,14 @@ use Tests\Concerns\UsesPjAttendanceReportDatabase;
 use Tests\TestCase;
 
 /**
- * Laporan persentase kehadiran PJ per unit per bulan.
+ * Laporan persentase kehadiran PJ per unit per bulan (format pivot bulanan).
  *
  * Rencana: `docs/rencana-implementasi-persentase-kehadiran-pj.md` §10.
- * Yang dijaga test ini: perhitungan (denominator hanya sesi `training`, PJ hadir
- * dari `attendance_details`), baris libur tidak dihitung dan diberitahukan,
- * total 0 → "-", otorisasi 403, scoping role `pj-unit`, dan validasi periode.
+ * Yang dijaga test ini: perhitungan pivot (Di Unit / Di Luar Unit per bulan,
+ * denominator hanya sesi `training`, PJ hadir dari `attendance_details`),
+ * baris libur tidak dihitung dan diberitahukan, total 0 → "-", total periode +
+ * kartu persentase, export Markdown, otorisasi 403, scoping role `pj-unit`,
+ * dan validasi periode.
  */
 class PjAttendancePercentageReportTest extends TestCase
 {
@@ -100,7 +102,7 @@ class PjAttendancePercentageReportTest extends TestCase
         return $attendance;
     }
 
-    public function test_admin_melihat_ringkasan_kehadiran_pj_per_unit_bulan(): void
+    public function test_admin_melihat_ringkasan_pivot_per_unit_bulan(): void
     {
         $response = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', [
             'start_period' => '2026-11',
@@ -109,28 +111,45 @@ class PjAttendancePercentageReportTest extends TestCase
 
         $response->assertOk();
 
-        $rows = collect($response->viewData('rows'));
-        $this->assertCount(2, $rows, 'Satu baris per unit untuk bulan yang dipilih.');
+        $units = collect($response->viewData('units'));
+        $this->assertCount(2, $units, 'Satu baris per unit (bukan per unit-bulan).');
+        $this->assertSame(['2026-11'], $response->viewData('months'));
 
-        $rowA = $rows->firstWhere(fn ($row) => $row['unit_id'] === $this->unitA->id);
-        $this->assertSame('Unit A', $rowA['unit_name']);
-        $this->assertSame('PJ Satu', $rowA['pj_name']);
-        $this->assertSame('2026-11', $rowA['month']);
-        $this->assertSame(3, $rowA['total_latihan']);
-        $this->assertSame(2, $rowA['hadir_pj']);
-        $this->assertSame(1, $rowA['total_libur']);
-        $this->assertSame(67, $rowA['persentase']);
+        $unitA = $units->firstWhere('unit_id', $this->unitA->id);
+        $this->assertSame('Unit A', $unitA['unit_name']);
+        $this->assertSame('PJ Satu', $unitA['pj_name']);
+        $this->assertTrue($unitA['unit_active']);
 
-        $rowB = $rows->firstWhere(fn ($row) => $row['unit_id'] === $this->unitB->id);
-        $this->assertSame('Pelatih Lain', $rowB['pj_name']);
-        $this->assertSame(0, $rowB['total_latihan']);
-        $this->assertNull($rowB['persentase'], 'Tanpa latihan, persentase harus kosong (bukan 0%).');
-        $this->assertFalse($rowB['unit_active']);
+        $novA = $unitA['months']['2026-11'];
+        $this->assertSame(3, $novA['total_latihan']);
+        $this->assertSame(2, $novA['hadir_pj']);
+        $this->assertSame(0, $novA['hadir_pj_luar']);
+        $this->assertSame(1, $novA['total_libur']);
+        $this->assertSame(67, $novA['persentase']);
+
+        $this->assertSame(2, $unitA['totals']['hadir_pj']);
+        $this->assertSame(0, $unitA['totals']['hadir_pj_luar']);
+        $this->assertSame(67, $unitA['totals']['kehadiran_pct']);
+        $this->assertSame(0, $unitA['totals']['porsi_luar_pct']);
+
+        // otherCoach (PJ Unit B) hadir di 2 latihan Unit A → di luar unitnya.
+        $unitB = $units->firstWhere('unit_id', $this->unitB->id);
+        $this->assertFalse($unitB['unit_active']);
+        $novB = $unitB['months']['2026-11'];
+        $this->assertSame(0, $novB['total_latihan']);
+        $this->assertSame(0, $novB['hadir_pj']);
+        $this->assertSame(2, $novB['hadir_pj_luar']);
+        $this->assertNull($novB['persentase'], 'Tanpa latihan, persentase harus kosong (bukan 0%).');
+        $this->assertNull($unitB['totals']['kehadiran_pct']);
+        $this->assertSame(100, $unitB['totals']['porsi_luar_pct']);
 
         $response->assertSee('67%');
-        $response->assertSee('1 hari libur');
+        $response->assertSee('>2</strong>/3', false);
+        $response->assertSee('(libur 1 kali)');
         $response->assertSee('Nonaktif');
         $response->assertSee('November 2026');
+        $response->assertSee('Total<br>di Unit', false);
+        $response->assertSee('Total<br>di Luar Unit', false);
     }
 
     public function test_detail_unit_menampilkan_sesi_latihan_dan_baris_libur(): void
@@ -172,16 +191,17 @@ class PjAttendancePercentageReportTest extends TestCase
         $response->assertSee('2 / 3 latihan');
     }
 
-    public function test_unit_tanpa_latihan_mendapat_persentase_minus_dan_detail_kosong(): void
+    public function test_unit_tanpa_latihan_persentase_kosong_dan_detail_kosong(): void
     {
         $index = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', [
             'start_period' => '2026-11',
             'end_period' => '2026-11',
         ]));
 
-        $rowB = collect($index->viewData('rows'))->firstWhere('unit_id', $this->unitB->id);
-        $this->assertNull($rowB['persentase']);
-        $index->assertDontSee('badge-success">0%', false);
+        $unitB = collect($index->viewData('units'))->firstWhere('unit_id', $this->unitB->id);
+        $this->assertNull($unitB['months']['2026-11']['persentase']);
+        $this->assertNull($unitB['totals']['kehadiran_pct']);
+        $index->assertSee('pj-pcard-none', false);
 
         $detail = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
             'unit_id' => $this->unitB->id,
@@ -195,7 +215,7 @@ class PjAttendancePercentageReportTest extends TestCase
         $detail->assertSee('Belum ada data absensi');
     }
 
-    public function test_rentang_beberapa_bulan_menghasilkan_satu_baris_per_unit_per_bulan(): void
+    public function test_rentang_beberapa_bulan_menjadi_kolom_pivot_dan_total_dijumlah(): void
     {
         $response = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', [
             'start_period' => '2026-11',
@@ -203,14 +223,146 @@ class PjAttendancePercentageReportTest extends TestCase
         ]));
 
         $response->assertOk();
+        $this->assertSame(['2026-11', '2026-12'], $response->viewData('months'));
 
-        $rows = collect($response->viewData('rows'));
-        $this->assertCount(4, $rows, '2 unit x 2 bulan.');
+        $units = collect($response->viewData('units'));
+        $this->assertCount(2, $units, 'Tetap satu baris per unit; bulan menjadi kolom.');
 
-        $december = $rows->first(fn ($row) => $row['unit_id'] === $this->unitA->id && $row['month'] === '2026-12');
-        $this->assertSame(1, $december['total_latihan']);
-        $this->assertSame(1, $december['hadir_pj']);
-        $this->assertSame(100, $december['persentase']);
+        $unitA = $units->firstWhere('unit_id', $this->unitA->id);
+        $this->assertSame(['2026-11', '2026-12'], array_keys($unitA['months']));
+
+        $dec = $unitA['months']['2026-12'];
+        $this->assertSame(1, $dec['total_latihan']);
+        $this->assertSame(1, $dec['hadir_pj']);
+        $this->assertSame(100, $dec['persentase']);
+
+        // Total periode: Nov 2/3 + Des 1/1 = 3 dari 4 latihan → 75%.
+        $this->assertSame(3, $unitA['totals']['hadir_pj']);
+        $this->assertSame(4, $unitA['totals']['total_latihan']);
+        $this->assertSame(75, $unitA['totals']['kehadiran_pct']);
+
+        $summary = $response->viewData('summary');
+        $this->assertSame(1, $summary['months']['2026-12']['hadir_pj']);
+        $this->assertSame(3, $summary['hadir_pj']);
+    }
+
+    public function test_kehadiran_pj_di_luar_unit_masuk_kolom_di_luar_unit_dan_porsi_luar(): void
+    {
+        $thirdCoach = Coach::create(['name' => 'PJ Tiga']);
+        $unitC = Unit::create([
+            'name' => 'Unit C',
+            'training_day' => 'Thursday',
+            'pj_id' => $thirdCoach->id,
+            'is_active' => true,
+        ]);
+
+        // PJ Unit A (pjCoach) mengajar di Unit C — bukan unitnya.
+        $this->attendance($unitC, '2026-11-05', 'training', [$this->pjCoach]);
+
+        $index = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', [
+            'start_period' => '2026-11',
+            'end_period' => '2026-11',
+        ]));
+
+        $index->assertOk();
+        $units = collect($index->viewData('units'))->keyBy('unit_id');
+
+        $unitA = $units[$this->unitA->id];
+        $this->assertSame(2, $unitA['months']['2026-11']['hadir_pj']);
+        $this->assertSame(1, $unitA['months']['2026-11']['hadir_pj_luar'], 'pjCoach hadir 1 sesi di Unit C.');
+        $this->assertSame(67, $unitA['months']['2026-11']['persentase'], 'Persentase tetap dari kehadiran di unit sendiri.');
+        $this->assertSame(2, $unitA['totals']['hadir_pj']);
+        $this->assertSame(1, $unitA['totals']['hadir_pj_luar']);
+        $this->assertSame(33, $unitA['totals']['porsi_luar_pct'], '1 dari 3 kehadiran PJ terjadi di luar unit.');
+
+        $unitB = $units[$this->unitB->id];
+        $this->assertSame(0, $unitB['months']['2026-11']['hadir_pj']);
+        $this->assertSame(2, $unitB['months']['2026-11']['hadir_pj_luar'], 'otherCoach hadir 2 sesi di Unit A.');
+        $this->assertSame(100, $unitB['totals']['porsi_luar_pct']);
+
+        $unitC = $units[$unitC->id];
+        $this->assertSame(1, $unitC['months']['2026-11']['total_latihan']);
+        $this->assertSame(0, $unitC['months']['2026-11']['hadir_pj']);
+        $this->assertSame(0, $unitC['months']['2026-11']['hadir_pj_luar']);
+        $this->assertSame(0, $unitC['totals']['hadir_pj']);
+        $this->assertNull($unitC['totals']['porsi_luar_pct']);
+
+        $summary = $index->viewData('summary');
+        $this->assertSame(1 + 2 + 0, $summary['hadir_pj_luar']);
+    }
+
+    public function test_detail_menampilkan_sesi_pj_di_unit_lain_dan_info_bila_tidak_ada(): void
+    {
+        $thirdCoach = Coach::create(['name' => 'PJ Tiga']);
+        $unitC = Unit::create([
+            'name' => 'Unit C',
+            'training_day' => 'Thursday',
+            'pj_id' => $thirdCoach->id,
+            'is_active' => true,
+        ]);
+        $this->attendance($unitC, '2026-11-05', 'training', [$this->pjCoach]);
+
+        $detailA = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
+            'unit_id' => $this->unitA->id,
+            'month' => '2026-11',
+        ]));
+
+        $detailA->assertOk();
+        $this->assertSame(1, $detailA->viewData('hadirPjLuar'));
+        $outside = $detailA->viewData('outsideRows');
+        $this->assertCount(1, $outside);
+        $this->assertSame('Unit C', $outside[0]['unit_name']);
+        $this->assertSame('2026-11-05', $outside[0]['date']->toDateString());
+        $this->assertTrue($outside[0]['coaches']->contains(fn ($coach) => $coach['name'] === 'PJ Satu' && $coach['is_pj']));
+
+        $detailA->assertSee('Kehadiran PJ di Unit Lain');
+        $detailA->assertSee('Unit C');
+        $this->assertSame(67, $detailA->viewData('persentase'), 'Persentase modal tetap memakai kehadiran di unit sendiri.');
+
+        $detailC = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
+            'unit_id' => $unitC->id,
+            'month' => '2026-11',
+        ]));
+
+        $detailC->assertOk();
+        $this->assertTrue($detailC->viewData('outsideRows')->isEmpty());
+        $detailC->assertSee('tidak tercatat hadir di unit lain');
+    }
+
+    public function test_export_markdown_berisi_tabel_pivot_dan_ringkasan(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.export-md', [
+            'start_period' => '2026-11',
+            'end_period' => '2026-11',
+        ]));
+
+        $response->assertOk();
+        $this->assertStringContainsString('text/markdown', (string) $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString(
+            'Presentase_Kehadiran_PJ_2026-11_2026-11.md',
+            (string) $response->headers->get('Content-Disposition'),
+        );
+
+        $md = $response->getContent();
+
+        $this->assertStringContainsString('# Presentase Kehadiran PJ per Unit', $md);
+        $this->assertStringContainsString('Periode: November 2026 - November 2026', $md);
+        $this->assertStringContainsString(
+            '| No | Nama Unit | PJ | November 2026 - Di Unit | November 2026 - Di Luar Unit | Total di Unit | Total di Luar Unit |',
+            $md,
+        );
+        $this->assertStringContainsString(
+            '| 1 | Unit A | PJ Satu | 2/3 (libur 1 kali) | 0/3 (libur 1 kali) | 2 (67%) | 0 (0%) |',
+            $md,
+        );
+        $this->assertStringContainsString(
+            '| 2 | Unit B (Nonaktif) | Pelatih Lain | - | - | 0 | 2 (100%) |',
+            $md,
+        );
+        $this->assertStringContainsString('**Total semua unit**', $md);
+        $this->assertStringContainsString('## Keterangan', $md);
+        $this->assertStringContainsString('hadir/total latihan', $md);
     }
 
     public function test_tanpa_permission_mendapat_403(): void
@@ -230,6 +382,13 @@ class PjAttendancePercentageReportTest extends TestCase
             ->get(route('report.pj.attendance.percentage.detail', [
                 'unit_id' => $this->unitA->id,
                 'month' => '2026-11',
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->get(route('report.pj.attendance.percentage.export-md', [
+                'start_period' => '2026-11',
+                'end_period' => '2026-11',
             ]))
             ->assertForbidden();
     }
@@ -253,7 +412,7 @@ class PjAttendancePercentageReportTest extends TestCase
         ]));
 
         $index->assertOk();
-        $unitIds = collect($index->viewData('rows'))->pluck('unit_id')->unique()->values()->all();
+        $unitIds = collect($index->viewData('units'))->pluck('unit_id')->unique()->values()->all();
         $this->assertSame([$this->unitA->id], $unitIds);
 
         $this->actingAs($pjUser)
@@ -274,6 +433,7 @@ class PjAttendancePercentageReportTest extends TestCase
     public function test_periode_tidak_valid_ditolak_dengan_pesan_validasi(): void
     {
         $indexRoute = route('report.pj.attendance.percentage.index');
+        $exportRoute = route('report.pj.attendance.percentage.export-md');
 
         $this->actingAs($this->admin)
             ->from($indexRoute)
@@ -292,5 +452,11 @@ class PjAttendancePercentageReportTest extends TestCase
             ->get($indexRoute . '?start_period=2024-01&end_period=2026-06')
             ->assertRedirect()
             ->assertSessionHasErrors('end_period');
+
+        $this->actingAs($this->admin)
+            ->from($indexRoute)
+            ->get($exportRoute . '?start_period=abc&end_period=2026-11')
+            ->assertRedirect()
+            ->assertSessionHasErrors('start_period');
     }
 }
