@@ -312,6 +312,10 @@
         #pjAttendancePercentageTable .pj-cell {
             text-decoration: none;
             line-height: 1.25;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
         #pjAttendancePercentageTable .pj-cell:hover .pj-frac {
             text-decoration: underline;

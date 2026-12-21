@@ -123,3 +123,10 @@ Browser:
   Kuttab At Taqwa, aria-sort descending, link Export ke MD ikut membawa sort+direction.
   Tampilan card libur cream & ikon sort rapi (cek visual screenshot).
   Route /__dev-login dihapus lagi; server :8000 dihentikan; perubahan belum di-commit.
+
+9. Perbaikan posisi card libur (21 Des 2026)
+--------------------------------------------
+.pj-cell jadi inline-flex kolom -> card 'libur 1 kali' tampil di bawah pecahan x/y.
+Browser check (SDN Kalideres 05 Nov): frac bottom=866, card top=869, cardInsideCell=true,
+display=inline-flex, flexDirection=column. Tampilan rapi, tinggi baris naik wajar.
+Route /__dev-login dihapus lagi; server :8000 dihentikan.

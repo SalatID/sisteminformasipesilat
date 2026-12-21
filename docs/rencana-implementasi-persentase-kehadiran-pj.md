@@ -538,3 +538,8 @@ Verifikasi data dev (2026-10 .. 2026-11):
 
 Klik header pertama kali → `desc`, klik lagi → `asc`; sort memakai angka total (bukan persentase).
 Route `/__dev-login` & server uji sudah dihapus/dihentikan lagi. Belum di-commit.
+
+Perbaikan lanjutan (21 Des 2026): card libur kini tampil **di bawah** pecahan `x/y` —
+`.pj-cell` dibuat `inline-flex` kolom (`flex-direction: column; align-items: center`),
+sebelumnya card sejajar di samping angka. Verifikasi browser: frac bottom 866, card top 869
+(card di bawah, di dalam sel), tampilan rapi.
