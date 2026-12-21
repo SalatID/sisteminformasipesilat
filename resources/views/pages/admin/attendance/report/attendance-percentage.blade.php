@@ -60,6 +60,9 @@
                                 <button type="button" class="btn btn-success btn-sm" id="exportToImage">
                                     <i class="fas fa-image"></i> Export ke Gambar
                                 </button>
+                                <button type="button" class="btn btn-dark btn-sm" id="exportToMarkdown">
+                                    <i class="fas fa-file-code"></i> Export ke Markdown
+                                </button>
                             </div>
                         </div>
                     </form>
@@ -302,6 +305,66 @@
             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
             return `${months[parseInt(month) - 1]}_${year}`;
         }
+
+        // Export tabel Presentase Kehadiran ke file Markdown (.md)
+        document.getElementById('exportToMarkdown')?.addEventListener('click', function() {
+            const table = document.getElementById('attendancePercentageTable');
+            if (!table || !table.tHead || !table.tBodies.length) return;
+
+            const cleanText = (node) => {
+                const clone = node.cloneNode(true);
+                clone.querySelectorAll('.visually-hidden').forEach(el => el.remove());
+                clone.querySelectorAll('.badge').forEach(badge => {
+                    const badgeText = badge.textContent.trim();
+                    badge.replaceWith(badgeText ? document.createTextNode(` (${badgeText})`) : '');
+                });
+                clone.querySelectorAll('br').forEach(br => br.replaceWith(' '));
+                return clone.textContent.replace(/\s+/g, ' ').trim();
+            };
+            const escapeCell = (value) => String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+
+            const headerRow1 = table.tHead.rows[0];
+            const headerRow2 = table.tHead.rows[1];
+            if (!headerRow1 || !headerRow2) return;
+
+            // Baris header pertama: label bulan (colspan 3) -> digabung dengan subkolom di header kedua
+            const monthLabels = Array.from(headerRow1.cells)
+                .filter(th => th.colSpan === 3)
+                .map(cleanText);
+
+            const headers = Array.from(headerRow2.cells).map((th, i) => {
+                const text = cleanText(th);
+                const monthIndex = Math.floor((i - 3) / 3);
+                if (i >= 3 && monthIndex >= 0 && monthIndex < monthLabels.length) {
+                    return `${monthLabels[monthIndex]} - ${text}`;
+                }
+                return text;
+            });
+
+            const lines = [];
+            const title = cleanText(document.querySelector('#container-img-export .card-title'));
+            if (title) {
+                lines.push(`# ${title}`, '');
+            }
+            lines.push(`| ${headers.map(escapeCell).join(' | ')} |`);
+            lines.push(`| ${headers.map(() => '---').join(' | ')} |`);
+
+            Array.from(table.tBodies[0].rows).forEach(tr => {
+                const cells = Array.from(tr.cells);
+                // Lewati baris placeholder "Tidak ada data ..." (colspan penuh)
+                if (cells.length === 1 && cells[0].colSpan > 1) return;
+                lines.push(`| ${cells.map(td => escapeCell(cleanText(td))).join(' | ')} |`);
+            });
+
+            const markdown = lines.join('\n') + '\n';
+            const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Presentase_Kehadiran_${formatPeriod('{{ $startPeriod }}')}_${formatPeriod('{{ $endPeriod }}')}.md`;
+            link.click();
+            URL.revokeObjectURL(url);
+        });
     </script>
 @endsection
 
