@@ -130,3 +130,39 @@ Browser:
 Browser check (SDN Kalideres 05 Nov): frac bottom=866, card top=869, cardInsideCell=true,
 display=inline-flex, flexDirection=column. Tampilan rapi, tinggi baris naik wajar.
 Route /__dev-login dihapus lagi; server :8000 dihentikan.
+
+10. Rev 4 — riwayat PJ unit (21 Des 2026)
+-----------------------------------------
+Migrasi: 2026_12_21_000002_create_unit_pj_histories_table DONE
+Backfill: `php artisan pj-history:backfill` -> Unit diproses: 19, episode dibuat: 19
+  (KALIDERES source initial dari created_at; lainnya backfill_kontribusi; tidak ada multi-episode)
+
+Test: 14 passed (213 assertions) — tambah:
+  ✓ pj berganti di tengah bulan memecah baris dan menghitung per tanggal sesi
+  ✓ unit pj history record initial dan record change
+  ✓ perintah backfill menyusun riwayat dari kontribusi dan idempotent
+
+Regresi angka dev (tanpa pergantian PJ):
+  Okt-Nov 2026 summary = Okt 24/82, Nov 12/41, total 36/123; Kuttab 5/10 (71%/67%) — identik.
+
+Simulasi ganti PJ di dev (sementara, dikembalikan setelah cek):
+  Kuttab At Taqwa episode 2: Indah s.d. 14 Nov 2026 | Apriyanto sejak 15 Nov 2026
+  Baris Indah : Okt 3/5, 5/5 | Nov 2/2, 5/2 | total 5 (71%) / 10 (67%)
+  Baris Apriyanto: Okt -, - (colspan) | Nov Di Unit -, Di Luar Unit "2" (tidak ada sesi
+    di rentang tugasnya) | total 0 (-) / 2 (100%)
+  Klik sel -> modal: "PJ: Apriyanto (sejak 15 Nov 2026)", 0/0 latihan, 2 sesi di unit lain.
+  Data dev dikembalikan: 19 episode, Kuttab 1 episode (effective_to null).
+Route /__dev-login dihapus lagi; server :8000 dihentikan.
+
+11. Rev 5 — Opsi A (luar = bukan PJ bertugas) + KALIDERES dikecualikan (21 Des 2026)
+-------------------------------------------------------------------------------------
+Test: 16 passed (238 assertions) — tambah:
+  ✓ pj multi unit kehadiran di unit yang juga dipimpin tidak dihitung luar dan footer unik
+  ✓ kalideres tidak ditampilkan dan tidak dihitung
+
+Render dev Oktober 2026:
+  rows=18 (KALIDERES tidak tampil)
+  summary = {hadir_pj:24, hadir_pj_luar:28}  (sebelumnya luar 82)
+  Apriyanto: MI NURUL YAKIN 2/4 luar 2 | SD KARAWACI 08 1/3 luar 2 | SMK Ad Dakwah 0/0 luar 2
+    (hanya kehadiran di SDN Pegadungan 012 Pagi; KALIDERES tidak dihitung)
+  Modal MI NURUL YAKIN Okt: "2 sesi di luar unit", outsideRows=2 (SDN Pegadungan 012 Pagi).

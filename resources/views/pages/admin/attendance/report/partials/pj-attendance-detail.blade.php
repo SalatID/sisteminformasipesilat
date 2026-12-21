@@ -12,6 +12,9 @@
         </div>
         <div class="text-muted small">
             PJ: <strong>{{ $pjName }}</strong>
+            @if (!empty($pjNote))
+                <span class="text-muted">({{ $pjNote }})</span>
+            @endif
             &middot; Bulan: <strong>{{ $monthLabel }}</strong>
         </div>
     </div>
@@ -19,7 +22,7 @@
         <div class="h4 mb-1">{{ $hadirPj }} / {{ $totalLatihan }} latihan</div>
         <span class="badge badge-success">{{ $persentaseText }} kehadiran PJ</span>
         @if ($hadirPjLuar > 0)
-            <div class="small text-muted mt-1">{{ $hadirPjLuar }} sesi di unit lain</div>
+            <div class="small text-muted mt-1">{{ $hadirPjLuar }} sesi di luar unit</div>
         @endif
     </div>
 </div>
@@ -95,7 +98,7 @@
 {{-- Kehadiran PJ unit ini di unit lain pada bulan yang sama (tidak memengaruhi persentase unit) --}}
 @if ($outsideRows->isNotEmpty())
     <h6 class="mt-4 mb-2">
-        <strong>Kehadiran PJ di Unit Lain</strong>
+        <strong>Kehadiran PJ di Luar Unit</strong>
         <span class="badge badge-info">{{ $outsideRows->count() }} sesi</span>
     </h6>
     <div class="table-responsive">
@@ -139,6 +142,6 @@
 @elseif ($pjName !== '-')
     <p class="small text-muted mt-3 mb-0">
         <i class="far fa-info-circle" aria-hidden="true"></i>
-        PJ tidak tercatat hadir di unit lain pada bulan ini.
+        PJ tidak tercatat hadir di luar unitnya pada bulan ini.
     </p>
 @endif

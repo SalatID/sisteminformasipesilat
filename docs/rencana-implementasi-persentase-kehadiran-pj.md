@@ -9,6 +9,13 @@
 > Rev 3 (21 Des 2026): penanda libur jadi **card kecil** dan kolom `Total di Unit` /
 > `Total di Luar Unit` bisa **di-sort** (query `sort=total_unit|total_luar` &
 > `direction=asc|desc`, ikut ke Export MD) — K24–K25, §15.6.
+> Rev 4 (21 Des 2026): **riwayat PJ unit** (`unit_pj_histories`) untuk kasus pergantian PJ
+> di tengah periode — resolusi PJ per tanggal sesi, baris unit dipecah per PJ, modal per
+> PJ, backfill dari `contribution_details.is_pj` + hook `UnitController` (K26–K30, §15.7).
+> Rev 5 (21 Des 2026): definisi **Di Luar Unit = kehadiran PJ pada sesi saat dia bukan PJ
+> bertugas** (Opsi A — kehadiran di unit yang juga ia pimpin tidak dihitung luar), footer
+> luar unik per PJ, dan **KALIDERES dikecualikan** dari laporan & semua hitungan (K31–K32,
+> §15.8).
 > Status: **rencana** (belum diimplementasikan).
 > Disusun 21 Desember 2026 berdasarkan analisis `file:line` dan data live DB dev
 > di sesi yang sama, lalu keputusan pemilik proses K1–K5.
@@ -84,6 +91,13 @@ tidak ada efek ke laporan/dashboard lain.
 | K23 | Tambah **Export ke MD** — route `report/pj-attendance-percentage/export-md` mengembalikan file `.md` (attachment) berisi tabel pivot + baris total + keterangan; parameter periode sama dengan halaman. | disetujui | 21 Des 2026 |
 | K24 | Penanda libur di sel bulan dibuat sebagai **card kecil** (`.pj-liburcard`: latar cream, border, teks `libur N kali`) menggantikan teks polos `(libur N kali)`. Export MD tetap memakai teks polos. | disetujui | 21 Des 2026 |
 | K25 | Kolom **Total di Unit** dan **Total di Luar Unit** dapat di-sort: header menjadi tautan dengan ikon (`fa-sort` / `fa-sort-up` / `fa-sort-down`), query `sort=total_unit` atau `total_luar` + `direction=asc` atau `desc` (klik pertama desc, klik berikutnya membalik), tie-break nama unit; default tetap urut nama unit; sort ikut ke Export MD. Sort memakai angka total (bukan persentase). | disetujui | 21 Des 2026 |
+| K26 | Buat tabel riwayat **`unit_pj_histories`** (episode: `unit_id`, `pj_id`, `effective_from`, `effective_to` nullable, `source`, `created_by`). Unit yang belum punya riwayat memakai `units.pj_id` untuk semua tanggal (fallback). | disetujui | 21 Des 2026 |
+| K27 | Backfill via artisan `pj-history:backfill`: sumber `contribution_details.is_pj = 1` per `(unit, periode)`; PJ berbeda antar periode → episode baru mulai tanggal 1 periode; bulan tanpa kontribusi dianggap PJ tetap; bila `units.pj_id` sekarang berbeda dari episode terakhir → episode baru mulai `date(units.updated_at)`; unit tanpa kontribusi → episode `initial` mulai `date(units.created_at)`. Idempotent (lewati unit yang sudah punya riwayat), `--force` menghapus lalu susun ulang. | disetujui | 21 Des 2026 |
+| K28 | `UnitController::store` membuat episode awal; `UnitController::update` yang mengubah `pj_id` menutup episode aktif sehari sebelum tanggal perubahan lalu membuka episode baru mulai hari perubahan (`source = update_unit`, `created_by` = user yang mengubah). Bila unit belum punya riwayat sama sekali, episode lama dibuat dulu dari `pj_id` lama. | disetujui | 21 Des 2026 |
+| K29 | Atribusi **per tanggal sesi**: PJ yang bertugas pada tanggal sesi (`attendances.attendance_date`) menentukan milik episode mana sesi latihan/libur itu. Tanggal sebelum episode pertama memakai episode paling awal (fallback mundur). | disetujui | 21 Des 2026 |
+| K30 | Bila PJ berganti di dalam rentang: baris unit **dipecah per (unit, PJ)**; bulan di luar masa tugas episode → sel `–` (colspan 2, tooltip "Bukan PJ bertugas pada bulan ini"); nama PJ diberi catatan `(sejak d M Y)` / `(s.d. d M Y)`; modal detail menerima `pj_id` (default PJ bertugas di akhir bulan) dan hanya menampilkan sesi pada masa tugas PJ tsb; "Di Luar Unit" = kehadiran PJ di unit lain (semua kehadiran PJ di unit lain, tidak tergantung masa tugas). | disetujui | 21 Des 2026 |
+| K31 | **Opsi A** untuk "Di Luar Unit": kehadiran PJ pada sesi latihan di mana dia **bukan PJ yang bertugas pada tanggal sesi itu** (`onDuty ≠ dia`). Kehadiran di unit lain yang juga ia pimpin tidak dihitung luar (sudah terhitung "Di Unit" di baris unit tsb). Modal "Kehadiran PJ di Luar Unit" memakai definisi sama. Footer `Total di Luar Unit` (per bulan & total) menjumlah **unik per PJ** sehingga PJ multi-unit tidak dobel. | disetujui | 21 Des 2026 |
+| K32 | **KALIDERES** (`a0cc1baa-2345-4c29-b2e9-5cb47b770f2b`) adalah unit latihan gabungan → dikecualikan total: tidak tampil sebagai baris, sesinya tidak dihitung di Di Unit / Di Luar Unit / footer, tidak muncul di modal, dan endpoint detail untuk unit tsb → 403. | disetujui | 21 Des 2026 |
 
 K6–K12 dan K18–K19 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa
 diubah tanpa mengubah data.
@@ -155,6 +169,25 @@ Dibuat migrasi `database/migrations/2026_12_21_000001_add_report_pj_attendance_p
 secara idempotent (`exists()` dicek sebelum insert; `Schema::hasTable` dijaga), dengan `down()`
 yang melepas grant lalu menghapus permission hanya bila permission itu ada. Setelah migrasi:
 `php artisan permission:cache-reset`.
+
+### 5.2 Tabel baru `unit_pj_histories` (Rev 4)
+
+```
+id              char(36)   PK
+unit_id         char(36)   (index bersama effective_from)
+pj_id           char(36)   index
+effective_from  date       mulai berlaku (inklusif)
+effective_to    date NULL  akhir berlaku (inklusif); NULL = masih aktif
+source          varchar(32) 'initial' | 'backfill_kontribusi' | 'update_unit'
+created_by      char(36) NULL  user yang mencatat perubahan
+timestamps
+```
+
+Migrasi `database/migrations/2026_12_21_000002_create_unit_pj_histories_table.php`.
+Invariant: untuk satu unit tidak boleh ada dua episode aktif (`effective_to NULL`);
+`UnitPjHistory::recordChange()` menutup episode aktif sebelum membuat yang baru dan
+memakai ulang episode bila berganti di hari yang sama. Tidak ada FK constraint (mengikuti
+pola tabel lain yang memakai UUID char(36)).
 
 ## 6. Struktur file
 
@@ -241,6 +274,37 @@ GROUP BY ad.coach_id, periode
 lalu `hadir_pj_luar = max(0, total_pj_bulan_itu - hadir_pj_di_unit_baris)`. Karena
 `hadir_pj_di_unit_baris` adalah subset dari `total_pj_bulan_itu`, pengurangan ini eksak.
 `total_pj_bulan_itu` dibatasi unit yang boleh dilihat user (K19).
+
+### 7.2b Riwayat PJ & atribusi per tanggal sesi (Rev 4)
+
+1. Episode PJ unit dibaca dari `unit_pj_histories` per unit, urut `effective_from`.
+   Unit tanpa riwayat → satu episode semu memakai `units.pj_id` untuk semua tanggal.
+2. Setiap sesi `attendances` dipetakan ke PJ yang bertugas pada `attendance_date`:
+   episode dengan `effective_from <= tanggal <= effective_to` (atau belum ditutup).
+   Tanggal sebelum episode pertama → episode paling awal.
+3. `owned_total[unit][bulan][pj]` = jumlah sesi `training` pada tanggal tugas PJ itu;
+   `owned_hadir` = sesi tsb yang `attendance_details.coach_id` = PJ itu;
+   `owned_libur` = baris non-training pada tanggal tugas PJ itu.
+4. `Di Luar Unit` per baris/bulan (Rev 5, Opsi A) = jumlah sesi latihan (unit dalam
+   scope, **tanpa KALIDERES**) di mana PJ hadir **dan dia bukan PJ yang bertugas pada
+   tanggal sesi itu** (`onDuty ≠ dia`). Kehadiran di unit yang juga ia pimpin tidak
+   dihitung luar. Modal "Kehadiran PJ di Luar Unit" memakai definisi yang sama sehingga
+   jumlah barisnya = angka sel. Footer `Total di Luar Unit` menjumlah **unik per PJ per
+   bulan** (PJ multi-unit tidak dobel antar baris unitnya).
+4b. **KALIDERES** (`EXCLUDED_UNIT_IDS`) dikecualikan dari semua hitungan dan daftar unit
+   (`reportUnits()`), termasuk modal & Export MD; detail KALIDERES → 403.
+5. Episode yang ditampilkan = episode yang beririsan dengan rentang (+ fallback episode
+   pertama bila rentang seluruhnya sebelum episode pertama). Satu episode = satu baris.
+   Bulan yang tidak beririsan dengan masa tugas episode → sel `null` (tampil `–`).
+6. Catatan periode pada nama PJ: `sejak d M Y` bila `effective_from` di dalam rentang,
+   `s.d. d M Y` bila `effective_to` di dalam rentang.
+7. Modal `detail` menerima `pj_id` opsional; valid hanya bila PJ tsb termasuk PJ unit pada
+   bulan itu (selain itu 403). Tanpa `pj_id` → PJ yang bertugas di akhir bulan. Bila unit
+   punya riwayat, modal hanya memuat sesi pada tanggal tugas PJ tsb + catatan periodenya.
+8. `pj-history:backfill` (K27) mengisi tabel dari `contribution_details.is_pj = 1` per
+   `(unit, periode)`; data dev: 19 unit, 19 episode, tidak ada pergantian terdeteksi
+   (semua `is_pj` = `pj_id` sekarang; KALIDERES episode `initial` karena kontribusinya
+   soft-delete).
 
 ### 7.3 Tampilan ringkasan (Rev 2: pivot bulanan)
 
@@ -357,6 +421,11 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 10. Pivot (Rev 2): satu baris per unit, `months` berisi semua bulan dalam rentang; nama PJ kecil di bawah nama unit; sel bulan `hadir/total` + `(libur N kali)`; `–` saat total 0; `totals.kehadiran_pct` dan `totals.porsi_luar_pct` dihitung dari jumlah periode.
 11. Export Markdown (Rev 2): 200 `text/markdown` attachment `Presentase_Kehadiran_PJ_<start>_<end>.md`, memuat header pivot, baris sel `2/3 (libur 1 kali)`, total `2 (67%)`, baris `**Total semua unit**`, dan `## Keterangan`; tanpa izin → 403; periode tidak valid → redirect error.
 12. Sort & card libur (Rev 3): `sort=total_unit`/`total_luar` desc & asc mengubah urutan baris (tie-break nama unit), nilai `sort` tak dikenal diabaikan, Export MD mengikuti sort; sel libur dirender dengan class `pj-liburcard` berisi `libur 1 kali`.
+13. Riwayat PJ (Rev 4): unit dengan dua episode PJ dalam satu bulan → dua baris (PJ lama & PJ baru), sesi dipetakan per tanggal (`3 & 10 Nov` lama, `17 Nov` baru, libur `24 Nov` baru), `pj_note` `s.d.`/`sejak`, modal per `pj_id` hanya memuat sesi masa tugas + 403 untuk `pj_id` yang bukan PJ unit itu, tanpa `pj_id` default PJ akhir bulan.
+14. `UnitPjHistory::recordInitial()` / `recordChange()`: menutup episode sehari sebelum tanggal efektif, memakai ulang episode bila ganti di hari yang sama, tidak menumpuk episode aktif.
+15. `pj-history:backfill`: episode dari kontribusi (beda PJ → episode baru mulai tgl 1 periode), unit tanpa kontribusi → `initial` dari `created_at`, `pj_id` sekarang beda → episode `update_unit` mulai `date(updated_at)`, idempotent tanpa `--force`, `--force` menyusun ulang dengan hasil sama.
+16. Opsi A (Rev 5): PJ memimpin Unit A & C, hadir di A (on-duty), C (on-duty), dan B (bukan unitnya) → luar = 1 (hanya B) di semua barisnya; footer luar = 3 unik per PJ (pjCoach 1 + otherCoach 2), bukan 4 jumlah baris.
+17. KALIDERES (Rev 5): unit KALIDERES tidak tampil, sesinya tidak menambah luar PJ lain, footer tidak berubah, detail KALIDERES → 403, modal unit lain tidak memuat KALIDERES.
 
 ### Integrasi
 
@@ -543,3 +612,52 @@ Perbaikan lanjutan (21 Des 2026): card libur kini tampil **di bawah** pecahan `x
 `.pj-cell` dibuat `inline-flex` kolom (`flex-direction: column; align-items: center`),
 sebelumnya card sejajar di samping angka. Verifikasi browser: frac bottom 866, card top 869
 (card di bawah, di dalam sel), tampilan rapi.
+
+### 15.7 Rev 4 — Riwayat PJ unit (21 Des 2026)
+
+| Item | Rencana (K26–K30) | Kenyataan |
+|---|---|---|
+| Tabel | `unit_pj_histories` (episode PJ per unit) | Migrasi `2026_12_21_000002_create_unit_pj_histories_table.php` dijalankan di dev |
+| Model | `UnitPjHistory` + `episodesByUnit`, `pjIdAt`, `episodesForRange`, `recordChange`, `recordInitial` | Sesuai |
+| Backfill | Artisan `pj-history:backfill` (idempotent, `--force`) | Dev: **19 unit diproses, 19 episode**, tidak ada pergantian PJ terdeteksi (sesuai data lokal) |
+| Hook update | `UnitController::store/update` mencatat episode | Sesuai; bila belum ada riwayat, episode lama dibuat dari `pj_id` lama sebelum mencatat perubahan |
+| Laporan | PJ per tanggal sesi; baris dipecah per PJ; modal per `pj_id`; luar = kehadiran di unit lain | Sesuai; angka laporan lokal tidak berubah (lihat di bawah) |
+| Test | 3 test baru | **14 test lulus (213 assertions)** |
+
+Verifikasi data dev:
+
+| Cek | Hasil |
+|---|---|
+| Regresi angka (tanpa pergantian PJ) | Okt–Nov 2026 tetap: summary Okt 24/82, Nov 12/41, total 36/123; Kuttab 5/10 (71% / 67%) — identik dengan sebelum Rev 4 |
+| Backfill | 19 episode untuk 19 unit (`initial` KALIDERES, `backfill_kontribusi` lainnya), tidak ada multi-episode |
+| Simulasi ganti PJ (sementara di dev, lalu dikembalikan) | Kuttab dipecah 2 baris: Indah `(s.d. 14 Nov 2026)` Okt `3/5 5/5`, Nov `2/2 5/2`, total `5 (71%) / 10 (67%)`; Apriyanto `(sejak 15 Nov 2026)` Okt `–`, Nov `2` (di luar unit) — total `0 (-) / 2 (100%)`; klik sel → modal "PJ: Apriyanto (sejak 15 Nov 2026)", 0/0 latihan, 2 sesi di unit lain |
+| Data dev dikembalikan | 19 episode, Kuttab 1 episode (`effective_to` null) seperti semula |
+
+Catatan penerapan di production: `php artisan migrate --force`, lalu `php artisan pj-history:backfill`
+(sekali; setelah itu perubahan PJ tercatat otomatis lewat form Unit). Tidak perlu cache reset
+khusus. Bila `--force` dijalankan ulang setelah ada perubahan via form, riwayat `update_unit`
+ikut ditimpa hasil backfill — gunakan hanya saat penyusunan awal.
+Belum di-commit.
+
+### 15.8 Rev 5 — Opsi A (luar = bukan PJ bertugas) + KALIDERES dikecualikan (21 Des 2026)
+
+| Item | Rencana (K31–K32) | Kenyataan |
+|---|---|---|
+| Luar | `stats['coach_month_luar'][pj][bulan]` = sesi latihan di mana PJ hadir dan `onDuty ≠ dia`; bukan lagi `total − di unit` | Sesuai (`sessionStats()` + `buildReport()`) |
+| Footer luar | Unik per PJ per bulan | Sesuai; `summary` dihitung dari `coach_month_luar` untuk PJ yang tampil sebagai baris |
+| Modal | "Kehadiran PJ di Luar Unit" = sesi yang sama (filter `onDuty ≠ pj`), tanpa KALIDERES | Sesuai; label & teks kosong diperbarui |
+| KALIDERES | `EXCLUDED_UNIT_IDS` + `reportUnits()`; tidak tampil, tidak dihitung, detail 403 | Sesuai; baris ke-19 (KALIDERES) hilang dari laporan |
+| Test | 2 test baru | **16 test lulus (238 assertions)** |
+
+Verifikasi dev (Oktober 2026):
+
+| Cek | Hasil |
+|---|---|
+| Jumlah baris | 18 (KALIDERES tidak tampil) |
+| Summary | hadir 24, luar **28** (sebelumnya 82 — KALIDERES 1 sesi × banyak PJ + dobel per baris hilang) |
+| Apriyanto (PJ 3 unit) | MI NURUL YAKIN `2/4` luar **2**; SD KARAWACI 08 `1/3` luar **2**; SMK Ad Dakwah `0/0` luar **2** — hanya kehadiran di SDN Pegadungan 012 Pagi (2 sesi); kehadiran di KALIDERES (1 sesi) tidak dihitung lagi |
+| Modal MI NURUL YAKIN Okt | "N sesi di luar unit" = 2, outsideRows = 2 (SDN Pegadungan 012 Pagi) — sama dengan sel |
+
+Definisi final: "Di Luar Unit" = PJ hadir pada sesi latihan saat dia bukan PJ yang bertugas
+pada tanggal sesi itu; PJ multi-unit tidak dihitung luar untuk kehadiran di unit yang juga ia
+pimpin; footer menjumlah unik per PJ; KALIDERES tidak ditampilkan maupun dihitung.

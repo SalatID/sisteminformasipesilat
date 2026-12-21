@@ -78,10 +78,12 @@
                     </h2>
                     <p class="text-muted small mb-1 mt-1">
                         <strong>Di Unit</strong> = PJ hadir di unitnya sendiri &middot;
-                        <strong>Di Luar Unit</strong> = PJ hadir di unit lain pada bulan yang sama &middot;
+                        <strong>Di Luar Unit</strong> = PJ hadir pada sesi latihan saat dia bukan PJ yang bertugas pada tanggal sesi itu (termasuk unit yang juga ia pimpin tidak dihitung luar) &middot;
+                        unit <strong>KALIDERES</strong> (latihan gabungan) tidak ditampilkan dan tidak dihitung &middot;
                         format sel <strong>3/4</strong> = hadir 3 dari 4 latihan unit bulan itu,
                         <strong>(libur N kali)</strong> = hari libur tercatat dan tidak dihitung &middot;
                         tanda <strong>&ndash;</strong> = belum ada latihan di unit itu bulan tsb &middot;
+                        PJ yang bertugas ditentukan per tanggal sesi dari riwayat PJ unit; bila PJ berganti di dalam periode, baris unit dipecah per PJ &middot;
                         klik sel untuk melihat detail kehadiran unit pada bulan tersebut.
                     </p>
                 </div>
@@ -149,14 +151,28 @@
                                             @if (!$unit['unit_active'])
                                                 <span class="badge badge-secondary ms-1">Nonaktif</span>
                                             @endif
-                                            <div class="small text-muted">PJ: {{ $unit['pj_name'] }}</div>
+                                            <div class="small text-muted">
+                                                PJ: {{ $unit['pj_name'] }}
+                                                @if (!empty($unit['pj_note']))
+                                                    <span class="pj-pjnote">({{ $unit['pj_note'] }})</span>
+                                                @endif
+                                            </div>
                                         </td>
                                         @foreach ($months as $month)
                                             @php
                                                 $cell = $unit['months'][$month];
-                                                $cellUrl = route('report.pj.attendance.percentage.detail', ['unit_id' => $unit['unit_id'], 'month' => $month]);
+                                                $cellUrl = route('report.pj.attendance.percentage.detail', array_filter([
+                                                    'unit_id' => $unit['unit_id'],
+                                                    'month' => $month,
+                                                    'pj_id' => $unit['pj_id'],
+                                                ]));
                                                 $cellTitle = $unit['unit_name'] . ' — ' . $monthLabels[$month];
                                             @endphp
+                                            @if ($cell === null)
+                                                <td class="text-center" colspan="2">
+                                                    <span class="pj-frac pj-frac-dim" title="Bukan PJ bertugas pada bulan ini">&ndash;</span>
+                                                </td>
+                                            @else
                                             <td class="text-center">
                                                 <button type="button" class="btn btn-link p-0 pj-cell js-pj-detail"
                                                         data-url="{{ $cellUrl }}"
@@ -179,6 +195,8 @@
                                                         title="Klik untuk melihat detail kehadiran unit ini ({{ $monthLabels[$month] }})">
                                                     @if ($cell['total_latihan'] > 0)
                                                         <span class="pj-frac pj-frac-alt"><strong>{{ $cell['hadir_pj_luar'] }}</strong>/{{ $cell['total_latihan'] }}</span>
+                                                    @elseif ($cell['hadir_pj_luar'] > 0)
+                                                        <span class="pj-frac pj-frac-alt" title="Tidak ada latihan di unit ini pada rentang tugas PJ tsb; angka = kehadiran PJ di unit lain"><strong>{{ $cell['hadir_pj_luar'] }}</strong></span>
                                                     @else
                                                         <span class="pj-frac pj-frac-dim">&ndash;</span>
                                                     @endif
@@ -187,6 +205,7 @@
                                                     @endif
                                                 </button>
                                             </td>
+                                            @endif
                                         @endforeach
                                         <td class="text-center pj-sumcell">
                                             <div class="pj-bignum">{{ $unit['totals']['hadir_pj'] }}</div>

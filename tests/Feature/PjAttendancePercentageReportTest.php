@@ -6,7 +6,11 @@ use App\Models\Attendance;
 use App\Models\AttendanceDetail;
 use App\Models\Coach;
 use App\Models\Unit;
+use App\Models\UnitPjHistory;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\UsesPjAttendanceReportDatabase;
 use Tests\TestCase;
@@ -316,7 +320,7 @@ class PjAttendancePercentageReportTest extends TestCase
         $this->assertSame('2026-11-05', $outside[0]['date']->toDateString());
         $this->assertTrue($outside[0]['coaches']->contains(fn ($coach) => $coach['name'] === 'PJ Satu' && $coach['is_pj']));
 
-        $detailA->assertSee('Kehadiran PJ di Unit Lain');
+        $detailA->assertSee('Kehadiran PJ di Luar Unit');
         $detailA->assertSee('Unit C');
         $this->assertSame(67, $detailA->viewData('persentase'), 'Persentase modal tetap memakai kehadiran di unit sendiri.');
 
@@ -327,7 +331,108 @@ class PjAttendancePercentageReportTest extends TestCase
 
         $detailC->assertOk();
         $this->assertTrue($detailC->viewData('outsideRows')->isEmpty());
-        $detailC->assertSee('tidak tercatat hadir di unit lain');
+        $detailC->assertSee('tidak tercatat hadir di luar unitnya');
+    }
+
+    public function test_pj_multi_unit_kehadiran_di_unit_yang_juga_dipimpin_tidak_dihitung_luar_dan_footer_unik(): void
+    {
+        // pjCoach memimpin Unit A dan Unit C; otherCoach memimpin Unit B.
+        $unitC = Unit::create([
+            'name' => 'Unit C',
+            'training_day' => 'Thursday',
+            'pj_id' => $this->pjCoach->id,
+            'is_active' => true,
+        ]);
+
+        // pjCoach mengajar di Unit C (unitnya sendiri) → bukan luar.
+        $this->attendance($unitC, '2026-11-04', 'training', [$this->pjCoach]);
+        // pjCoach mengajar di Unit B (bukan unitnya) → luar.
+        $this->attendance($this->unitB, '2026-11-05', 'training', [$this->pjCoach]);
+
+        $response = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', [
+            'start_period' => '2026-11',
+            'end_period' => '2026-11',
+        ]));
+
+        $response->assertOk();
+        $units = collect($response->viewData('units'))->keyBy('unit_id');
+
+        $unitA = $units[$this->unitA->id];
+        // Sesi Unit A Nov: 3, 10, 17 (semua milik pjCoach) + libur 24.
+        $this->assertSame(3, $unitA['months']['2026-11']['total_latihan']);
+        $this->assertSame(2, $unitA['months']['2026-11']['hadir_pj']);
+        $this->assertSame(1, $unitA['months']['2026-11']['hadir_pj_luar'], 'Hanya kehadiran di Unit B yang dihitung luar.');
+        $this->assertSame(1, $unitA['totals']['hadir_pj_luar']);
+
+        $unitC = $units[$unitC->id];
+        $this->assertSame(1, $unitC['months']['2026-11']['hadir_pj']);
+        $this->assertSame(1, $unitC['months']['2026-11']['hadir_pj_luar'], 'Kehadiran di Unit A/C (unitnya) tidak dihitung luar.');
+        $this->assertSame(50, $unitC['totals']['porsi_luar_pct']);
+
+        $unitB = $units[$this->unitB->id];
+        $this->assertSame(1, $unitB['months']['2026-11']['total_latihan']);
+        $this->assertSame(0, $unitB['months']['2026-11']['hadir_pj']);
+        $this->assertSame(2, $unitB['months']['2026-11']['hadir_pj_luar'], 'otherCoach hadir di Unit A (3 & 10 Nov).');
+
+        // Footer: luar unik per PJ (pjCoach 1 + otherCoach 2 = 3), bukan jumlah baris (1+2+1 = 4).
+        $summary = $response->viewData('summary');
+        $this->assertSame(3, $summary['months']['2026-11']['hadir_pj_luar']);
+        $this->assertSame(3, $summary['hadir_pj_luar']);
+        $this->assertSame(3, $summary['hadir_pj'], 'hadir dihitung per baris episode (2+0+1).');
+    }
+
+    public function test_kalideres_tidak_ditampilkan_dan_tidak_dihitung(): void
+    {
+        $kalideresId = \App\Http\Controllers\PjAttendanceReportController::EXCLUDED_UNIT_IDS[0];
+
+        DB::table('units')->insert([
+            'id' => $kalideresId,
+            'name' => 'KALIDERES',
+            'training_day' => 'Sunday',
+            'pj_id' => $this->pjCoach->id,
+            'is_active' => 1,
+            'created_at' => '2026-01-09 10:00:00',
+            'updated_at' => '2026-01-09 10:00:00',
+        ]);
+
+        // Latihan gabungan di KALIDERES dihadiri pjCoach & otherCoach — tidak boleh dihitung.
+        $this->attendance(Unit::find($kalideresId), '2026-11-06', 'training', [$this->pjCoach, $this->otherCoach]);
+
+        $response = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', [
+            'start_period' => '2026-11',
+            'end_period' => '2026-11',
+        ]));
+
+        $response->assertOk();
+        $units = collect($response->viewData('units'));
+
+        $this->assertNull($units->firstWhere('unit_id', $kalideresId), 'Baris KALIDERES tidak ditampilkan.');
+        $this->assertCount(2, $units, 'Hanya Unit A dan Unit B.');
+
+        $unitA = $units->firstWhere('unit_id', $this->unitA->id);
+        $unitB = $units->firstWhere('unit_id', $this->unitB->id);
+
+        $this->assertSame(0, $unitA['months']['2026-11']['hadir_pj_luar'], 'Kehadiran di KALIDERES tidak dihitung luar.');
+        $this->assertSame(2, $unitB['months']['2026-11']['hadir_pj_luar'], 'KALIDERES tidak menambah luar otherCoach.');
+
+        $summary = $response->viewData('summary');
+        $this->assertSame(2, $summary['hadir_pj']);
+        $this->assertSame(2, $summary['hadir_pj_luar']);
+
+        // Detail unit KALIDERES tidak dapat diakses.
+        $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
+            'unit_id' => $kalideresId,
+            'month' => '2026-11',
+        ]))->assertForbidden();
+
+        // Modal Unit B: daftar sesi luar hanya Unit A, bukan KALIDERES.
+        $detailB = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
+            'unit_id' => $this->unitB->id,
+            'month' => '2026-11',
+        ]));
+        $detailB->assertOk();
+        $this->assertSame(2, $detailB->viewData('hadirPjLuar'));
+        $this->assertCount(2, $detailB->viewData('outsideRows'));
     }
 
     public function test_export_markdown_berisi_tabel_pivot_dan_ringkasan(): void
@@ -358,7 +463,7 @@ class PjAttendancePercentageReportTest extends TestCase
             $md,
         );
         $this->assertStringContainsString(
-            '| 2 | Unit B (Nonaktif) | Pelatih Lain | - | - | 0 | 2 (100%) |',
+            '| 2 | Unit B (Nonaktif) | Pelatih Lain | - | 2 | 0 | 2 (100%) |',
             $md,
         );
         $this->assertStringContainsString('**Total semua unit**', $md);
@@ -421,6 +526,229 @@ class PjAttendancePercentageReportTest extends TestCase
         $md->assertOk();
         $content = $md->getContent();
         $this->assertLessThan(strpos($content, '| 2 | Unit A |'), strpos($content, '| 1 | Unit B (Nonaktif) |'));
+    }
+
+    public function test_pj_berganti_di_tengah_bulan_memecah_baris_dan_menghitung_per_tanggal_sesi(): void
+    {
+        $newPjCoach = Coach::create(['name' => 'PJ Baru']);
+
+        UnitPjHistory::create([
+            'unit_id' => $this->unitA->id,
+            'pj_id' => $this->pjCoach->id,
+            'effective_from' => '2026-10-01',
+            'effective_to' => '2026-11-14',
+            'source' => UnitPjHistory::SOURCE_INITIAL,
+        ]);
+        UnitPjHistory::create([
+            'unit_id' => $this->unitA->id,
+            'pj_id' => $newPjCoach->id,
+            'effective_from' => '2026-11-15',
+            'effective_to' => null,
+            'source' => UnitPjHistory::SOURCE_UPDATE,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.index', [
+            'start_period' => '2026-11',
+            'end_period' => '2026-11',
+        ]));
+
+        $response->assertOk();
+
+        $rows = collect($response->viewData('units'));
+        $this->assertCount(3, $rows, 'Unit A dipecah dua (PJ lama & PJ baru) + Unit B.');
+
+        $rowsA = $rows->where('unit_id', $this->unitA->id)->values();
+        $this->assertCount(2, $rowsA);
+
+        $oldRow = $rowsA->firstWhere('pj_name', 'PJ Satu');
+        $newRow = $rowsA->firstWhere('pj_name', 'PJ Baru');
+        $this->assertNotNull($oldRow);
+        $this->assertNotNull($newRow);
+
+        $oldNov = $oldRow['months']['2026-11'];
+        $this->assertSame(2, $oldNov['total_latihan'], 'Sesi 3 & 10 Nov milik PJ lama.');
+        $this->assertSame(1, $oldNov['hadir_pj']);
+        $this->assertSame(0, $oldNov['total_libur']);
+        $this->assertSame(50, $oldNov['persentase']);
+        $this->assertSame('s.d. 14 Nov 2026', $oldRow['pj_note']);
+        $this->assertSame(1, $oldRow['totals']['hadir_pj']);
+        $this->assertSame(2, $oldRow['totals']['total_latihan']);
+        $this->assertSame(50, $oldRow['totals']['kehadiran_pct']);
+
+        $newNov = $newRow['months']['2026-11'];
+        $this->assertSame(1, $newNov['total_latihan'], 'Sesi 17 Nov milik PJ baru.');
+        $this->assertSame(0, $newNov['hadir_pj']);
+        $this->assertSame(1, $newNov['total_libur'], 'Libur 24 Nov milik PJ baru.');
+        $this->assertSame(0, $newNov['persentase']);
+        $this->assertSame('sejak 15 Nov 2026', $newRow['pj_note']);
+
+        // Detail per PJ: hanya sesi pada rentang tugas PJ tsb.
+        $oldDetail = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
+            'unit_id' => $this->unitA->id,
+            'month' => '2026-11',
+            'pj_id' => $this->pjCoach->id,
+        ]));
+        $oldDetail->assertOk();
+        $this->assertCount(2, $oldDetail->viewData('rows'));
+        $this->assertSame(2, $oldDetail->viewData('totalLatihan'));
+        $this->assertSame(1, $oldDetail->viewData('hadirPj'));
+        $this->assertSame('s.d. 14 Nov 2026', $oldDetail->viewData('pjNote'));
+        $oldDetail->assertSee('s.d. 14 Nov 2026');
+
+        $newDetail = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
+            'unit_id' => $this->unitA->id,
+            'month' => '2026-11',
+            'pj_id' => $newPjCoach->id,
+        ]));
+        $newDetail->assertOk();
+        $this->assertCount(2, $newDetail->viewData('rows'), '17 Nov + libur 24 Nov.');
+        $this->assertSame(1, $newDetail->viewData('totalLatihan'));
+        $this->assertSame(0, $newDetail->viewData('hadirPj'));
+        $this->assertSame(1, $newDetail->viewData('totalLibur'));
+        $this->assertSame('sejak 15 Nov 2026', $newDetail->viewData('pjNote'));
+
+        // Tanpa pj_id → default PJ yang bertugas di akhir bulan (PJ baru).
+        $defaultDetail = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
+            'unit_id' => $this->unitA->id,
+            'month' => '2026-11',
+        ]));
+        $defaultDetail->assertOk();
+        $this->assertSame('PJ Baru', $defaultDetail->viewData('pjName'));
+
+        // pj_id yang bukan PJ unit ini pada bulan tsb → 403.
+        $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.detail', [
+            'unit_id' => $this->unitA->id,
+            'month' => '2026-11',
+            'pj_id' => $this->otherCoach->id,
+        ]))->assertForbidden();
+    }
+
+    public function test_unit_pj_history_record_initial_dan_record_change(): void
+    {
+        UnitPjHistory::recordInitial($this->unitA->id, $this->pjCoach->id, Carbon::parse('2026-01-01'), 'user-1');
+
+        $rows = UnitPjHistory::where('unit_id', $this->unitA->id)->get();
+        $this->assertCount(1, $rows);
+        $this->assertNull($rows[0]->effective_to);
+
+        $coachC = Coach::create(['name' => 'PJ Pengganti']);
+        UnitPjHistory::recordChange($this->unitA->id, $coachC->id, Carbon::parse('2026-11-15'), 'user-1');
+
+        $rows = UnitPjHistory::where('unit_id', $this->unitA->id)->orderBy('effective_from')->get();
+        $this->assertCount(2, $rows);
+        $this->assertSame('2026-01-01', $rows[0]->effective_from->toDateString());
+        $this->assertSame('2026-11-14', $rows[0]->effective_to->toDateString());
+        $this->assertSame($coachC->id, $rows[1]->pj_id);
+        $this->assertSame('2026-11-15', $rows[1]->effective_from->toDateString());
+        $this->assertNull($rows[1]->effective_to);
+        $this->assertSame(UnitPjHistory::SOURCE_UPDATE, $rows[1]->source);
+
+        // Ganti lagi di hari yang sama → episode hari itu dipakai ulang (tidak menumpuk).
+        $coachD = Coach::create(['name' => 'PJ Sementara']);
+        UnitPjHistory::recordChange($this->unitA->id, $coachD->id, Carbon::parse('2026-11-15'), 'user-1');
+        $rows = UnitPjHistory::where('unit_id', $this->unitA->id)->orderBy('effective_from')->get();
+        $this->assertCount(2, $rows);
+        $this->assertSame($coachD->id, $rows[1]->pj_id);
+
+        // Ganti berikutnya menutup episode aktif.
+        $coachE = Coach::create(['name' => 'PJ Akhir']);
+        UnitPjHistory::recordChange($this->unitA->id, $coachE->id, Carbon::parse('2026-12-01'), 'user-1');
+        $rows = UnitPjHistory::where('unit_id', $this->unitA->id)->orderBy('effective_from')->get();
+        $this->assertCount(3, $rows);
+        $this->assertSame('2026-11-30', $rows[1]->effective_to->toDateString());
+        $this->assertSame('2026-12-01', $rows[2]->effective_from->toDateString());
+        $this->assertNull($rows[2]->effective_to);
+    }
+
+    public function test_perintah_backfill_menyusun_riwayat_dari_kontribusi_dan_idempotent(): void
+    {
+        $coachC = Coach::create(['name' => 'PJ Unit C']);
+
+        // Unit A: kontribusi 2026-01 & 2026-02 pjCoach, 2026-04 otherCoach (= pj sekarang).
+        DB::table('units')->where('id', $this->unitA->id)->update([
+            'pj_id' => $this->otherCoach->id,
+            'updated_at' => '2026-05-01 10:00:00',
+        ]);
+        $this->contribution($this->unitA->id, '2026-01', $this->pjCoach->id);
+        $this->contribution($this->unitA->id, '2026-02', $this->pjCoach->id);
+        $this->contribution($this->unitA->id, '2026-04', $this->otherCoach->id);
+
+        // Unit B: tanpa kontribusi, created_at lama.
+        DB::table('units')->where('id', $this->unitB->id)->update(['created_at' => '2026-01-09 10:00:00']);
+
+        // Unit C: kontribusi terakhir 2026-01 pjCoach, pj sekarang coachC, updated_at 2026-03-10.
+        $unitC = Unit::create([
+            'name' => 'Unit C',
+            'training_day' => 'Thursday',
+            'pj_id' => $coachC->id,
+            'is_active' => true,
+        ]);
+        DB::table('units')->where('id', $unitC->id)->update(['updated_at' => '2026-03-10 08:00:00']);
+        $this->contribution($unitC->id, '2026-01', $this->pjCoach->id);
+
+        $this->artisan('pj-history:backfill')->assertExitCode(0);
+
+        $rowsA = UnitPjHistory::where('unit_id', $this->unitA->id)->orderBy('effective_from')->get();
+        $this->assertCount(2, $rowsA);
+        $this->assertSame($this->pjCoach->id, $rowsA[0]->pj_id);
+        $this->assertSame('2026-01-01', $rowsA[0]->effective_from->toDateString());
+        $this->assertSame('2026-03-31', $rowsA[0]->effective_to->toDateString());
+        $this->assertSame(UnitPjHistory::SOURCE_BACKFILL, $rowsA[0]->source);
+        $this->assertSame($this->otherCoach->id, $rowsA[1]->pj_id);
+        $this->assertSame('2026-04-01', $rowsA[1]->effective_from->toDateString());
+        $this->assertNull($rowsA[1]->effective_to);
+
+        $rowsB = UnitPjHistory::where('unit_id', $this->unitB->id)->get();
+        $this->assertCount(1, $rowsB);
+        $this->assertSame('2026-01-09', $rowsB[0]->effective_from->toDateString());
+        $this->assertSame($this->otherCoach->id, $rowsB[0]->pj_id);
+        $this->assertSame(UnitPjHistory::SOURCE_INITIAL, $rowsB[0]->source);
+
+        $rowsC = UnitPjHistory::where('unit_id', $unitC->id)->orderBy('effective_from')->get();
+        $this->assertCount(2, $rowsC);
+        $this->assertSame($this->pjCoach->id, $rowsC[0]->pj_id);
+        $this->assertSame('2026-03-09', $rowsC[0]->effective_to->toDateString(), 'Ditutup sehari sebelum updated_at.');
+        $this->assertSame($coachC->id, $rowsC[1]->pj_id);
+        $this->assertSame('2026-03-10', $rowsC[1]->effective_from->toDateString());
+        $this->assertNull($rowsC[1]->effective_to);
+        $this->assertSame(UnitPjHistory::SOURCE_UPDATE, $rowsC[1]->source);
+
+        // Idempotent: dijalankan ulang tanpa --force tidak menambah baris.
+        $total = UnitPjHistory::count();
+        $this->artisan('pj-history:backfill')->assertExitCode(0);
+        $this->assertSame($total, UnitPjHistory::count());
+
+        // --force: susun ulang, hasil tetap sama.
+        $this->artisan('pj-history:backfill', ['--force' => true])->assertExitCode(0);
+        $this->assertSame($total, UnitPjHistory::count());
+        $this->assertCount(2, UnitPjHistory::where('unit_id', $this->unitA->id)->get());
+    }
+
+    /**
+     * Bikin satu kontribusi + detail is_pj=1 untuk unit & periode tertentu.
+     */
+    private function contribution(string $unitId, string $periode, string $pjId): void
+    {
+        $contributionId = (string) Str::uuid();
+
+        DB::table('contributions')->insert([
+            'id' => $contributionId,
+            'unit_id' => $unitId,
+            'periode' => $periode,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        DB::table('contribution_details')->insert([
+            'id' => (string) Str::uuid(),
+            'contribution_id' => $contributionId,
+            'coach_id' => $pjId,
+            'is_pj' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
     }
 
     public function test_tanpa_permission_mendapat_403(): void

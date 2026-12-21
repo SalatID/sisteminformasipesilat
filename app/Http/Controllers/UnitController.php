@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Unit;
+use App\Models\UnitPjHistory;
 use App\Models\Coach;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Contracts\Encryption\DecryptException;
 
@@ -52,7 +54,12 @@ class UnitController extends Controller
         $credentials['is_active'] = $request->has('is_active') ? true : false;
         $credentials['created_by'] = auth()->user()->id;
 
-        if (Unit::create($credentials)) {
+        $unit = Unit::create($credentials);
+
+        if ($unit) {
+            // Riwayat PJ: episode awal mulai hari ini.
+            UnitPjHistory::recordInitial($unit->id, $unit->pj_id, Carbon::now(), (string) auth()->user()->id);
+
             return redirect()->back()->with([
                 'error' => false,
                 'message' => 'Unit berhasil ditambahkan'
@@ -134,7 +141,29 @@ class UnitController extends Controller
             $credentials['is_active'] = $request->has('is_active') ? true : false;
             $credentials['updated_by'] = auth()->user()->id;
 
+            $oldPjId = $unit->pj_id;
+
             if ($unit->update($credentials)) {
+                if ($oldPjId !== $unit->pj_id) {
+                    // Riwayat PJ: bila belum ada riwayat sama sekali, buka episode lama dulu
+                    // (mulai unit dibuat), lalu catat pergantian efektif hari ini.
+                    if (! UnitPjHistory::where('unit_id', $unit->id)->exists()) {
+                        UnitPjHistory::recordInitial(
+                            $unit->id,
+                            $oldPjId,
+                            Carbon::parse($unit->created_at ?? now()),
+                            (string) auth()->user()->id,
+                        );
+                    }
+
+                    UnitPjHistory::recordChange(
+                        $unit->id,
+                        $unit->pj_id,
+                        Carbon::now(),
+                        (string) auth()->user()->id,
+                    );
+                }
+
                 return redirect()->route('unit.index')->with([
                     'error' => false,
                     'message' => 'Unit berhasil diperbarui'

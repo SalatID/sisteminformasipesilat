@@ -42,6 +42,9 @@ trait UsesPjAttendanceReportDatabase
         Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('attendance_details');
         Schema::dropIfExists('attendances');
+        Schema::dropIfExists('unit_pj_histories');
+        Schema::dropIfExists('contribution_details');
+        Schema::dropIfExists('contributions');
         Schema::dropIfExists('coachs');
         Schema::dropIfExists('units');
         Schema::dropIfExists('role_has_permissions');
@@ -99,6 +102,35 @@ trait UsesPjAttendanceReportDatabase
             $table->timestamps();
             $table->softDeletes();
             $table->string('created_by', 36)->nullable();
+        });
+
+        Schema::create('unit_pj_histories', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('unit_id');
+            $table->uuid('pj_id');
+            $table->date('effective_from');
+            $table->date('effective_to')->nullable();
+            $table->string('source', 32)->default('initial');
+            $table->string('created_by', 36)->nullable();
+            $table->timestamps();
+            $table->index(['unit_id', 'effective_from']);
+        });
+
+        Schema::create('contributions', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('unit_id');
+            $table->string('periode', 7);
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::create('contribution_details', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('contribution_id');
+            $table->uuid('coach_id');
+            $table->boolean('is_pj')->default(false);
+            $table->timestamps();
+            $table->softDeletes();
         });
     }
 
