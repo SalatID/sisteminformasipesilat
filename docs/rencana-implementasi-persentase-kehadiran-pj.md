@@ -23,6 +23,11 @@
 > dilindungi dari `pj-history:backfill --force`) untuk kasus kontribusi gantungan;
 > riwayat SDN Pegadungan 01 Pagi dikoreksi: Zaenal Arifin s.d. 31 Mei 2026, Ummul
 > Ubaedillah sejak 1 Juni 2026 (K35, §15.10).
+> Rev 8 (21 Des 2026): perbaikan Export Gambar — teks pill persentase (`.pj-pcard`
+> `75% KEHADIRAN` / `45% PORSI LUAR`) yang hilang karena html2canvas 1.4.1 tidak
+> merender teks di dalam flex-column; pada klon export pill diubah jadi block (K36, §15.11).
+> Rev 9 (21 Des 2026): **Export ke PDF** (dompdf) — route `export-pdf`, A4 landscape untuk
+> ≤ 6 bulan dan A3 landscape untuk 7–12+ bulan, mengikuti periode/sort/metrik (K37, §15.12).
 > Status: **rencana** (belum diimplementasikan).
 > Disusun 21 Desember 2026 berdasarkan analisis `file:line` dan data live DB dev
 > di sesi yang sama, lalu keputusan pemilik proses K1–K5.
@@ -108,6 +113,8 @@ tidak ada efek ke laporan/dashboard lain.
 | K33 | **Export ke Gambar** harus utuh untuk rentang panjang: elemen `#container-img-export` diklon ke kontainer `width:max-content` di luar layar, `.table-responsive` pada klon dibuat `overflow:visible; width:max-content`, lalu `html2canvas` dipanggil dengan `width/height` = ukuran klon penuh (scale 2). | disetujui | 21 Des 2026 |
 | K34 | Sort `Total di Unit` dan `Total di Luar Unit` mendukung metrik **angka** atau **persen** (query `metric=angka` atau `metric=persen`, default `angka`): `total_unit` → `hadir_pj` / `kehadiran_pct`; `total_luar` → `hadir_pj_luar` / `porsi_luar_pct`. Nilai persen null (penyebut 0) selalu di bawah. Di header tiap kolom total ada tautan `angka` / `persen`. Teks legenda panjang di card header dihapus. | disetujui | 21 Des 2026 |
 | K35 | Backfill `is_pj` dari kontribusi tidak andal untuk kontribusi gantungan (record dibuat bulan lain, `is_pj` mengikuti PJ saat input). Sediakan koreksi manual: `php artisan pj-history:set "<unit>" "YYYY-MM-DD=PJ" ...` mengganti seluruh riwayat unit tsb dengan episode `source=manual`, menyelaraskan `units.pj_id`, dan `pj-history:backfill --force` melewati unit yang punya episode manual. | disetujui | 21 Des 2026 |
+| K36 | Export Gambar: teks di dalam `.pj-pcard` (pill persentase) tidak ter-render html2canvas 1.4.1 karena `display: inline-flex` column; pada klon export ubah `.pj-pcard` menjadi `display:block; width:72px; margin:0 auto; text-align:center` dan `b`/`small` menjadi block. | disetujui | 21 Des 2026 |
+| K37 | Tambah **Export ke PDF** (`GET report/pj-attendance-percentage/export-pdf`, dompdf): tabel pivot + total + keterangan; mengikuti `start_period`/`end_period`/`sort`/`metric`/`direction`; kertas **A4 landscape** untuk ≤ 6 bulan, **A3 landscape** untuk > 6 bulan (font menyesuaikan jumlah bulan); nama file `Presentase_Kehadiran_PJ_<start>_<end>.pdf`. | disetujui | 21 Des 2026 |
 
 K6–K12 dan K18–K19 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa
 diubah tanpa mengubah data.
@@ -351,6 +358,21 @@ lalu `hadir_pj_luar = max(0, total_pj_bulan_itu - hadir_pj_di_unit_baris)`. Kare
   ditulis `5 (71%)`; nama unit nonaktif diberi akhiran `(Nonaktif)`; karakter `|` di-escape.
 - Validasi periode & otorisasi sama dengan halaman index.
 
+### 7.4b Export PDF (K37)
+
+- `GET report/pj-attendance-percentage/export-pdf?start_period=…&end_period=…&sort=…&metric=…&direction=…`
+  → response `application/pdf`, `Content-Disposition: attachment; filename="Presentase_Kehadiran_PJ_<start>_<end>.pdf"`.
+- Dirender dompdf (`Barryvdh\DomPDF\Facade\Pdf`) dari view
+  `pages.admin.attendance.report.pdf.pj-attendance-percentage-pdf` (layout mandiri, tanpa
+  extends admin layout): judul + periode + urutan aktif + waktu cetak; tabel pivot dengan
+  header berwarna sama seperti halaman (bulan, Di Unit/Di Luar Unit, Total di Unit/Luar);
+  baris `Total semua unit`; blok `Keterangan`; footer tetap berisi periode.
+- Kertas: **A4 landscape** bila jumlah bulan ≤ 6, **A3 landscape** bila > 6 bulan; ukuran
+  font sel menyesuaikan jumlah bulan (9px ≤2 bln, 8px ≤4, 7px ≤6, 7.2px ≤12, 6px >12).
+- Isi sel: `hadir/total` (+ `libur N×` baris kedua bila ada), `–` untuk bulan di luar masa
+  tugas PJ; kolom total berisi angka + persen di bawahnya.
+- Validasi periode & otorisasi sama dengan halaman index (`report-pj-attendance_list`).
+
 ### 7.5 Detail (modal)
 
 Endpoint `detail` memvalidasi `unit_id` ada di `GetUnitList()` (selain itu **403**) dan
@@ -438,6 +460,7 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 17. KALIDERES (Rev 5): unit KALIDERES tidak tampil, sesinya tidak menambah luar PJ lain, footer tidak berubah, detail KALIDERES → 403, modal unit lain tidak memuat KALIDERES.
 18. Sort metrik persen (Rev 6): unit dengan persentase beda dari urutan jumlah menghasilkan urutan berbeda untuk `metric=persen` desc/asc di kedua kolom total; nilai persen null selalu di bawah; `metric` tak dikenal fallback `angka`; Export MD mengikuti sort + metrik.
 19. Koreksi manual (Rev 7): `pj-history:set` mengganti riwayat unit (2 episode), `source=manual`, `units.pj_id` ikut PJ terakhir; laporan memecah baris sesuai episode; `pj-history:backfill --force` tidak menimpa unit ber-episode manual tetapi tetap mem-backfill unit lain.
+20. Export PDF (Rev 9): response `application/pdf` diawali `%PDF-`, filename benar; 1 bulan → MediaBox A4 landscape (841×595 pt); 12 bulan → MediaBox A3 landscape (1190×842 pt); tanpa permission → 403.
 
 ### Integrasi
 
@@ -718,3 +741,43 @@ Tindakan:
   Hasil laporan Jan–Des 2026: **2 baris** (bukan 3); Maret 2026 kembali masuk baris
   Zaenal (total 1 latihan, hadir 0); Juni–Juli di baris Ummul.
 - Test: **18 test lulus (277 assertions)**; untuk production jalankan perintah yang sama.
+
+### 15.11 Rev 8 — Export Gambar: teks pill persentase ikut ter-export (21 Des 2026)
+
+Gejala: hasil Export ke Gambar menampilkan pill hijau di bawah angka `Total di Unit` /
+`Total di Luar Unit` dalam keadaan kosong — teks `75%` / `KEHADIRAN` / `PORSI LUAR` tidak
+ikut ter-render. Header `Total di Unit`, `Total di Luar Unit`, dan tautan `angka | persen`
+sudah ter-export normal.
+
+Penyebab: html2canvas 1.4.1 tidak merender teks di dalam elemen `display: inline-flex;
+flex-direction: column` (`.pj-pcard`). Pengujian pixel di halaman (klon export + hitung
+piksel warna teks `#0f5132` di area pill) menunjukkan: default 0 piksel teks pill; setelah
+pill diubah block → puluhan piksel teks (`75% KEHADIRAN`), dan ukuran pill 71×33 → 72px
+lebar konsisten.
+
+Perbaikan (di handler export, hanya pada klon): `.pj-pcard` → `display:block;
+width:72px; margin:0 auto; text-align:center`, `.pj-pcard b, .pj-pcard small` →
+`display:block`. Halaman asli tidak berubah.
+
+Verifikasi: export Okt–Nov 2026 (1730×3506 px) dicek visual — baris 1 menampilkan
+`75% KEHADIRAN` dan `45% PORSI LUAR`, baris 2 `100% KEHADIRAN` dan `33% PORSI LUAR`;
+header total & `angka | persen` tetap ada.
+
+### 15.12 Rev 9 — Export ke PDF (21 Des 2026)
+
+| Item | Rencana (K37) | Kenyataan |
+|---|---|---|
+| Route | `GET report/pj-attendance-percentage/export-pdf` (nama `report.pj.attendance.percentage.export-pdf`) | Sesuai; tombol `Export ke PDF` (btn-danger) di samping Export ke MD, membawa periode/sort/metrik |
+| Metode | `PjAttendanceReportController::exportPdf()` — `Pdf::loadView(...)`, otorisasi sama | Sesuai |
+| View | `resources/views/pages/admin/attendance/report/pdf/pj-attendance-percentage-pdf.blade.php` | Sesuai; layout mandiri, header berwarna seperti halaman, `Total semua unit`, `Keterangan`, footer |
+| Kertas | A4 landscape ≤ 6 bulan; A3 landscape > 6 bulan; font menyesuaikan | Sesuai |
+| Test | 1 test baru + 403 export-pdf | **19 test lulus (287 assertions)** |
+
+Verifikasi dev (21 Des 2026, data 22 unit, sort total_unit persen desc):
+- Okt–Nov 2026: PDF 886.9 KB, **2 halaman A4 landscape** (841.9 × 595.3 pt); header tabel
+  berulang di halaman 2; `Total semua unit` (39 / 27 / 31 / 27 / 70 / 54) dan `Keterangan`
+  ada di halaman 2; x teks 15–827 pt (di dalam margin), footer di y ≈ 586 pt.
+- Jan–Des 2026: PDF 901.3 KB, **1 halaman A3 landscape** (1190.6 × 841.9 pt); semua 12 bulan,
+  `Total di Unit`/`Total di Luar Unit` + persentase, `Total semua unit`, `Keterangan`
+  terbaca; x teks 15–1175 pt; dicek visual crop kiri-atas & kanan-atas tidak tumpang tindih.
+- Nama file: `Presentase_Kehadiran_PJ_2026-10_2026-11.pdf` / `Presentase_Kehadiran_PJ_2026-01_2026-12.pdf`.

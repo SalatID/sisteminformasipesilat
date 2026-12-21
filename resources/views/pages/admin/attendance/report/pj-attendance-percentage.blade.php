@@ -47,6 +47,10 @@
                                    class="btn btn-sm btn-dark" id="exportToMd">
                                     <i class="fas fa-file-alt"></i> Export ke MD
                                 </a>
+                                <a href="{{ route('report.pj.attendance.percentage.export-pdf', array_filter(['start_period' => $startPeriod, 'end_period' => $endPeriod, 'sort' => $sort, 'metric' => $sort ? $sortMetric : null, 'direction' => $sort ? $sortDirection : null])) }}"
+                                   class="btn btn-sm btn-danger" id="exportToPdf">
+                                    <i class="fas fa-file-pdf"></i> Export ke PDF
+                                </a>
                             </div>
                         </div>
                     </form>
@@ -525,6 +529,17 @@
                         el.style.overflow = 'visible';
                         el.style.width = 'max-content';
                         el.style.maxWidth = 'none';
+                    });
+                    // html2canvas 1.4.1 tidak merender teks di dalam flex-column (pill
+                    // persentase kosong saat export) → ubah jadi block untuk klon export.
+                    clone.querySelectorAll('.pj-pcard').forEach(function (el) {
+                        el.style.display = 'block';
+                        el.style.width = '72px';
+                        el.style.margin = '0 auto';
+                        el.style.textAlign = 'center';
+                    });
+                    clone.querySelectorAll('.pj-pcard b, .pj-pcard small').forEach(function (el) {
+                        el.style.display = 'block';
                     });
 
                     host.appendChild(clone);

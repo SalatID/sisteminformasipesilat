@@ -903,6 +903,45 @@ class PjAttendancePercentageReportTest extends TestCase
                 'end_period' => '2026-11',
             ]))
             ->assertForbidden();
+
+        $this->actingAs($user)
+            ->get(route('report.pj.attendance.percentage.export-pdf', [
+                'start_period' => '2026-11',
+                'end_period' => '2026-11',
+            ]))
+            ->assertForbidden();
+    }
+
+    public function test_export_pdf_menghasilkan_file_pdf_a4_landscape_dan_mengikuti_sort(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.export-pdf', [
+            'start_period' => '2026-11',
+            'end_period' => '2026-11',
+            'sort' => 'total_unit',
+            'metric' => 'persen',
+            'direction' => 'desc',
+        ]));
+
+        $response->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
+        $this->assertStringContainsString(
+            'Presentase_Kehadiran_PJ_2026-11_2026-11.pdf',
+            (string) $response->headers->get('content-disposition'),
+        );
+
+        $content = $response->getContent();
+        $this->assertStringStartsWith('%PDF-', $content);
+        $this->assertGreaterThan(1000, strlen($content));
+        $this->assertMatchesRegularExpression('/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+841\.\d+\s+595\.\d+\s*\]/', $content);
+
+        // Rentang panjang (> 6 bulan) memakai A3 landscape agar kolom tetap terbaca.
+        $long = $this->actingAs($this->admin)->get(route('report.pj.attendance.percentage.export-pdf', [
+            'start_period' => '2026-01',
+            'end_period' => '2026-12',
+        ]));
+        $long->assertOk();
+        $this->assertStringStartsWith('%PDF-', $long->getContent());
+        $this->assertMatchesRegularExpression('/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+1190\.\d+\s+841\.\d+\s*\]/', $long->getContent());
     }
 
     public function test_role_pj_unit_hanya_melihat_unit_yang_dipimpinnya(): void

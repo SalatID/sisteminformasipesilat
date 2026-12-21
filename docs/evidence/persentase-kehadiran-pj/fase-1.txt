@@ -195,3 +195,26 @@ Perbaikan:
   laporan Jan–Des 2026: 2 baris untuk Pegadungan 01; Maret 2026 = Zaenal (total 1, hadir 0); Juni–Juli = Ummul
 Test: 18 passed (277 assertions) — tambah:
   ✓ perintah set riwayat pj dan backfill force tidak menimpa episode manual
+
+14. Rev 8 — Export Gambar: teks pill persentase ikut ter-export (21 Des 2026)
+------------------------------------------------------------------------------
+Gejala: pill hijau di kolom Total di Unit / Total di Luar Unit kosong pada PNG export
+Penyebab: html2canvas 1.4.1 tidak render teks dalam .pj-pcard (display:inline-flex column)
+Uji pixel (ekspor klon via html2canvas di halaman, hitung piksel #0f5132 di area pill):
+  default: 0 piksel teks pill | pill diubah block: teks pill muncul (td: 164 -> 661 piksel gelap)
+Fix di klon export: .pj-pcard display:block; width:72px; margin:0 auto; text-align:center;
+  b, small display:block
+Verifikasi PNG Okt–Nov 2026 (1730×3506): baris 1 = 75% KEHADIRAN / 45% PORSI LUAR;
+  baris 2 = 100% KEHADIRAN / 33% PORSI LUAR; header Total di Unit/Luar + angka|persen ada
+
+15. Rev 9 — Export ke PDF (21 Des 2026)
+--------------------------------------
+Route GET /report/pj-attendance-percentage/export-pdf (report.pj.attendance.percentage.export-pdf)
+dijalankan via app()->handle (user id 1, sort=total_unit&metric=persen&direction=desc):
+  okt-nov : 200 application/pdf 886.9 KB -> 2 halaman A4 landscape 841.9 x 595.3 pt
+            page1 x 15.0-827.6, page2 header berulang, 'Total semua unit' 39/27/31/27/70/54, 'Keterangan' ada
+  jan-des : 200 application/pdf 901.3 KB -> 1 halaman A3 landscape 1190.6 x 841.9 pt
+            x 15.0-1175.5 (dalam margin), 12 bulan + Total di Unit/Luar + persen + Total semua unit + Keterangan ada
+Verifikasi teks ekstraksi (pymupdf): 'Data Presentase Kehadiran PJ' 1x, 'Total semua unit' 1x, 'Keterangan' 1x, 'Dicetak' 1x
+Test: 19 passed (287 assertions) — tambah:
+  ✓ export pdf menghasilkan file pdf a4 landscape dan mengikuti sort (juga cek 12 bulan -> A3)

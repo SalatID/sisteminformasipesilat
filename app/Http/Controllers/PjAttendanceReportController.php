@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attendance;
 use App\Models\Coach;
 use App\Models\UnitPjHistory;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -91,6 +92,37 @@ class PjAttendanceReportController extends Controller
             'Content-Type' => 'text/markdown; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ]);
+    }
+
+    /**
+     * Export tabel ringkasan ke file PDF (A4 landscape, dompdf).
+     */
+    public function exportPdf(Request $request)
+    {
+        $this->authorizeReport();
+
+        [$startPeriod, $endPeriod] = $this->resolvePeriod($request);
+        [$sortKey, $sortDirection, $sortMetric] = $this->resolveSort($request);
+
+        $report = $this->buildReport($startPeriod, $endPeriod, $sortKey, $sortDirection, $sortMetric);
+
+        $pdf = Pdf::loadView('pages.admin.attendance.report.pdf.pj-attendance-percentage-pdf', [
+            'units' => $report['units'],
+            'months' => $report['months'],
+            'monthLabels' => $report['month_labels'],
+            'summary' => $report['summary'],
+            'startPeriod' => $startPeriod,
+            'endPeriod' => $endPeriod,
+            'sort' => $sortKey,
+            'sortDirection' => $sortDirection,
+            'sortMetric' => $sortMetric,
+            'printedAt' => Carbon::now(),
+        ]);
+        $pdf->setPaper(count($report['months']) > 6 ? 'A3' : 'A4', 'landscape');
+
+        $filename = 'Presentase_Kehadiran_PJ_' . $startPeriod . '_' . $endPeriod . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     /**
