@@ -227,3 +227,13 @@ MD sample Okt–Nov (via app()->handle export-md):
   | 2 | MI Assanusiah | Apriyanto | ... | 4/4 (100%) | 2/4 (33%) |
 PDF Okt–Nov memuat sel total pecahan (4/4, 2/4, dst)
 Test: 19 passed (291 assertions)
+
+17. Rev 11 — Penyebut Total di Luar Unit = total kehadiran PJ (21 Des 2026)
+--------------------------------------------------------------------------------
+Pemilik proses: angka 35 di Kuttab adalah total latihan unit, bukan total kehadiran PJ;
+penyebut Total di Luar Unit harus total kehadiran PJ (di unit + di luar).
+Perubahan: web & PDF -> luar = hadir_pj_luar/(hadir_pj+hadir_pj_luar); MD markdownTotalCell(luar, hadir+luar, porsi_pct)
+Verifikasi dev Jan–Des 2026 Kuttab At Taqwa (Indah Setya Wati):
+  web totals: di=28/35 | luar=17/45 | pct=80%,38%
+  MD: | 1 | Kuttab At Taqwa | Indah Setya Wati | ... | 28/35 (80%) | 17/45 (38%) |
+Test: 19 passed (291 assertions)

@@ -31,6 +31,8 @@
 > Rev 10 (21 Des 2026): kolom **Total di Unit** / **Total di Luar Unit** menampilkan
 > `kehadiran/total latihan` (plus card persen seperti sebelumnya) di web, PDF, dan MD
 > (K38, §15.13).
+> Rev 11 (21 Des 2026): penyebut **Total di Luar Unit** dikoreksi menjadi **total kehadiran
+> PJ (di unit + di luar)** — contoh Kuttab `28/35 (80%) | 17/45 (38%)` (K39, §15.14).
 > Status: **rencana** (belum diimplementasikan).
 > Disusun 21 Desember 2026 berdasarkan analisis `file:line` dan data live DB dev
 > di sesi yang sama, lalu keputusan pemilik proses K1–K5.
@@ -119,6 +121,7 @@ tidak ada efek ke laporan/dashboard lain.
 | K36 | Export Gambar: teks di dalam `.pj-pcard` (pill persentase) tidak ter-render html2canvas 1.4.1 karena `display: inline-flex` column; pada klon export ubah `.pj-pcard` menjadi `display:block; width:72px; margin:0 auto; text-align:center` dan `b`/`small` menjadi block. | disetujui | 21 Des 2026 |
 | K37 | Tambah **Export ke PDF** (`GET report/pj-attendance-percentage/export-pdf`, dompdf): tabel pivot + total + keterangan; mengikuti `start_period`/`end_period`/`sort`/`metric`/`direction`; kertas **A4 landscape** untuk ≤ 6 bulan, **A3 landscape** untuk > 6 bulan (font menyesuaikan jumlah bulan); nama file `Presentase_Kehadiran_PJ_<start>_<end>.pdf`. | disetujui | 21 Des 2026 |
 | K38 | Kolom **Total di Unit** dan **Total di Luar Unit** menampilkan format **`kehadiran/total latihan`** (pembilang: `hadir_pj` / `hadir_pj_luar`; penyebut: `total_latihan` unit sepanjang periode), sama seperti format sel bulan; card persen (`kehadiran` / `porsi luar`) tetap di bawahnya. Bila `total_latihan` = 0: tampilkan angka kehadiran saja bila > 0, selain itu `–`. Berlaku di web, Export PDF, dan Export MD (`6/8 (75%)`). | disetujui | 21 Des 2026 |
+| K39 | Koreksi penyebut **Total di Luar Unit** (melanjutkan K38): bukan `total_latihan` unit, melainkan **total kehadiran PJ** (`hadir_pj + hadir_pj_luar`) — sama dengan penyebut card `porsi luar`. Contoh Kuttab At Taqwa 2026: `Total di Unit 28/35 (80%)`, `Total di Luar Unit 17/45 (38%)`. `Total di Unit` tetap `hadir_pj/total_latihan`. Berlaku di web, PDF, MD. | disetujui | 21 Des 2026 |
 
 K6–K12 dan K18–K19 perlu konfirmasi bila pemilik proses ingin aturan lain; semuanya bisa
 diubah tanpa mengubah data.
@@ -467,6 +470,7 @@ Catatan penerapan: deploy kode + `php artisan migrate --force` + `permission:cac
 19. Koreksi manual (Rev 7): `pj-history:set` mengganti riwayat unit (2 episode), `source=manual`, `units.pj_id` ikut PJ terakhir; laporan memecah baris sesuai episode; `pj-history:backfill --force` tidak menimpa unit ber-episode manual tetapi tetap mem-backfill unit lain.
 20. Export PDF (Rev 9): response `application/pdf` diawali `%PDF-`, filename benar; 1 bulan → MediaBox A4 landscape (841×595 pt); 12 bulan → MediaBox A3 landscape (1190×842 pt); tanpa permission → 403.
 21. Total pecahan (Rev 10): sel Total di Unit / Total di Luar Unit di web berisi `pj-frac pj-totalfrac` (`2/3`, `0/3`; Unit B tanpa latihan → `–` untuk di unit dan `2` untuk luar); Export MD baris total menjadi `2/3 (67%) | 0/3 (0%)` dan `- | 2 (100%)`.
+22. Penyebut luar (Rev 11): Total di Luar Unit = `hadir_pj_luar/(hadir_pj+hadir_pj_luar)` di web (`0/2`, `2/2`), MD (`2/3 (67%) | 0/2 (0%)`, `- | 2/2 (100%)`), dan PDF; data dev Kuttab 2026 → `28/35 (80%) | 17/45 (38%)`.
 
 ### Integrasi
 
@@ -799,3 +803,16 @@ Verifikasi dev (21 Des 2026, data 22 unit, sort total_unit persen desc):
 - Export PDF: sel total menampilkan pecahan + persen di bawahnya; keterangan diperbarui.
 - Test: **19 test lulus (291 assertions)**; verifikasi MD Okt–Nov: Kuttab `6/8 (75%) | 5/8 (45%)`
   dan MI Assanusiah `4/4 (100%) | 2/4 (33%)`; PDF Okt–Nov memuat sel pecahan (`1/1`, `4/4`, …).
+
+### 15.14 Rev 11 — Penyebut Total di Luar Unit = total kehadiran PJ (21 Des 2026)
+
+Klarifikasi pemilik proses: `35` pada Kuttab bukan total kehadiran PJ melainkan total latihan
+unit, sehingga untuk **Total di Luar Unit** penyebutnya harus **total kehadiran PJ**
+(`hadir_pj + hadir_pj_luar`) — selaras dengan card `porsi luar`.
+
+- Web & PDF: sel Total di Luar Unit menjadi `hadir_pj_luar/(hadir_pj + hadir_pj_luar)`;
+  bila total kehadiran PJ 0 → `–`. Total di Unit tetap `hadir_pj/total_latihan`.
+- MD: `markdownTotalCell(hadir_pj_luar, hadir_pj + hadir_pj_luar, porsi_luar_pct)`.
+- Verifikasi dev Kuttab At Taqwa Jan–Des 2026: `28/35 (80%) | 17/45 (38%)` (sebelumnya
+  `17/35`); Unit A Nov: `2/3 (67%) | 0/2 (0%)`; Unit B: `- | 2/2 (100%)`.
+- Test: **19 test lulus (291 assertions)**.

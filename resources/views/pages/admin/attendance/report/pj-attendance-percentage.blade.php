@@ -238,10 +238,9 @@
                                             @endif
                                         </td>
                                         <td class="text-center pj-sumcell">
-                                            @if ($unit['totals']['total_latihan'] > 0)
-                                                <div class="pj-frac pj-totalfrac pj-frac-alt"><strong>{{ $unit['totals']['hadir_pj_luar'] }}</strong>/{{ $unit['totals']['total_latihan'] }}</div>
-                                            @elseif ($unit['totals']['hadir_pj_luar'] > 0)
-                                                <div class="pj-frac pj-totalfrac pj-frac-alt"><strong>{{ $unit['totals']['hadir_pj_luar'] }}</strong></div>
+                                            @php $totalKehadiranPj = $unit['totals']['hadir_pj'] + $unit['totals']['hadir_pj_luar']; @endphp
+                                            @if ($totalKehadiranPj > 0)
+                                                <div class="pj-frac pj-totalfrac pj-frac-alt"><strong>{{ $unit['totals']['hadir_pj_luar'] }}</strong>/{{ $totalKehadiranPj }}</div>
                                             @else
                                                 <div class="pj-frac pj-totalfrac pj-frac-dim">&ndash;</div>
                                             @endif

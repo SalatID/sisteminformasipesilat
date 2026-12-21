@@ -485,7 +485,7 @@ class PjAttendanceReportController extends Controller
             );
             $row[] = $this->markdownTotalCell(
                 $unit['totals']['hadir_pj_luar'],
-                $unit['totals']['total_latihan'],
+                $unit['totals']['hadir_pj'] + $unit['totals']['hadir_pj_luar'],
                 $unit['totals']['porsi_luar_pct'],
             );
 
@@ -509,7 +509,7 @@ class PjAttendanceReportController extends Controller
         $lines[] = '- **Di Unit** = PJ hadir di unitnya sendiri; **Di Luar Unit** = PJ hadir pada sesi latihan saat dia bukan PJ yang bertugas pada tanggal sesi itu (kehadiran di unit yang juga ia pimpin tidak dihitung luar).';
         $lines[] = '- Format sel bulan `hadir/total latihan` (contoh `3/4`); `(libur N kali)` = hari libur tercatat dan tidak dihitung; `-` = belum ada latihan di unit itu bulan tersebut atau bukan bulan tugas PJ baris tsb.';
         $lines[] = '- **Total di Unit**: format `kehadiran/total latihan` (total latihan unit sepanjang periode); persentase = kehadiran di unit / total latihan unit.';
-        $lines[] = '- **Total di Luar Unit**: format `kehadiran/total latihan`; persentase = kehadiran di luar unit / seluruh kehadiran PJ.';
+        $lines[] = '- **Total di Luar Unit**: format `kehadiran di luar/total kehadiran PJ` (kehadiran PJ di unit + di luar); persentase = kehadiran di luar unit / seluruh kehadiran PJ.';
         $lines[] = '- PJ yang bertugas ditentukan per tanggal sesi dari riwayat PJ unit; bila PJ berganti di dalam periode, baris unit dipecah per PJ.';
         $lines[] = '- Unit KALIDERES (latihan gabungan) tidak ditampilkan dan sesinya tidak dihitung di mana pun.';
         $lines[] = '- PJ yang memegang beberapa unit dihitung pada tiap baris unitnya untuk Di Unit; baris Total di Luar Unit menjumlah unik per PJ.';
